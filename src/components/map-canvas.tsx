@@ -395,11 +395,15 @@ function slewFromProps(p: Record<string, unknown> | undefined, lat: number, lon:
   const klass = typeof p?.klassId === "string" ? (p.klassId as DetectKlass) : undefined;
   const date = typeof p?.date === "string" ? p.date : undefined;
   const title = typeof p?.title === "string" ? p.title : typeof p?.name === "string" ? p.name : undefined;
-  useAppStore.getState().setFlyTarget(
+  const st = useAppStore.getState();
+  st.requestYardsZoom();
+  st.setLook("none");
+  // Always point slew — ignore huge sweep-cell bboxes so we land at yard scale.
+  st.setFlyTarget(
     inspectCam({
       lat,
       lon,
-      zoom: klass ? inspectZoomForKlass(klass) : fallbackZoom,
+      zoom: Math.max(15, klass ? inspectZoomForKlass(klass) : fallbackZoom),
       label: title,
       date,
     }),
@@ -766,7 +770,11 @@ export function MapCanvas({
             s.setDate(d.date!);
             const t = Date.parse(`${d.date}T12:00:00Z`) - 14 * 86400000;
             if (Number.isFinite(t)) s.setCompareDate(new Date(t).toISOString().slice(0, 10));
-            if (s.imagery === "dark" || s.imagery === "hires" || s.imagery === "gmaps" || s.imagery === "s2cloudless") {
+            // Yard-scale inspect stays on Esri/Google — never yank back to dated S2.
+            // Theater/dated review may still snap dark/mosaic → HLS for the day.
+            const yard = (d.zoom ?? 0) >= 15 || s.yardsZoom;
+            if (yard) return;
+            if (s.imagery === "dark" || s.imagery === "s2cloudless") {
               s.setImagery("s2");
             }
           }, 700);
@@ -1764,7 +1772,19 @@ export function MapCanvas({
     if (!map || !focusedBoxId) return;
     const box = boxes.find((b) => b.id === focusedBoxId);
     if (!box) return;
-    map.fitBounds([[box.west, box.south], [box.east, box.north]], { padding: 48, duration: 1400, maxZoom: 11.8, pitch: 12, essential: true });
+    // Huge sweep cells → fly to centroid at yard-ish zoom, not theater fitBounds.
+    const span = Math.max(box.east - box.west, box.north - box.south);
+    if (span > 0.35) {
+      const lat = (box.south + box.north) / 2;
+      const lon = (box.west + box.east) / 2;
+      useAppStore.getState().requestYardsZoom();
+      useAppStore.getState().setLook("none");
+      useAppStore.getState().setFlyTarget(
+        inspectCam({ lat, lon, zoom: 15.2, label: box.name ?? "watch box" }),
+      );
+      return;
+    }
+    map.fitBounds([[box.west, box.south], [box.east, box.north]], { padding: 48, duration: 1400, maxZoom: 15.4, pitch: 22, essential: true });
   }, [focusedBoxId, boxes]);
 
   useEffect(() => {

@@ -84,6 +84,8 @@ export function SensorBar({
   const setLook = useAppStore((s) => s.setLook);
   const orbitOn = useAppStore((s) => s.orbitOn);
   const setOrbitOn = useAppStore((s) => s.setOrbitOn);
+  const imagery = useAppStore((s) => s.imagery);
+  const washOk = imagery === "dark" || imagery === "osm";
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -151,20 +153,22 @@ export function SensorBar({
       >
         ORBIT
       </button>
-      {(["crt", "nvg", "flir"] as LookId[]).map((id) => (
-        <button
-          key={id}
-          type="button"
-          title={`${id.toUpperCase()} sensor look`}
-          onClick={() => setLook(look === id ? "none" : id)}
-          className={cn(
-            "h-8 rounded-sm px-2 font-mono text-[10px] tracking-wider",
-            look === id ? "text-accent" : "text-muted hover:text-fg",
-          )}
-        >
-          {id.toUpperCase()}
-        </button>
-      ))}
+      {washOk
+        ? (["crt", "nvg", "flir"] as LookId[]).map((id) => (
+            <button
+              key={id}
+              type="button"
+              title={`${id.toUpperCase()} on dark/OSM only — never on satellite`}
+              onClick={() => setLook(look === id ? "none" : id)}
+              className={cn(
+                "h-8 rounded-sm px-2 font-mono text-[10px] tracking-wider",
+                look === id ? "text-accent" : "text-muted hover:text-fg",
+              )}
+            >
+              {id.toUpperCase()}
+            </button>
+          ))
+        : null}
       {onDocs ? (
         <button
           type="button"

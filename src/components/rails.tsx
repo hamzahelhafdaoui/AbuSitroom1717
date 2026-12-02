@@ -32,6 +32,7 @@ import {
   BriefPanel,
   FeedsPanel,
   FuaePanel,
+  VistaPanel,
   NewsPanel,
   ReportDetail,
   ReportsList,
@@ -61,7 +62,7 @@ import { padBbox } from "@/lib/geo";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
-export type MobileTab = "news" | "alerts" | "sites" | "layers" | "log" | "brief" | "fuae";
+export type MobileTab = "news" | "alerts" | "sites" | "layers" | "log" | "brief" | "fuae" | "map" | "docs";
 
 function BrowseFrame({
   date,
@@ -701,6 +702,7 @@ function QueueOrLog({
           ["news", "News"],
           ["fuae", "FUAE"],
           ["rsf", "RSF"],
+          ["vista", "Vista"],
           ["log", "Log"],
           ["audit", "Audit"],
           ["queue", "Flags"],
@@ -769,6 +771,8 @@ function QueueOrLog({
             if (w.siteId) setSelectedSite(w.siteId);
           }}
         />
+      ) : rightTab === "vista" ? (
+        <VistaPanel />
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">
           <p className="px-3 pt-2 text-[11px] leading-snug text-subtle">

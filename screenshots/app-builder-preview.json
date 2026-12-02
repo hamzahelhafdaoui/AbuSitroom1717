@@ -5,11 +5,11 @@
       "width": 1280,
       "height": 800,
       "status": 200,
-      "title": "Abu Hureirah Situation Room: Sudan Wing",
-      "hasCanvas": true,
-      "bodyTextLen": 7249,
-      "bodyTextHash": "3d040eaa974c68e96fcf2264f0c0175962db41bf3647614b6e9ca35a52f95648",
-      "bodyTextPrefix": "200 km Sentinel-2 cloudless 2024 © EOX / Copernicus DOCUMENTATIO",
+      "title": "Loading http://127.0.0.1:8080/",
+      "hasCanvas": false,
+      "bodyTextLen": 3612,
+      "bodyTextHash": "0f86eec43c4cc39ea322fbfd1cd8d6f0ecf232c84ae87bba87d7cadec1620f24",
+      "bodyTextPrefix": "—·S2 mosaic 2024 cloud — AUTO CHANGE SCAN NESW UNCLASSIFIED // O",
       "horizontalOverflow": false,
       "consoleErrors": [],
       "pageErrors": [],
@@ -20,19 +20,17 @@
       "height": 844,
       "status": 200,
       "title": "Abu Hureirah Situation Room: Sudan Wing",
-      "hasCanvas": true,
-      "bodyTextLen": 4182,
-      "bodyTextHash": "1bf8cd4aaee90b9c08bd74c8f85fef98d1b24d4228d8c72e503d36a63dc12523",
-      "bodyTextPrefix": "200 km Sentinel-2 cloudless 2024 © EOX / Copernicus DOCUMENTATIO",
+      "hasCanvas": false,
+      "bodyTextLen": 2118,
+      "bodyTextHash": "f6960ff86e726c9472186c625049a48ec4da893a04d57d70f344717466e17f6a",
+      "bodyTextPrefix": "AUTO CHANGE SCAN N E S W UNCLASSIFIED // OSINT THEATER 13.500 30",
       "horizontalOverflow": false,
       "consoleErrors": [],
       "pageErrors": [],
       "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
     }
   },
-  "brandWarnings": [
-    "BRAND WARNING: this looks like a game/canvas app but src/lib/og/site.json is missing \"type\": \"x:game\". X uses og:type=x:game to present the unfurl as a game card — set it in /workspace/src/lib/og/site.json per /workspace/.grok/skills/og/SKILL.md. Do not invent x:type or overload twitter:card as the game signal."
-  ],
+  "brandWarnings": [],
   "authWarnings": [],
   "verdictFile": "/workspace/screenshots/app-builder-preview.json"
 }

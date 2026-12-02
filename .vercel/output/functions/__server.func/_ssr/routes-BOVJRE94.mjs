@@ -16,9 +16,9 @@ import { t as createRequestCache } from "./request-cache-DFna8z3y.mjs";
 import { a as CITATIONS, c as FLIGHTS, d as OSM_SEED, h as WATCH_BOXES, i as CHANNEL_TONE, l as GDELT_ARCHIVE, m as VESSEL_SEED, n as ALERTS, o as FEED_CHANNELS, p as SITES, s as FEED_SEED, u as OBSERVATIONS } from "./warroom-data-BOQ284NZ.mjs";
 import { a as laneVessels, i as deadReckonVessel, o as mergeFlights, r as deadReckon, t as SEA_LANES } from "./traffic-B-VBTKMO.mjs";
 import { n as create } from "../_libs/zustand.mjs";
-import { a as featuresFromShape, c as parseWeights, d as useAppStore, i as DEFAULT_WEIGHTS, l as predictChip, n as ControlDesk, o as ingestLive, p as useVisibleBoxes, r as ControlDeskLoader, s as modelToKlass, u as serializeWeights } from "./control-desk-DDGyq2Ko.mjs";
+import { a as featuresFromShape, c as parseWeights, d as useAppStore, i as DEFAULT_WEIGHTS, l as predictChip, n as ControlDesk, o as ingestLive, p as useVisibleBoxes, r as ControlDeskLoader, s as modelToKlass, u as serializeWeights } from "./control-desk-CtHTiVRe.mjs";
 import { r as scanInput } from "./satellite-analysis-CBblDv6Y.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-OD9MOGox.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-BOVJRE94.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var getFirmsWindow = createServerFn({ method: "GET" }).inputValidator((data) => {
@@ -2540,28 +2540,32 @@ var CORRIDORS$1 = [
 		]
 	}
 ];
-/** Yard-scale inspect zoom by morphology. Theater zoom is too wide to verify a chip. */
+/**
+* Yard-scale inspect zoom by morphology (z15–17). Theater zoom is too wide to
+* verify a chip — even burn/thermal/maritime land on a yard-ish frame so the
+* analyst can reject quickly. Corridor overview stays slightly wider.
+*/
 var INSPECT_ZOOM = {
 	wreck_air: 17,
 	wreck_bldg: 16.7,
-	camp_buildup: 15.7,
-	camp_grid: 15.5,
+	camp_buildup: 15.8,
+	camp_grid: 15.6,
 	irregular_pad: 16,
 	vehicle_park: 16.4,
 	cargo_yard: 16.1,
 	earthwork: 15.6,
-	pol_storage: 15.4,
+	pol_storage: 15.5,
 	possible_damage: 16,
-	burn_scar: 14.6,
-	airfield_activity: 14.8,
-	base_compound: 15.2,
-	thermal_cluster: 12.8,
+	burn_scar: 15.4,
+	airfield_activity: 15.6,
+	base_compound: 15.4,
+	thermal_cluster: 15.2,
 	unresolved_objects: 15.6,
-	osm_gap: 14.2,
-	crossing_cue: 15,
-	maritime: 12.2,
-	corridor_track: 13.4,
-	reporting_cue: 14.6
+	osm_gap: 15.2,
+	crossing_cue: 15.4,
+	maritime: 15,
+	corridor_track: 15,
+	reporting_cue: 15.2
 };
 function inspectZoomForKlass(klass, type) {
 	if (klass && INSPECT_ZOOM[klass] != null) return INSPECT_ZOOM[klass];
@@ -4934,10 +4938,13 @@ function slewFromProps(p, lat, lon, fallbackZoom = 15.4) {
 	const klass = typeof p?.klassId === "string" ? p.klassId : void 0;
 	const date = typeof p?.date === "string" ? p.date : void 0;
 	const title = typeof p?.title === "string" ? p.title : typeof p?.name === "string" ? p.name : void 0;
-	useAppStore.getState().setFlyTarget(inspectCam({
+	const st = useAppStore.getState();
+	st.requestYardsZoom();
+	st.setLook("none");
+	st.setFlyTarget(inspectCam({
 		lat,
 		lon,
-		zoom: klass ? inspectZoomForKlass(klass) : fallbackZoom,
+		zoom: Math.max(15, klass ? inspectZoomForKlass(klass) : fallbackZoom),
 		label: title,
 		date
 	}));
@@ -5320,7 +5327,8 @@ function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], new
 					s.setDate(d.date);
 					const t = Date.parse(`${d.date}T12:00:00Z`) - 12096e5;
 					if (Number.isFinite(t)) s.setCompareDate(new Date(t).toISOString().slice(0, 10));
-					if (s.imagery === "dark" || s.imagery === "hires" || s.imagery === "gmaps" || s.imagery === "s2cloudless") s.setImagery("s2");
+					if ((d.zoom ?? 0) >= 15 || s.yardsZoom) return;
+					if (s.imagery === "dark" || s.imagery === "s2cloudless") s.setImagery("s2");
 				}, 700);
 			};
 			window.addEventListener("ahsr-slew-to", onSlewTo);
@@ -7118,11 +7126,24 @@ function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], new
 		if (!map || !focusedBoxId) return;
 		const box = boxes.find((b) => b.id === focusedBoxId);
 		if (!box) return;
+		if (Math.max(box.east - box.west, box.north - box.south) > .35) {
+			const lat = (box.south + box.north) / 2;
+			const lon = (box.west + box.east) / 2;
+			useAppStore.getState().requestYardsZoom();
+			useAppStore.getState().setLook("none");
+			useAppStore.getState().setFlyTarget(inspectCam({
+				lat,
+				lon,
+				zoom: 15.2,
+				label: box.name ?? "watch box"
+			}));
+			return;
+		}
 		map.fitBounds([[box.west, box.south], [box.east, box.north]], {
 			padding: 48,
 			duration: 1400,
-			maxZoom: 11.8,
-			pitch: 12,
+			maxZoom: 15.4,
+			pitch: 22,
 			essential: true
 		});
 	}, [focusedBoxId, boxes]);
@@ -8111,8 +8132,10 @@ function NewsPanel({ data, loading }) {
 	});
 }
 function FuaePanel({ rows, onOpen }) {
+	const [order, setOrder] = (0, import_react.useState)("newest");
 	const air = rows.filter((r) => r.kind === "air");
 	const sea = rows.filter((r) => r.kind === "sea");
+	const sorted = [...rows].sort((a, b) => order === "newest" ? b.lastSeen.localeCompare(a.lastSeen) : a.lastSeen.localeCompare(b.lastSeen));
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "flex min-h-0 flex-1 flex-col overflow-y-auto p-3",
 		children: [
@@ -8133,7 +8156,16 @@ function FuaePanel({ rows, onOpen }) {
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				className: "text-[11px] leading-snug text-subtle",
-				children: "UAE-linked ADS-B and documented UAE–Horn / Red Sea contacts. Route observation from public tracking — not a cargo, weapons, or transfer claim."
+				children: "UAE→Africa flights and ships only. Newest first. Lane crawlers are logged once — not flooded. Route observation from public tracking — not a cargo, weapons, or transfer claim."
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "mt-2",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					onClick: () => setOrder((o) => o === "newest" ? "oldest" : "newest"),
+					className: "h-7 rounded-full border border-border px-2.5 font-mono text-[11px] text-fg",
+					children: order === "newest" ? "Newest first" : "Oldest first"
+				})
 			}),
 			rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				className: "mt-6 text-center text-sm text-muted",
@@ -8141,7 +8173,7 @@ function FuaePanel({ rows, onOpen }) {
 			}) : null,
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
 				className: "mt-3 space-y-1.5",
-				children: rows.map((r) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+				children: sorted.map((r) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 					type: "button",
 					onClick: () => onOpen(r),
 					className: "flex w-full flex-col gap-1 rounded-xl border border-border bg-surface/60 p-3 text-left hover:bg-raised",
@@ -9059,6 +9091,71 @@ function AddReportForm({ onAdd, onCancel }) {
 		]
 	});
 }
+function VistaPanel() {
+	const toggleLayer = useAppStore((s) => s.toggleLayer);
+	const layers = useAppStore((s) => s.layers);
+	const setImagery = useAppStore((s) => s.setImagery);
+	const setFlyTarget = useAppStore((s) => s.setFlyTarget);
+	const on = layers.vista === true;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "flex min-h-0 flex-1 flex-col overflow-y-auto p-3",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "mb-1 flex items-baseline justify-between gap-2",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+					className: "text-xs font-medium uppercase tracking-wider text-subtle",
+					children: "Vista control map"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					onClick: () => {
+						if (!on) toggleLayer("vista");
+						setImagery("dark");
+					},
+					className: cn("rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-wider", on ? "border-accent bg-accent text-accent-fg" : "border-border text-muted"),
+					children: on ? "LAYER ON" : "SHOW ON MAP"
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "text-[11px] leading-snug text-subtle",
+				children: "Public Google My Map mid=1UXXzhOzKQrp4agyVlCSP6MMhCCj9zvY — every pin and control polygon, English labels. Fills only on the dark basemap. Pins/outlines stay on satellite. Third-party compiled control — not a live frontline, not occupancy."
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+				className: "mt-3 space-y-1.5",
+				children: VISTA_LEGEND.map((m) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+					className: "flex items-center gap-2 text-[11px] text-muted",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "h-2.5 w-4 shrink-0 rounded-sm border",
+						style: {
+							backgroundColor: `${m.color}55`,
+							borderColor: m.color
+						}
+					}), m.label]
+				}, m.faction))
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mt-3 text-[10px] font-medium uppercase tracking-wider text-subtle",
+				children: "Example — Geneina note"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+				type: "button",
+				className: "mt-1 rounded-xl border border-border bg-surface/60 p-3 text-left text-[11px] leading-snug text-muted hover:bg-raised",
+				onClick: () => {
+					if (!on) toggleLayer("vista");
+					setFlyTarget(inspectCam({
+						lat: 13.45,
+						lon: 22.44,
+						zoom: 12.2,
+						label: "Geneina · 15th Division HQ"
+					}));
+				},
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "block text-fg",
+					children: "15th Division HQ / Geneina"
+				}), "HQ and whole city of Geneina fell to the militias on 4 Nov 2023 — published Vista note, for review."]
+			})
+		]
+	});
+}
 function ControlLegend({ open, onToggle }) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "hud-panel pointer-events-auto w-60 max-w-[78vw] p-2.5",
@@ -9160,16 +9257,22 @@ function ControlLegend({ open, onToggle }) {
 }
 function DetectPanel({ report, loading, onOpen, coincidence }) {
 	const [filter, setFilter] = (0, import_react.useState)("all");
+	const [order, setOrder] = (0, import_react.useState)("newest");
 	const fileRef = (0, import_react.useRef)(null);
 	const modelWeights = useAppStore((s) => s.modelWeights);
 	const setModelWeights = useAppStore((s) => s.setModelWeights);
 	const chipSamples = useAppStore((s) => s.chipSamples);
+	const requestYardsZoom = useAppStore((s) => s.requestYardsZoom);
+	const setLook = useAppStore((s) => s.setLook);
 	const hits = report?.hits ?? [];
 	const counts = Object.fromEntries(HUNTS.map((h) => [h.id, hits.filter((x) => x.hunts?.includes(h.id)).length]));
 	const shown = hits.filter((h) => filter === "all" || h.hunts?.includes(filter));
 	const ranked = [...shown].sort((a, b) => {
+		const ta = a.date ?? "";
+		const tb = b.date ?? "";
+		if (ta !== tb) return order === "newest" ? tb.localeCompare(ta) : ta.localeCompare(tb);
 		const w = (h) => (h.id.startsWith("det-scan-") ? 8 : 0) + (h.hunts?.includes("bda") ? 4 : 0) + (h.hunts?.includes("irreg") ? 3 : 0) + (h.hunts?.includes("cargo") || h.hunts?.includes("sea") ? 2 : 0) + h.confidence;
-		return w(b) - w(a);
+		return order === "newest" ? w(b) - w(a) : w(a) - w(b);
 	});
 	const scanN = hits.filter((h) => h.id.startsWith("det-scan-")).length;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -9188,10 +9291,19 @@ function DetectPanel({ report, loading, onOpen, coincidence }) {
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 				className: "border-t border-border px-2.5 py-1.5 text-[10px] leading-snug text-subtle",
 				children: [
-					report?.note ?? "GEOINT desk — BDA, cargo, air, sea, vehicles, pads, berms, POL, camps, crossings. Candidates, not IDs.",
+					report?.note ?? "Morphology candidates — camps, pads, yards, berms, burn, wreck scrape, cargo-typical apron. Not IDs. Not party.",
 					" ",
-					"Click a row to slew to high-res at yard scale."
+					"Click a row → Esri at yard scale (z15–17). Human verifies."
 				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "flex flex-wrap gap-1 border-t border-border px-2.5 py-1.5",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					onClick: () => setOrder((o) => o === "newest" ? "oldest" : "newest"),
+					className: "h-6 rounded-full border border-border px-2 font-mono text-[10px] text-fg",
+					children: order === "newest" ? "Newest first" : "Oldest first"
+				})
 			}),
 			coincidence ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "border-t border-border px-2.5 py-1.5",
@@ -9247,7 +9359,11 @@ function DetectPanel({ report, loading, onOpen, coincidence }) {
 					const meta = DETECT_KLASS[h.klass];
 					return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 						type: "button",
-						onClick: () => onOpen(h),
+						onClick: () => {
+							requestYardsZoom();
+							setLook("none");
+							onOpen(h);
+						},
 						className: "flex w-full items-start gap-2 px-2.5 py-1.5 text-left hover:bg-raised",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 							className: "mt-0.5 h-2.5 w-2.5 shrink-0 rounded-sm",
@@ -10003,6 +10119,7 @@ function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelecte
 				["news", "News"],
 				["fuae", "FUAE"],
 				["rsf", "RSF"],
+				["vista", "Vista"],
 				["log", "Log"],
 				["audit", "Audit"],
 				["queue", "Flags"],
@@ -10073,7 +10190,7 @@ function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelecte
 				review: "unreviewed"
 			});
 			if (w.siteId) setSelectedSite(w.siteId);
-		} }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		} }) : rightTab === "vista" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VistaPanel, {}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "flex min-h-0 flex-1 flex-col",
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
@@ -10766,6 +10883,8 @@ function SensorBar({ docsOpen, onDocs }) {
 	const setLook = useAppStore((s) => s.setLook);
 	const orbitOn = useAppStore((s) => s.orbitOn);
 	const setOrbitOn = useAppStore((s) => s.setOrbitOn);
+	const imagery = useAppStore((s) => s.imagery);
+	const washOk = imagery === "dark" || imagery === "osm";
 	(0, import_react.useEffect)(() => {
 		const onKey = (e) => {
 			if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -10824,17 +10943,17 @@ function SensorBar({ docsOpen, onDocs }) {
 				className: cn("h-8 rounded-sm px-2 font-mono text-[10px] tracking-wider", orbitOn ? "text-accent" : "text-muted hover:text-fg"),
 				children: "ORBIT"
 			}),
-			[
+			washOk ? [
 				"crt",
 				"nvg",
 				"flir"
 			].map((id) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 				type: "button",
-				title: `${id.toUpperCase()} sensor look`,
+				title: `${id.toUpperCase()} on dark/OSM only — never on satellite`,
 				onClick: () => setLook(look === id ? "none" : id),
 				className: cn("h-8 rounded-sm px-2 font-mono text-[10px] tracking-wider", look === id ? "text-accent" : "text-muted hover:text-fg"),
 				children: id.toUpperCase()
-			}, id)),
+			}, id)) : null,
 			onDocs ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 				type: "button",
 				title: "Open briefs, logs, news, FUAE",
@@ -12786,13 +12905,38 @@ function feedChip(label, meta, okWhen) {
 * Bottom/status strip: archive counts + public-feed health + DOCS ONLY badge.
 * Matches the civilian documentation chrome (not a targeting HUD).
 */
-function StatusStrip({ pins, maritime, records, firmsMeta, firmsN, flightsMeta, flightsLive, vesselsMeta, vesselsLive, osmMeta, osmN, className }) {
+function StatusStrip({ pins, maritime, records, firmsMeta, firmsN, flightsMeta, flightsLive, vesselsMeta, vesselsLive, osmMeta, osmN, compact = false, className }) {
 	const chips = [
 		feedChip("FIRMS", firmsMeta, firmsN > 0),
 		feedChip("ADS-B", flightsMeta, flightsLive > 0),
 		feedChip("AIS", vesselsMeta, vesselsLive > 0),
 		feedChip("OSM", osmMeta, osmN > 0)
 	];
+	if (compact) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: cn("pointer-events-auto flex w-fit max-w-full items-center gap-2 rounded-full border border-border bg-bg/75 px-2.5 py-1 font-mono text-[10px] tabular-nums text-muted backdrop-blur-sm", className),
+		role: "status",
+		"aria-label": "Public feed health",
+		title: `${pins} pins · ${maritime} maritime · ${records} records`,
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+				className: "text-subtle",
+				children: [
+					pins,
+					"·",
+					maritime
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "truncate text-thermal",
+				children: chips.map((c) => c.split(" · ")[0]).join(" · ")
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "shrink-0 rounded-full border border-rsf/60 bg-rsf/20 px-1.5 py-0.5 tracking-wider text-fg",
+				title: "Civilian documentation archive. No targeting, fire control, or strike planning.",
+				children: "DOCS"
+			})
+		]
+	});
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: cn("hud-panel flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 text-[11px] leading-none", className),
 		role: "status",
@@ -13229,7 +13373,7 @@ function DateStrip({ date, setDate, compareDate, setCompareDate, dated, swipeOn,
 	});
 }
 function Workspace() {
-	const [tab, setTab] = (0, import_react.useState)("layers");
+	const [tab, setTab] = (0, import_react.useState)("map");
 	const [live, setLive] = (0, import_react.useState)(null);
 	const [liveError, setLiveError] = (0, import_react.useState)(null);
 	const [note, setNote] = (0, import_react.useState)("");
@@ -13707,11 +13851,11 @@ function Workspace() {
 		}));
 	}
 	(0, import_react.useEffect)(() => {
-		if (selectedSiteId || selectedAlertId) setDeskOpen(true);
-	}, [selectedSiteId, selectedAlertId]);
-	(0, import_react.useEffect)(() => {
 		ingestFuae(seedFuae());
 	}, [ingestFuae]);
+	(0, import_react.useEffect)(() => {
+		if (imagery !== "dark" && imagery !== "osm" && look !== "none") useAppStore.getState().setLook("none");
+	}, [imagery, look]);
 	const sites = (0, import_react.useMemo)(() => {
 		return SITES.filter((s) => {
 			const party = partyOverrides[s.id]?.party ?? s.party;
@@ -14019,10 +14163,17 @@ function Workspace() {
 		});
 	}
 	function openDetect(hit) {
+		useAppStore.getState().requestYardsZoom();
+		useAppStore.getState().setLook("none");
 		setFlyTarget(inspectFromHit(hit));
 	}
 	function pickMobile(id) {
 		setTab(id);
+		if (id === "map") {
+			setDeskOpen(false);
+			return;
+		}
+		setDeskOpen(true);
 		if (id === "brief") {
 			setRightTab("brief");
 			setSelectedAlert(null);
@@ -14030,6 +14181,7 @@ function Workspace() {
 		} else if (id === "news") setRightTab("news");
 		else if (id === "alerts") setRightTab("queue");
 		else if (id === "fuae") setRightTab("fuae");
+		else if (id === "docs") setRightTab("queue");
 		else if (rightTab === "brief") setRightTab("news");
 	}
 	const railProps = {
@@ -14091,23 +14243,27 @@ function Workspace() {
 		feedsMeta: live?.feedsMeta ?? null,
 		fuae: fuaeLog,
 		onOpenFuae: (r) => {
-			setFlyTarget({
+			useAppStore.getState().requestYardsZoom();
+			useAppStore.getState().setLook("none");
+			setFlyTarget(inspectCam({
 				lat: r.lat,
 				lon: r.lon,
-				zoom: 13.4,
+				zoom: 15.6,
 				label: r.title,
-				inspect: true,
 				date: r.firstSeen?.slice(0, 10)
-			});
+			}));
 			setDeskOpen(true);
 			setRightTab("fuae");
 		},
 		detections: detectReport?.hits ?? [],
 		onOpenFlag: (f) => {
+			useAppStore.getState().requestYardsZoom();
+			useAppStore.getState().setLook("none");
 			setFlyTarget(inspectFromFlag(f));
 			if (f.id.startsWith("flag-rep-")) {
 				setSelectedReport(f.id.slice(9));
 				setDeskOpen(true);
+				setRightTab("reports");
 			}
 		}
 	};
@@ -14337,7 +14493,7 @@ function Workspace() {
 								]
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("nav", {
-								className: "pointer-events-auto hidden items-center gap-2 sm:flex",
+								className: "pointer-events-auto flex items-center gap-2",
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SensorBar, {
 										docsOpen: deskOpen,
@@ -14347,45 +14503,47 @@ function Workspace() {
 										}
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "hud-panel flex items-center gap-2 px-3 py-1.5",
+										className: "hud-panel hidden items-center gap-2 px-3 py-1.5 sm:flex",
 										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ClockChip, {})
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "hud-panel hidden items-center gap-1 p-1 lg:flex",
+										className: "hud-panel flex items-center gap-1 p-1",
 										children: [
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 												type: "button",
-												onClick: () => setDeskOpen((v) => !v),
+												onClick: () => {
+													if (deskOpen) setDeskOpen(false);
+													else openDesk("queue");
+												},
 												className: cn("rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider hover:bg-raised", deskOpen ? "bg-accent text-accent-fg" : "text-muted hover:text-fg"),
 												children: "DOCS"
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 												type: "button",
-												onClick: () => {
-													openDesk("fuae");
-												},
-												className: "rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg",
+												onClick: () => openDesk("fuae"),
+												className: "hidden rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg sm:inline",
 												children: ["FUAE", fuaeLog.length ? ` ${fuaeLog.length}` : ""]
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => openDesk("rsf"),
+												className: "hidden rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg md:inline",
+												children: "RSF"
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
 												to: "/methods",
-												className: "rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg",
+												className: "hidden rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg sm:inline",
 												children: "METHODS"
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
 												to: "/ethics",
-												className: "rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg",
+												className: "hidden rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg lg:inline",
 												children: "ETHICS"
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
 												to: "/sop",
-												className: "rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg",
+												className: "hidden rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg lg:inline",
 												children: "SOP"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
-												to: "/flyer",
-												className: "rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg",
-												children: "FLYER"
 											})
 										]
 									})
@@ -14622,27 +14780,30 @@ function Workspace() {
 				]
 			}),
 			deskOpen ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "pointer-events-none absolute inset-x-3 bottom-[5.5rem] top-[7.5rem] z-40 md:inset-auto md:bottom-24 md:right-3 md:top-[14rem] md:w-[24.5rem] lg:block",
+				className: "pointer-events-none absolute inset-x-2 bottom-[4.25rem] top-[6.5rem] z-40 sm:inset-auto sm:bottom-20 sm:right-3 sm:top-[12rem] sm:w-[24.5rem]",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "hud-panel pointer-events-auto flex h-full flex-col overflow-hidden",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "flex shrink-0 items-center justify-between border-b border-border px-3 py-2",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 							className: "font-mono text-[10px] tracking-wider text-muted",
-							children: "DOCS · briefs · logs · news"
+							children: "DOCS · briefs · logs · news · FUAE · RSF"
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							type: "button",
 							className: "text-xs text-muted hover:text-fg",
-							onClick: () => setDeskOpen(false),
+							onClick: () => {
+								setDeskOpen(false);
+								setTab("map");
+							},
 							children: "Close"
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RightRail, { ...rightProps })]
 				})
 			}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 				type: "button",
-				className: "pointer-events-auto absolute bottom-28 right-3 z-20 flex h-11 items-center gap-2 rounded-full border border-border bg-bg/85 px-4 text-xs text-fg",
+				className: "pointer-events-auto absolute bottom-20 right-3 z-20 hidden h-11 items-center gap-2 rounded-full border border-border bg-bg/85 px-4 text-xs text-fg sm:flex",
 				onClick: () => openDesk("queue"),
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(PanelRight, { className: "size-3.5" }), "Flags · briefs · logs"]
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(PanelRight, { className: "size-3.5" }), "DOCS"]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MapSwipeOverlay, {}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ExportSheet, {
@@ -14652,10 +14813,10 @@ function Workspace() {
 				firms
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden p-3 md:block",
+				className: "pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden p-3 pb-4 sm:block",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 					className: "pointer-events-auto mx-auto mb-2 flex max-w-5xl justify-center",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LookTray, {})
+					children: imagery === "dark" || imagery === "osm" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LookTray, {}) : null
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "pointer-events-auto mx-auto max-w-5xl space-y-2",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DateStrip, {
@@ -14668,6 +14829,7 @@ function Workspace() {
 						setSwipeOn,
 						onPickDate: pickDate
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StatusStrip, {
+						compact: true,
 						pins: SITES.length,
 						maritime: (live?.vessels ?? []).filter((v) => v.kind === "ais" || v.kind === "lane").length,
 						records: (live?.feeds.length ?? 0) + (newsFeed?.items.length ?? 0) + ALERTS.length + FLIGHTS.length,
@@ -14683,20 +14845,22 @@ function Workspace() {
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex h-[42vh] flex-col md:hidden",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "min-h-0 flex-1 overflow-y-auto border-t border-border bg-bg/95",
-					children: tab === "layers" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LeftRail, { ...railProps }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RightRail, {
-						...rightProps,
-						force: tab
-					})
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "flex shrink-0 items-center gap-0.5 border-t border-border bg-bg px-1 py-1.5",
+				className: "pointer-events-auto absolute inset-x-0 bottom-0 z-30 flex flex-col sm:hidden",
+				children: [deskOpen && tab === "layers" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "max-h-[48vh] overflow-y-auto border-t border-border bg-bg/95",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LeftRail, { ...railProps })
+				}) : null, /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "flex shrink-0 items-center gap-0.5 border-t border-border bg-bg/95 px-1 py-1.5 backdrop-blur-sm",
 					children: [
 						[
-							"news",
-							"News",
-							Newspaper
+							"map",
+							"Map",
+							Layers
+						],
+						[
+							"docs",
+							"DOCS",
+							ClipboardList
 						],
 						[
 							"fuae",
@@ -14704,29 +14868,24 @@ function Workspace() {
 							Plane
 						],
 						[
-							"log",
-							"Log",
-							FileText
-						],
-						[
 							"alerts",
 							"Flags",
 							TriangleAlert
 						],
 						[
-							"brief",
-							"Brief",
-							ClipboardList
+							"news",
+							"News",
+							Newspaper
 						],
 						[
 							"layers",
 							"Layers",
-							Layers
+							Eye
 						]
 					].map(([id, label, Icon]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 						type: "button",
 						onClick: () => pickMobile(id),
-						className: cn("flex h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-lg text-[10px]", tab === id ? "bg-raised text-fg" : "text-muted"),
+						className: cn("flex h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-lg text-[10px]", (id === "map" ? !deskOpen : deskOpen && (tab === id || id === "docs" && tab === "docs")) ? "bg-raised text-fg" : "text-muted"),
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, { className: "size-4" }), label]
 					}, id))
 				})]
@@ -14773,7 +14932,7 @@ function Workspace() {
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 									className: "text-fg",
 									children: "1–6"
-								}), " switch God’s Eye View sensor looks on the satellite itself: Optical, CRT phosphor, NVG, FLIR ironbow, Noir, Snow. Looks tint the map tiles — not the HUD. H still toggles HUD chrome."] }),
+								}), " sensor looks (CRT / NVG / FLIR) are context-only on the dark/OSM basemap. They never wash satellite imagery — a pad stays a pad. H toggles HUD chrome. DET runs the morphology sweep."] }),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 										className: "text-fg",
@@ -14838,7 +14997,7 @@ function Workspace() {
 				})
 			}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 				type: "button",
-				className: cn("pointer-events-auto absolute bottom-40 z-20 hidden size-10 items-center justify-center rounded-full border border-border bg-bg/80 text-muted hover:text-fg lg:flex", deskOpen ? "right-[26.2rem]" : "right-3"),
+				className: cn("pointer-events-auto absolute bottom-24 z-20 flex size-10 items-center justify-center rounded-full border border-border bg-bg/80 text-muted hover:text-fg sm:bottom-40", deskOpen ? "right-3 sm:right-[26.2rem]" : "right-3"),
 				"aria-label": "How this works",
 				onClick: () => setHelpOpen(true),
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleHelp, { className: "size-4" })

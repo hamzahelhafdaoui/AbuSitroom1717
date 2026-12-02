@@ -77,7 +77,7 @@ export const LAYERS_OFF: Record<LayerKey, boolean> = {
 /** Bump when the quiet-map default should replace a saved "everything on" layout once. */
 const LAYER_EPOCH = 3;
 
-export type RightTab = "queue" | "reports" | "news" | "brief" | "feeds" | "log" | "audit" | "fuae" | "rsf";
+export type RightTab = "queue" | "reports" | "news" | "brief" | "feeds" | "log" | "audit" | "fuae" | "rsf" | "vista";
 
 export interface FlyTarget {
   lat: number;
@@ -427,14 +427,26 @@ export const useAppStore = create<AppState>()(
         }),
       setListOrder: (listOrder) => set({ listOrder }),
       trainModel: (features, klass, confirmed) =>
-        set((s) => ({
-          modelWeights: trainChip(s.modelWeights, features, klass, confirmed),
-          chipSamples: [
-            { features, klass, label: (confirmed ? 1 : 0) as 0 | 1, at: new Date().toISOString() },
-            ...s.chipSamples,
-          ].slice(0, 400),
-          audit: [audit("chip-train", klass, confirmed ? "confirm" : "reject"), ...s.audit].slice(0, 200),
-        })),
+        set((s) => {
+          // Confirm strengthens klass. Reject weakens klass and treats sample as none (label 0).
+          let modelWeights = trainChip(s.modelWeights, features, klass, confirmed);
+          if (!confirmed && klass !== "none") {
+            modelWeights = trainChip(modelWeights, features, "none", true);
+          }
+          return {
+            modelWeights,
+            chipSamples: [
+              {
+                features,
+                klass: confirmed ? klass : "none",
+                label: (confirmed ? 1 : 0) as 0 | 1,
+                at: new Date().toISOString(),
+              },
+              ...s.chipSamples,
+            ].slice(0, 400),
+            audit: [audit("chip-train", confirmed ? klass : "none", confirmed ? "confirm" : "reject"), ...s.audit].slice(0, 200),
+          };
+        }),
       setModelWeights: (modelWeights) => set({ modelWeights }),
     }),
     {

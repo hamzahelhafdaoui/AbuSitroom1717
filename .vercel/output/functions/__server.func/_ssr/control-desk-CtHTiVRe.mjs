@@ -11,7 +11,7 @@ import { a as hasGateSessionMarker, t as GROK_PROVIDERS } from "./server-TFUce9f
 import { i as daysAgo } from "./utils-D5izKJMm.mjs";
 import { f as REGIONAL_EVENTS, g as gdeltFamily, h as WATCH_BOXES, l as GDELT_ARCHIVE, n as ALERTS, p as SITES, r as ARCHIVE_EVENTS, u as OBSERVATIONS } from "./warroom-data-BOQ284NZ.mjs";
 import { n as create, t as persist } from "../_libs/zustand.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/control-desk-DDGyq2Ko.js
+//#region node_modules/.nitro/vite/services/ssr/assets/control-desk-CtHTiVRe.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function siteName(id) {
@@ -678,16 +678,20 @@ var useAppStore = create()(persist((set) => ({
 		return { fuaeLog: [...map.values()].sort((a, b) => b.lastSeen.localeCompare(a.lastSeen)).slice(0, 200) };
 	}),
 	setListOrder: (listOrder) => set({ listOrder }),
-	trainModel: (features, klass, confirmed) => set((s) => ({
-		modelWeights: trainChip(s.modelWeights, features, klass, confirmed),
-		chipSamples: [{
-			features,
-			klass,
-			label: confirmed ? 1 : 0,
-			at: (/* @__PURE__ */ new Date()).toISOString()
-		}, ...s.chipSamples].slice(0, 400),
-		audit: [audit("chip-train", klass, confirmed ? "confirm" : "reject"), ...s.audit].slice(0, 200)
-	})),
+	trainModel: (features, klass, confirmed) => set((s) => {
+		let modelWeights = trainChip(s.modelWeights, features, klass, confirmed);
+		if (!confirmed && klass !== "none") modelWeights = trainChip(modelWeights, features, "none", true);
+		return {
+			modelWeights,
+			chipSamples: [{
+				features,
+				klass: confirmed ? klass : "none",
+				label: confirmed ? 1 : 0,
+				at: (/* @__PURE__ */ new Date()).toISOString()
+			}, ...s.chipSamples].slice(0, 400),
+			audit: [audit("chip-train", confirmed ? klass : "none", confirmed ? "confirm" : "reject"), ...s.audit].slice(0, 200)
+		};
+	}),
 	setModelWeights: (modelWeights) => set({ modelWeights })
 }), {
 	name: "ahsr-sudan-v2",

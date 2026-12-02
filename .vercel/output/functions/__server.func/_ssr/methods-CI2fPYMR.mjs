@@ -1,6 +1,6 @@
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
 import { t as DocPage } from "./doc-page-CHcT7Jif.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/methods-D_49H7pX.js
+//#region node_modules/.nitro/vite/services/ssr/assets/methods-CI2fPYMR.js
 var import_jsx_runtime = require_jsx_runtime();
 function Methods() {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DocPage, {
@@ -46,24 +46,46 @@ function Methods() {
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Sentinel-1 RTC browse (public Planetary Computer scene, not a commercial SAR stack) sits next to optical in the basemap row. It is there for cloud gaps over Darfur and Kordofan. A cloudy Sentinel-2 granule is a coverage gap, not a negative, and the cloud chip says so. S1 does not identify vehicles, does not prove a damage type, and speckle is not wreckage. DET boxes do not run on this layer. One scene is not a mosaic." }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 				id: "colab",
-				children: "Train a better chip model on Google Colab"
+				children: "Three training paths (do not collapse them)"
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "The sitroom’s auto-find is a weak-supervised linear classifier on seven chip stats (blobs, HV edges, edge density, excess-green, red, bitemporal delta, mean luminance). Confirm / Reject in the queue is the training step. That is not YOLO. To fit a stronger model on the same blueprint classes, use Colab:" }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
+				"This sitroom has ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "two live scoring loops" }),
+				" and ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "one Colab/YOLO loop" }),
+				". Do not claim YOLO is running in the browser until ONNX is actually wired."
+			] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { children: "Path 0 — always on (weak chip classifier)" }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
+				"File: ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "src/lib/chip-model.ts" }),
+				". Features in order:",
+				" ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "blobs, hv, edge, exg, red, delta, meanL" }),
+				". Argmax over eight morphology classes:",
+				" ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "none camp veh berm burn wreck_air wreck_bldg cargo" }),
+				". Confirm / Reject in the queue calls ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "trainChip" }),
+				" (LR = 0.04) and persists weights + the last 400 samples in Zustand",
+				" ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "ahsr-sudan-v2" }),
+				". Party (SAF/RSF) is never trained from a chip — only from public reporting / the watchlist. Export ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "ahsr-chip-samples.json" }),
+				" and",
+				" ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "ahsr-chip-weights.json" }),
+				" from the Imagery sweep panel. Need ≥20 labeled chips (50+ better, stratified) before Path A is worth running."
+			] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { children: "Path A — Colab logistic on the 7 features (fast, sits in the live app today)" }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("ol", { children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
-					"In the imagery sweep panel, press ",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Export labels" }),
-					" (your Confirm/Reject chips) and ",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Export weights" }),
-					" (current priors)."
-				] }),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
-					"Download ",
+					"Export labels from Imagery sweep → download ",
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
 						href: "/sudan-chip-train.ipynb",
 						children: "sudan-chip-train.ipynb"
 					}),
-					" from this workbench."
+					"."
 				] }),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
 					"Open ",
@@ -71,45 +93,73 @@ function Methods() {
 						href: "https://colab.research.google.com/",
 						children: "Google Colab"
 					}),
-					" → File → Upload notebook → the ipynb."
+					" → Upload notebook. CPU is fine for Path A."
 				] }),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Runtime → Change runtime type → GPU (T4 is enough)." }),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
-					"Upload ",
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "pip: scikit-learn numpy" }),
+					". Upload ",
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "ahsr-chip-samples.json" }),
-					" when the notebook asks. It trains a multinomial logistic model on the seven features (and optionally pulls Sentinel-2 HLS chips around each lat/lon if you enable Path B)."
+					"."
 				] }),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
-					"The last cell writes ",
+					"label 0 → class ",
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "none" }),
+					". If n < 8, synthesize 40 samples/class from the published priors (PRIOR-FIT, not HITL) — do not crash."
+				] }),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Pipeline: StandardScaler + LogisticRegression(max_iter=800, solver=lbfgs, class_weight=balanced). 80/20 stratified if n≥40." }),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Unscale coef back to sitroom space; every one of the 8 classes must appear; blend 70% fitted + 30% priors." }),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
+					"Download ",
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "ahsr-chip-weights.json" }),
-					". Download it."
-				] }),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
-					"Back in the sitroom, ",
+					" → ",
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Import Colab JSON" }),
-					". The next sweep uses those weights. Confirm/Reject still updates them online."
+					" in the sitroom. Do not emit ONNX from Path A."
 				] })
 			] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { children: "Path B — Mozilla.ai OSM-AI-helper Blueprint (real CV model)" }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
-				"Blueprint classes: ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "camp" }),
-				", ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "veh" }),
-				", ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "berm" }),
-				", ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "burn" }),
+				"Official notebooks:",
+				" ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
+					href: "https://colab.research.google.com/github/mozilla-ai/osm-ai-helper/blob/main/demo/create_dataset.ipynb",
+					target: "_blank",
+					rel: "noopener noreferrer",
+					children: "create_dataset"
+				}),
 				",",
 				" ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "wreck_air" }),
-				", ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "wreck_bldg" }),
-				", ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "cargo" }),
-				", ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "none" }),
-				". Label morphology, not weapons. A burn scar is a scar. A pad is a pad. Occupancy and cargo remain human calls."
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
+					href: "https://colab.research.google.com/github/mozilla-ai/osm-ai-helper/blob/main/demo/finetune_model.ipynb",
+					target: "_blank",
+					rel: "noopener noreferrer",
+					children: "finetune_model"
+				}),
+				",",
+				" ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
+					href: "https://colab.research.google.com/github/mozilla-ai/osm-ai-helper/blob/main/demo/run_inference_point.ipynb",
+					target: "_blank",
+					rel: "noopener noreferrer",
+					children: "run_inference_point"
+				}),
+				". Train area and val area must not geographically overlap (preferred: Chad / South Sudan). Six OSM classes:",
+				" ",
+				"aerodrome, helipad, military_landuse, storage_tank, warehouse_yard, apron. Finetune YOLO11m → export",
+				" ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "best.onnx" }),
+				". Store under ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "/public" }),
+				" or ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "models/" }),
+				"; document the 6 names; do ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", { children: "not" }),
+				" pretend it runs in the sitroom until a worker/wasm path exists. Yellow “new” is a mapping gap / morphology cue — not “we found a base.” We never auto-upload to OSM. Path B does",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", { children: "not" }),
+				" supervise burn_scar, wreck_air, wreck_bldg, tent camp, convoy, RSF/SAF, weapons, or cargo contents."
 			] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { children: "Path C — optional Sentinel-2 HLS chips (offline CNN)" }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Only after Path A has real HITL samples with lat/lon. Pull NASA GIBS HLS_S30 tiles at z12–14. Tiny CNN or frozen MobileNet, 8 morphology classes. May export ONNX, but the sitroom cannot load ONNX until onnxruntime-web is wired (next — not fake). Public HLS / Mapbox / Esri browse only — no Maxar / Airbus / Planet scrape." }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "After training: Path A JSON imports immediately. Live sweep keeps using chip-model + tile heuristics until ONNX is wired. Detection click still inspects at yard scale on Esri/Google. Confirm/Reject continues to write chipSamples so Path A can be retrained next week." }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: "What was borrowed from the other workbenches" }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Public-code ideas only — not their brand, not their keys, not targeting:" }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("ul", { children: [

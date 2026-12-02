@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, CircleHelp, ClipboardList, FileText, Layers, Minus, Newspaper, PanelRight, Plane, Plus, RefreshCw, Ruler, Search, Shield } from "lucide-react";
+import { AlertTriangle, CircleHelp, ClipboardList, Eye, FileText, Layers, Minus, Newspaper, PanelRight, Plane, Plus, RefreshCw, Ruler, Search, Shield } from "lucide-react";
 import { ALERTS, FLIGHTS, OBSERVATIONS, SITES } from "@/data/catalog";
 import { VESSEL_SEED } from "@/data/regional-sites";
 import { ingestLive } from "@/lib/changelog";
@@ -126,7 +126,7 @@ function DateStrip({
 }
 
 export function Workspace() {
-  const [tab, setTab] = useState<MobileTab>("layers");
+  const [tab, setTab] = useState<MobileTab>("map");
   const [live, setLive] = useState<LiveBundle | null>(null);
   const [liveError, setLiveError] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -581,13 +581,19 @@ export function Workspace() {
       );
   }
 
-  useEffect(() => {
-    if (selectedSiteId || selectedAlertId) setDeskOpen(true);
-  }, [selectedSiteId, selectedAlertId]);
+  // Do not auto-force DOCS open on every site/alert select — map stays full-bleed.
+  // Analyst opens DOCS deliberately; selection still slews the camera.
 
   useEffect(() => {
     ingestFuae(seedFuae());
   }, [ingestFuae]);
+
+  // CRT / NVG / FLIR washes must never sit on satellite — only optical on imagery.
+  useEffect(() => {
+    if (imagery !== "dark" && imagery !== "osm" && look !== "none") {
+      useAppStore.getState().setLook("none");
+    }
+  }, [imagery, look]);
 
   const sites = useMemo(() => {
     return SITES.filter((s) => {
@@ -878,11 +884,18 @@ export function Workspace() {
   }
 
   function openDetect(hit: DetectHit) {
+    useAppStore.getState().requestYardsZoom();
+    useAppStore.getState().setLook("none");
     setFlyTarget(inspectFromHit(hit));
   }
 
   function pickMobile(id: MobileTab) {
     setTab(id);
+    if (id === "map") {
+      setDeskOpen(false);
+      return;
+    }
+    setDeskOpen(true);
     if (id === "brief") {
       setRightTab("brief");
       setSelectedAlert(null);
@@ -893,6 +906,8 @@ export function Workspace() {
       setRightTab("queue");
     } else if (id === "fuae") {
       setRightTab("fuae");
+    } else if (id === "docs") {
+      setRightTab("queue");
     } else if (rightTab === "brief") {
       setRightTab("news");
     }
@@ -922,16 +937,21 @@ export function Workspace() {
     feedsMeta: live?.feedsMeta ?? null,
     fuae: fuaeLog,
     onOpenFuae: (r: FuaeRecord) => {
-      setFlyTarget({ lat: r.lat, lon: r.lon, zoom: 13.4, label: r.title, inspect: true, date: r.firstSeen?.slice(0, 10) });
+      useAppStore.getState().requestYardsZoom();
+      useAppStore.getState().setLook("none");
+      setFlyTarget(inspectCam({ lat: r.lat, lon: r.lon, zoom: 15.6, label: r.title, date: r.firstSeen?.slice(0, 10) }));
       setDeskOpen(true);
       setRightTab("fuae");
     },
     detections: detectReport?.hits ?? [],
     onOpenFlag: (f: Flag) => {
+      useAppStore.getState().requestYardsZoom();
+      useAppStore.getState().setLook("none");
       setFlyTarget(inspectFromFlag(f));
       if (f.id.startsWith("flag-rep-")) {
         setSelectedReport(f.id.slice("flag-rep-".length));
         setDeskOpen(true);
+        setRightTab("reports");
       }
     },
   };
@@ -1135,18 +1155,21 @@ export function Workspace() {
             ) : null}
           </div>
 
-          <nav className="pointer-events-auto hidden items-center gap-2 sm:flex">
+          <nav className="pointer-events-auto flex items-center gap-2">
             <SensorBar docsOpen={deskOpen} onDocs={() => {
               if (deskOpen) setDeskOpen(false);
               else openDesk("queue");
             }} />
-            <div className="hud-panel flex items-center gap-2 px-3 py-1.5">
+            <div className="hud-panel hidden items-center gap-2 px-3 py-1.5 sm:flex">
               <ClockChip />
             </div>
-            <div className="hud-panel hidden items-center gap-1 p-1 lg:flex">
+            <div className="hud-panel flex items-center gap-1 p-1">
               <button
                 type="button"
-                onClick={() => setDeskOpen((v) => !v)}
+                onClick={() => {
+                  if (deskOpen) setDeskOpen(false);
+                  else openDesk("queue");
+                }}
                 className={cn(
                   "rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider hover:bg-raised",
                   deskOpen ? "bg-accent text-accent-fg" : "text-muted hover:text-fg",
@@ -1156,17 +1179,21 @@ export function Workspace() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  openDesk("fuae");
-                }}
-                className="rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg"
+                onClick={() => openDesk("fuae")}
+                className="hidden rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg sm:inline"
               >
                 FUAE{fuaeLog.length ? ` ${fuaeLog.length}` : ""}
               </button>
-              <Link to="/methods" className="rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg">METHODS</Link>
-              <Link to="/ethics" className="rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg">ETHICS</Link>
-              <Link to="/sop" className="rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg">SOP</Link>
-              <Link to="/flyer" className="rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg">FLYER</Link>
+              <button
+                type="button"
+                onClick={() => openDesk("rsf")}
+                className="hidden rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg md:inline"
+              >
+                RSF
+              </button>
+              <Link to="/methods" className="hidden rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg sm:inline">METHODS</Link>
+              <Link to="/ethics" className="hidden rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg lg:inline">ETHICS</Link>
+              <Link to="/sop" className="hidden rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg lg:inline">SOP</Link>
             </div>
           </nav>
         </div>
@@ -1391,14 +1418,17 @@ export function Workspace() {
       </div>
 
       {deskOpen ? (
-        <div className="pointer-events-none absolute inset-x-3 bottom-[5.5rem] top-[7.5rem] z-40 md:inset-auto md:bottom-24 md:right-3 md:top-[14rem] md:w-[24.5rem] lg:block">
+        <div className="pointer-events-none absolute inset-x-2 bottom-[4.25rem] top-[6.5rem] z-40 sm:inset-auto sm:bottom-20 sm:right-3 sm:top-[12rem] sm:w-[24.5rem]">
           <div className="hud-panel pointer-events-auto flex h-full flex-col overflow-hidden">
             <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-2">
-              <span className="font-mono text-[10px] tracking-wider text-muted">DOCS · briefs · logs · news</span>
+              <span className="font-mono text-[10px] tracking-wider text-muted">DOCS · briefs · logs · news · FUAE · RSF</span>
               <button
                 type="button"
                 className="text-xs text-muted hover:text-fg"
-                onClick={() => setDeskOpen(false)}
+                onClick={() => {
+                  setDeskOpen(false);
+                  setTab("map");
+                }}
               >
                 Close
               </button>
@@ -1409,20 +1439,21 @@ export function Workspace() {
       ) : (
         <button
           type="button"
-          className="pointer-events-auto absolute bottom-28 right-3 z-20 flex h-11 items-center gap-2 rounded-full border border-border bg-bg/85 px-4 text-xs text-fg"
+          className="pointer-events-auto absolute bottom-20 right-3 z-20 hidden h-11 items-center gap-2 rounded-full border border-border bg-bg/85 px-4 text-xs text-fg sm:flex"
           onClick={() => openDesk("queue")}
         >
           <PanelRight className="size-3.5" />
-          Flags · briefs · logs
+          DOCS
         </button>
       )}
 
       <MapSwipeOverlay />
       <ExportSheet open={exportOpen} onClose={() => setExportOpen(false)} flights={flights} firms={firms} />
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden p-3 md:block">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden p-3 pb-4 sm:block">
         <div className="pointer-events-auto mx-auto mb-2 flex max-w-5xl justify-center">
-          <LookTray />
+          {/* Sensor washes only on dark/OSM context — never on satellite. */}
+          {imagery === "dark" || imagery === "osm" ? <LookTray /> : null}
         </div>
         <div className="pointer-events-auto mx-auto max-w-5xl space-y-2">
           <DateStrip
@@ -1436,6 +1467,7 @@ export function Workspace() {
             onPickDate={pickDate}
           />
           <StatusStrip
+            compact
             pins={SITES.length}
             maritime={(live?.vessels ?? []).filter((v) => v.kind === "ais" || v.kind === "lane").length}
             records={(live?.feeds.length ?? 0) + (newsFeed?.items.length ?? 0) + ALERTS.length + FLIGHTS.length}
@@ -1451,18 +1483,21 @@ export function Workspace() {
         </div>
       </div>
 
-      <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex h-[42vh] flex-col md:hidden">
-        <div className="min-h-0 flex-1 overflow-y-auto border-t border-border bg-bg/95">
-          {tab === "layers" ? <LeftRail {...railProps} /> : <RightRail {...rightProps} force={tab} />}
-        </div>
-        <div className="flex shrink-0 items-center gap-0.5 border-t border-border bg-bg px-1 py-1.5">
+      {/* Mobile: map-first. Bottom nav only; DOCS drawer overlays when open. */}
+      <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-30 flex flex-col sm:hidden">
+        {deskOpen && tab === "layers" ? (
+          <div className="max-h-[48vh] overflow-y-auto border-t border-border bg-bg/95">
+            <LeftRail {...railProps} />
+          </div>
+        ) : null}
+        <div className="flex shrink-0 items-center gap-0.5 border-t border-border bg-bg/95 px-1 py-1.5 backdrop-blur-sm">
           {([
-            ["news", "News", Newspaper],
+            ["map", "Map", Layers],
+            ["docs", "DOCS", ClipboardList],
             ["fuae", "FUAE", Plane],
-            ["log", "Log", FileText],
             ["alerts", "Flags", AlertTriangle],
-            ["brief", "Brief", ClipboardList],
-            ["layers", "Layers", Layers],
+            ["news", "News", Newspaper],
+            ["layers", "Layers", Eye],
           ] as const).map(([id, label, Icon]) => (
             <button
               key={id}
@@ -1470,7 +1505,9 @@ export function Workspace() {
               onClick={() => pickMobile(id)}
               className={cn(
                 "flex h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-lg text-[10px]",
-                tab === id ? "bg-raised text-fg" : "text-muted",
+                (id === "map" ? !deskOpen : deskOpen && (tab === id || (id === "docs" && tab === "docs")))
+                  ? "bg-raised text-fg"
+                  : "text-muted",
               )}
             >
               <Icon className="size-4" />
@@ -1508,7 +1545,7 @@ export function Workspace() {
                 <span className="text-fg">Theater chips</span> jump Sudan, Egypt, Ethiopia, Somalia, Chad, Libya, UAE, Eritrea, and the Red Sea corridor. Pins are public sites — bases, yards, ports, crossings — not occupancy.
               </li>
               <li>
-                <span className="text-fg">1–6</span> switch God’s Eye View sensor looks on the satellite itself: Optical, CRT phosphor, NVG, FLIR ironbow, Noir, Snow. Looks tint the map tiles — not the HUD. H still toggles HUD chrome.
+                <span className="text-fg">1–6</span> sensor looks (CRT / NVG / FLIR) are context-only on the dark/OSM basemap. They never wash satellite imagery — a pad stays a pad. H toggles HUD chrome. DET runs the morphology sweep.
               </li>
               <li>
                 <span className="text-fg">Double-click</span> the map to descend on that point. Site chips fly in with pitch and a lock box. <span className="text-fg">ORBIT</span> / O slowly circles the target. Q / E bank the view. R resets north.
@@ -1551,8 +1588,8 @@ export function Workspace() {
         <button
           type="button"
           className={cn(
-            "pointer-events-auto absolute bottom-40 z-20 hidden size-10 items-center justify-center rounded-full border border-border bg-bg/80 text-muted hover:text-fg lg:flex",
-            deskOpen ? "right-[26.2rem]" : "right-3",
+            "pointer-events-auto absolute bottom-24 z-20 flex size-10 items-center justify-center rounded-full border border-border bg-bg/80 text-muted hover:text-fg sm:bottom-40",
+            deskOpen ? "right-3 sm:right-[26.2rem]" : "right-3",
           )}
           aria-label="How this works"
           onClick={() => setHelpOpen(true)}
