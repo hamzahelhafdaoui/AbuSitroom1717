@@ -117,7 +117,7 @@ export function huntsFromKlass(klass: string): HuntId[] {
     case "wreck_bldg":
       return ["bda"];
     case "camp_buildup":
-      return ["camp", "pad", "veh"];
+      return ["camp", "pad", "veh", "irreg"];
     default:
       return ["pad"];
   }

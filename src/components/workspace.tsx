@@ -834,43 +834,52 @@ export function Workspace() {
       setDetecting(false);
       return;
     }
-    const args = {
-      boxes,
-      firms,
-      flights,
-      osm,
-      news: newsPoints,
-      date,
-      compareDate,
-      vessels,
-      gdelt,
-    };
-    const fused = fuseDetect(args);
-    setDetectReport({
-      hits: fused,
-      ranAt: new Date().toISOString(),
-      opticalTried: 0,
-      opticalOk: 0,
-      gridTried: 0,
-      gridHits: 0,
-      note: "Sweeping blank satellite tiles (Esri + Sentinel-2) for pads, yards, berms, change. Auto boxes stay confidence 1–2. Known pins scored in parallel.",
-    });
-    setDetecting(true);
     let cancelled = false;
-    const t = window.setTimeout(() => {
-      runDetect({ ...args, optical: true }).then((r) => {
+    const run = (announce: boolean) => {
+      const args = {
+        boxes,
+        firms,
+        flights,
+        osm,
+        news: newsPoints,
+        date,
+        compareDate,
+        vessels,
+        gdelt,
+      };
+      if (announce) {
+        const fused = fuseDetect(args);
+        setDetectReport({
+          hits: fused,
+          ranAt: new Date().toISOString(),
+          opticalTried: 0,
+          opticalOk: 0,
+          gridTried: 0,
+          gridHits: 0,
+          note: "Autonomous desk hunting Ethiopia / Libya / Darfur / Blue Nile / Chad — camps, pads, yards, berms, burn/scrape. Confidence 1–2 until you Confirm/Reject.",
+        });
+      }
+      setDetecting(true);
+      void runDetect({ ...args, optical: true }).then((r) => {
         if (!cancelled) {
           setDetectReport(r);
           setDetecting(false);
+          useAppStore.getState().setLastSweepAt(r.ranAt);
         }
       });
-    }, 600);
+    };
+    const t = window.setTimeout(() => run(true), 400);
+    // Keep hunting on its own: rotate fresh blank tiles every ~75s while DET is on.
+    const cycle = window.setInterval(() => {
+      if (!cancelled) run(false);
+    }, 75_000);
     return () => {
       cancelled = true;
       window.clearTimeout(t);
+      window.clearInterval(cycle);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [detectOn, date, compareDate, boxes.length, imagery]);
+  }, [detectOn, date, compareDate, boxes.length, imagery, firmCount, flightCount]);
 
   function openDesk(tabId: typeof rightTab = "queue") {
     setDeskOpen(true);
@@ -884,9 +893,13 @@ export function Workspace() {
   }
 
   function openDetect(hit: DetectHit) {
-    useAppStore.getState().requestYardsZoom();
-    useAppStore.getState().setLook("none");
-    setFlyTarget(inspectFromHit(hit));
+    const st = useAppStore.getState();
+    st.requestYardsZoom();
+    st.setLook("none");
+    st.setOrbitOn(false);
+    st.setGlobeOn(false);
+    // Point slew only — ignore chip bbox so yard zoom is not aborted by a sweep cell.
+    setFlyTarget(inspectFromHit({ ...hit, west: hit.lon - 0.01, east: hit.lon + 0.01, south: hit.lat - 0.01, north: hit.lat + 0.01 }));
   }
 
   function pickMobile(id: MobileTab) {

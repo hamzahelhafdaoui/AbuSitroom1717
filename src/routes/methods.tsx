@@ -230,20 +230,24 @@ function Methods() {
         <li>High-res or ground media + multi-date satellite + reporting + movement chain.</li>
       </ol>
 
-      <h2>Automated finding (DET)</h2>
+      <h2>Automated finding (DET) — autonomous journalist desk</h2>
       <p>
-        The DET toggle runs a civilian chip pipeline adapted from the public playbook{" "}
+        With <strong>DET</strong> on, the sitroom runs like a military-OSINT journalist working alone:
+        it rotates blank-tile hunts across Ethiopia (Asosa / Menge / Blue Nile), SE Libya / Kufra,
+        Chad border (Adré–Amdjarass), Darfur, Kordofan, and Nile BDA theaters every ~75 seconds.
+        It always re-chips the RSF watchlist pins and look-around rings, fuses non-ag FIRMS with
+        scrape/burn morphology, and surfaces camp/build-up, unlisted-pad, yard, berm, and hangar/roof
+        damage <em>candidates</em>. Language stays observational. Party tags come from public reporting /
+        watchlist geography — never from a chip alone. Confirm / Reject is the training step.
+      </p>
+      <p>
+        Pipeline adapted from the public playbook{" "}
         <a href="https://github.com/satellite-image-deep-learning/techniques" target="_blank" rel="noopener noreferrer">
           satellite-image-deep-learning/techniques
         </a>
-        — tiling, image-quality and cloud gates, co-registered bitemporal difference, RGB stand-ins for
-        NDVI/NBR, OSM weak labels, xView2-style damage <em>bins</em> (not classes), multimodal fusion
-        with FIRMS, ADS-B, AIS-typical shipping, news/GDELT wire cues, and a plain-language explanation
-        on every box. The hunt list is a GEOINT desk: BDA, cargo, air, sea, vehicle parks, compounds,
-        non-army pads, earthworks, POL, camps, crossings, desert tracks, foreign-linked nodes, OSM gaps.
-        We do not load YOLO,
-        mmrotate, U-Net, Prithvi, or Clay weights; those need a GPU and still would only produce
-        candidates. Default confidence is 1–2. A box is an observation, not an identification.
+        — tiling, cloud gates, bitemporal difference, RGB stand-ins for NDVI/NBR, OSM weak labels,
+        multimodal fusion with FIRMS / ADS-B / AIS / news / GDELT. YOLO/ONNX is Path B (Colab) and is
+        <em> not</em> claimed to run in the browser yet. Default confidence is 1–2.
       </p>
       <p>
         Resolution gate: HLS is ~30 m. Compact bright pixels are labelled unresolved objects, never

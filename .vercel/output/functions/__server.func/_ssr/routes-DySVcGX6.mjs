@@ -18,7 +18,7 @@ import { a as laneVessels, i as deadReckonVessel, o as mergeFlights, r as deadRe
 import { n as create } from "../_libs/zustand.mjs";
 import { a as featuresFromShape, c as parseWeights, d as useAppStore, i as DEFAULT_WEIGHTS, l as predictChip, n as ControlDesk, o as ingestLive, p as useVisibleBoxes, r as ControlDeskLoader, s as modelToKlass, u as serializeWeights } from "./control-desk-CtHTiVRe.mjs";
 import { r as scanInput } from "./satellite-analysis-CBblDv6Y.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-BOVJRE94.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-DySVcGX6.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var getFirmsWindow = createServerFn({ method: "GET" }).inputValidator((data) => {
@@ -582,7 +582,8 @@ function huntsFromKlass(klass) {
 		case "camp_buildup": return [
 			"camp",
 			"pad",
-			"veh"
+			"veh",
+			"irreg"
 		];
 		default: return ["pad"];
 	}
@@ -590,6 +591,669 @@ function huntsFromKlass(klass) {
 var FX_RE = /uae|emirati|dhafra|minhad|jebel ali|fujairah|assab|berbera|bosaso|kufra|al khadim|dp world/i;
 function isForeignLinked(s) {
 	return FX_RE.test(`${s.name} ${s.notes} ${s.admin2}`);
+}
+/** RSF-associated watchlist from public reporting + archive pins. Occupancy not claimed. */
+var RSF_WATCH = [
+	{
+		id: "rw-hsnn",
+		siteId: "hsnn",
+		name: "Nyala Airport",
+		lat: 12.0535,
+		lon: 24.9562,
+		place: "South Darfur",
+		why: "airfield",
+		note: "Open reporting treats Nyala as an RSF-associated air hub. Apron change and nearby published SAM reporting are the watch, not occupancy from this desk.",
+		sourceLabel: "archive + @AfriMEOSINT",
+		lastSeen: "2026-09-08",
+		watch: "primary"
+	},
+	{
+		id: "rw-nyala-sam",
+		siteId: "nyala-sam",
+		name: "Nyala Airport — published SAM site",
+		lat: 12.061,
+		lon: 24.962,
+		place: "South Darfur",
+		why: "sam-reporting",
+		note: "@AfriMEOSINT (Apr 2025) described TELs and C2-typical vehicles near Nyala Airport, later named as FK-2000-typical SHORAD. Pin is the published location. Not a weapons identification from this desk.",
+		sourceLabel: "@AfriMEOSINT (X)",
+		sourceUrl: "https://x.com/AfriMEOSINT/status/1912460578028745036",
+		lastSeen: "2025-04-16",
+		watch: "primary"
+	},
+	{
+		id: "rw-hsfs",
+		siteId: "hsfs",
+		name: "El Fasher Airport",
+		lat: 13.6148,
+		lon: 25.3246,
+		place: "North Darfur",
+		why: "control-reporting",
+		note: "Late-2025 open reporting described a change of control in El Fasher. Watch the airfield, Saudi Hospital, and Zamzam as civilian-harm / logistics nodes.",
+		sourceLabel: "archive",
+		lastSeen: "2026-09-06",
+		watch: "primary"
+	},
+	{
+		id: "rw-hsgn",
+		siteId: "hsgn",
+		name: "El Geneina Airport",
+		lat: 13.4817,
+		lon: 22.4657,
+		place: "West Darfur",
+		why: "airfield",
+		note: "West Darfur strip on the Adré corridor. Vehicle parks here are logged, not typed.",
+		sourceLabel: "archive",
+		lastSeen: "2026-09-03",
+		watch: "primary"
+	},
+	{
+		id: "rw-se-libya",
+		siteId: "se-libya-camp",
+		name: "SE Libya desert camp (approx.)",
+		lat: 22.35,
+		lon: 23.05,
+		place: "Kufra approaches, Libya",
+		why: "published-camp",
+		note: "@AfriMEOSINT (Jun 2026 stills, posted 13 Sep): ~300 technicals, fuel/water trailers, container trucks described as staged before a Kordofan push. Coordinates approximate. RSF-linked in that reporting — movement into Sudan not shown here.",
+		sourceLabel: "@AfriMEOSINT (X)",
+		sourceUrl: "https://x.com/AfriMEOSINT/status/2098986948584980880",
+		lastSeen: "2026-06-01",
+		watch: "primary"
+	},
+	{
+		id: "rw-subul",
+		siteId: "subul-salam",
+		name: "Subul al-Salam compound (Kufra)",
+		lat: 24.22,
+		lon: 23.28,
+		place: "Kufra, Libya",
+		why: "rear-logistics",
+		note: "LNA-mapped battalion compound. @AfriMEOSINT logged technicals/trailers massing Aug–8 Sep plus two new structures. Not an RSF identification. Change is the observation on the Libya–Darfur approach.",
+		sourceLabel: "@AfriMEOSINT (X)",
+		sourceUrl: "https://x.com/AfriMEOSINT/status/2098588375158497766",
+		lastSeen: "2026-09-08",
+		watch: "approach"
+	},
+	{
+		id: "rw-kufra",
+		siteId: "kufra-afld",
+		name: "Kufra / Al Jawf Airport",
+		lat: 24.1787,
+		lon: 23.314,
+		place: "Libya",
+		why: "rear-logistics",
+		note: "8 Sep stills: ~3 IL-76TD-typical + ATR-72-typical on the apron. Cargo traffic is a watch, type ≠ payload.",
+		sourceLabel: "@AfriMEOSINT (X)",
+		sourceUrl: "https://x.com/AfriMEOSINT/status/2098546872570851768",
+		lastSeen: "2026-09-08",
+		watch: "approach"
+	},
+	{
+		id: "rw-amdjarass",
+		siteId: "amdjarass",
+		name: "Amdjarass airstrip (Chad)",
+		lat: 15.97096,
+		lon: 22.77059,
+		place: "Ennedi-Est, Chad",
+		why: "rear-logistics",
+		note: "Open reporting names Amdjarass in RSF-rear / UAE-linked logistics stories. Pin is the public strip.",
+		sourceLabel: "archive",
+		lastSeen: "2026-09-01",
+		watch: "approach"
+	},
+	{
+		id: "rw-adre",
+		siteId: "adre",
+		name: "Adré humanitarian hub (Chad)",
+		lat: 13.526,
+		lon: 22.198,
+		place: "Ouaddaï, Chad",
+		why: "border-node",
+		note: "Humanitarian baseline first. Staging on the Geneina approach is logged separately from the camp.",
+		sourceLabel: "archive",
+		lastSeen: "2026-09-01",
+		watch: "approach"
+	},
+	{
+		id: "rw-haso",
+		siteId: "haso",
+		name: "Asosa Airport (HASO)",
+		lat: 10.0186,
+		lon: 34.586,
+		place: "Benishangul-Gumuz, Ethiopia",
+		why: "rear-logistics",
+		note: "Blue Nile approach. Sentinel-2 sequence 20 Aug–7 Sep: ~4 IL-76TD-typical on the apron. Open reporting links some rotations to Al Ain. Airbridge is a hypothesis until a chain into Sudan is shown.",
+		sourceLabel: "@AfriMEOSINT (X)",
+		sourceUrl: "https://x.com/AfriMEOSINT/status/2098462642910220459",
+		lastSeen: "2026-09-07",
+		watch: "primary"
+	},
+	{
+		id: "rw-asosa-endf",
+		siteId: "asosa-endf",
+		name: "Asosa outskirts compound",
+		lat: 10.05,
+		lon: 34.55,
+		place: "Ethiopia / Blue Nile approach",
+		why: "published-camp",
+		note: "Planet/Airbus posts: technicals, car-carriers, tents, fuel tanks. Default actor undetermined Ethiopian or other local until a movement chain is shown.",
+		sourceLabel: "archive OSINT",
+		lastSeen: "2026-05-21",
+		watch: "primary"
+	},
+	{
+		id: "rw-menge",
+		siteId: "menge",
+		name: "Menge approaches",
+		lat: 10.65,
+		lon: 34.77,
+		place: "Ethiopia / Blue Nile",
+		why: "border-node",
+		note: "Rural strip east of Asosa on the Kurmuk corridor. Berms/tents logged as change — not an army ID.",
+		sourceLabel: "archive",
+		lastSeen: "2026-08-20",
+		watch: "approach"
+	},
+	{
+		id: "rw-kurmuk",
+		name: "Kurmuk approaches",
+		lat: 10.55,
+		lon: 34.28,
+		place: "Blue Nile State",
+		why: "border-node",
+		note: "Eastern front town. Telegram control-map updates in 2026 described RSF/SPLM-N pressure. Watch pads on both sides of the line.",
+		sourceLabel: "archive reporting",
+		lastSeen: "2026-03-23",
+		watch: "primary"
+	}
+];
+var WHY_LABEL = {
+	"control-reporting": "Control reporting",
+	"rear-logistics": "Rear / logistics",
+	"published-camp": "Published camp",
+	"sam-reporting": "Published SAM cue",
+	airfield: "Airfield",
+	"border-node": "Border node"
+};
+function rsfWatchResolved() {
+	return RSF_WATCH.map((w) => {
+		const site = w.siteId ? SITES.find((s) => s.id === w.siteId) : void 0;
+		return {
+			...w,
+			lat: site?.lat ?? w.lat,
+			lon: site?.lon ?? w.lon
+		};
+	});
+}
+/**
+* Autonomous OSINT-journalist hunt desk.
+* Seeds blank-tile sweeps and fusion leads the way a military-OSINT reporter
+* would work a night: rear pads, desert camps, strike/scrape cues, corridor chains.
+* Observation language only. Not fire-control. HITL required on every auto flag.
+*/
+/**
+* Priority AOIs a Sudan-corridor desk actually works.
+* Includes Ethiopia (Blue Nile approach), SE Libya / Kufra, Chad border,
+* Darfur, Kordofan, and known BDA theaters.
+*/
+var DESK_SECTORS = [
+	{
+		id: "khartoum-bda",
+		name: "Khartoum / Omdurman BDA",
+		west: 32.2,
+		south: 15.35,
+		east: 32.75,
+		north: 15.85,
+		step: .08,
+		mode: "bda",
+		weight: 5,
+		tags: ["bda", "saf"]
+	},
+	{
+		id: "fasher-bda",
+		name: "El Fasher BDA ring",
+		west: 25.15,
+		south: 13.45,
+		east: 25.55,
+		north: 13.8,
+		step: .07,
+		mode: "bda",
+		weight: 5,
+		tags: [
+			"bda",
+			"rsf",
+			"camp"
+		]
+	},
+	{
+		id: "nyala-bda",
+		name: "Nyala BDA / apron",
+		west: 24.85,
+		south: 11.95,
+		east: 25.15,
+		north: 12.2,
+		step: .06,
+		mode: "bda",
+		weight: 5,
+		tags: [
+			"bda",
+			"rsf",
+			"air"
+		]
+	},
+	{
+		id: "geneina-bda",
+		name: "Geneina scrape ring",
+		west: 22.3,
+		south: 13.35,
+		east: 22.6,
+		north: 13.6,
+		step: .07,
+		mode: "bda",
+		weight: 4,
+		tags: ["bda", "rsf"]
+	},
+	{
+		id: "wad-madani-bda",
+		name: "Wad Madani belt",
+		west: 33.35,
+		south: 14.25,
+		east: 33.65,
+		north: 14.55,
+		step: .08,
+		mode: "bda",
+		weight: 3,
+		tags: ["bda"]
+	},
+	{
+		id: "se-libya-camp",
+		name: "SE Libya published camp box",
+		west: 22.5,
+		south: 21.9,
+		east: 23.6,
+		north: 22.8,
+		step: .09,
+		mode: "desert",
+		weight: 6,
+		tags: [
+			"camp",
+			"rsf",
+			"chain",
+			"veh"
+		]
+	},
+	{
+		id: "kufra-apron",
+		name: "Kufra / Al Jawf apron",
+		west: 23.05,
+		south: 23.95,
+		east: 23.55,
+		north: 24.4,
+		step: .08,
+		mode: "desert",
+		weight: 5,
+		tags: [
+			"air",
+			"cargo",
+			"chain",
+			"fx"
+		]
+	},
+	{
+		id: "kufra-south",
+		name: "Kufra→Darfur tracks",
+		west: 22.6,
+		south: 21.2,
+		east: 24.5,
+		north: 23.9,
+		step: .22,
+		mode: "desert",
+		weight: 4,
+		tags: [
+			"track",
+			"chain",
+			"rsf"
+		]
+	},
+	{
+		id: "subul-salam",
+		name: "Subul al-Salam approaches",
+		west: 23.05,
+		south: 24,
+		east: 23.5,
+		north: 24.4,
+		step: .08,
+		mode: "desert",
+		weight: 4,
+		tags: [
+			"pad",
+			"veh",
+			"chain"
+		]
+	},
+	{
+		id: "asosa-apron",
+		name: "Asosa apron / IL-76 watch",
+		west: 34.4,
+		south: 9.85,
+		east: 34.75,
+		north: 10.2,
+		step: .07,
+		mode: "desert",
+		weight: 6,
+		tags: [
+			"air",
+			"cargo",
+			"chain",
+			"irreg"
+		]
+	},
+	{
+		id: "asosa-outskirts",
+		name: "Asosa outskirts compounds",
+		west: 34.35,
+		south: 9.9,
+		east: 34.8,
+		north: 10.35,
+		step: .08,
+		mode: "desert",
+		weight: 5,
+		tags: [
+			"camp",
+			"veh",
+			"irreg",
+			"pad"
+		]
+	},
+	{
+		id: "menge-corridor",
+		name: "Menge / Kurmuk approaches",
+		west: 34.4,
+		south: 10.3,
+		east: 35,
+		north: 10.9,
+		step: .1,
+		mode: "desert",
+		weight: 5,
+		tags: [
+			"pad",
+			"irreg",
+			"chain",
+			"xing"
+		]
+	},
+	{
+		id: "blue-nile",
+		name: "Blue Nile / Kurmuk Sudan side",
+		west: 33.9,
+		south: 10.2,
+		east: 34.5,
+		north: 11,
+		step: .09,
+		mode: "desert",
+		weight: 5,
+		tags: [
+			"rsf",
+			"pad",
+			"camp",
+			"xing"
+		]
+	},
+	{
+		id: "bahir-dar",
+		name: "Bahir Dar shelter belt",
+		west: 37.25,
+		south: 11.45,
+		east: 37.55,
+		north: 11.75,
+		step: .08,
+		mode: "urban",
+		weight: 3,
+		tags: ["camp", "irreg"]
+	},
+	{
+		id: "adre-amd",
+		name: "Adré–Amdjarass corridor",
+		west: 21.3,
+		south: 13.2,
+		east: 22.75,
+		north: 16.2,
+		step: .2,
+		mode: "desert",
+		weight: 4,
+		tags: [
+			"xing",
+			"chain",
+			"fx",
+			"camp"
+		]
+	},
+	{
+		id: "amdjarass",
+		name: "Amdjarass strip ring",
+		west: 22.55,
+		south: 15.8,
+		east: 22.95,
+		north: 16.15,
+		step: .07,
+		mode: "desert",
+		weight: 4,
+		tags: [
+			"air",
+			"fx",
+			"chain"
+		]
+	},
+	{
+		id: "goz-beida",
+		name: "Goz Beida approaches",
+		west: 21.2,
+		south: 12.05,
+		east: 21.7,
+		north: 12.45,
+		step: .08,
+		mode: "desert",
+		weight: 3,
+		tags: ["camp", "xing"]
+	},
+	{
+		id: "n-darfur-out",
+		name: "N Darfur wadis / pads",
+		west: 24.2,
+		south: 13,
+		east: 26.4,
+		north: 14.6,
+		step: .18,
+		mode: "desert",
+		weight: 4,
+		tags: [
+			"rsf",
+			"camp",
+			"veh",
+			"berm"
+		]
+	},
+	{
+		id: "s-darfur-out",
+		name: "S Darfur ring",
+		west: 24,
+		south: 11.3,
+		east: 25.8,
+		north: 12.6,
+		step: .16,
+		mode: "desert",
+		weight: 4,
+		tags: [
+			"rsf",
+			"camp",
+			"veh"
+		]
+	},
+	{
+		id: "w-kordofan",
+		name: "W Kordofan tracks",
+		west: 27,
+		south: 11,
+		east: 30,
+		north: 13.4,
+		step: .25,
+		mode: "desert",
+		weight: 3,
+		tags: [
+			"rsf",
+			"track",
+			"veh"
+		]
+	},
+	{
+		id: "el-obeid",
+		name: "El Obeid / Kordofan hub",
+		west: 29.9,
+		south: 12.9,
+		east: 30.5,
+		north: 13.4,
+		step: .09,
+		mode: "urban",
+		weight: 3,
+		tags: [
+			"pad",
+			"cargo",
+			"rsf"
+		]
+	},
+	{
+		id: "babanusa",
+		name: "Babanusa approaches",
+		west: 27.9,
+		south: 11.1,
+		east: 28.5,
+		north: 11.55,
+		step: .09,
+		mode: "desert",
+		weight: 3,
+		tags: [
+			"rsf",
+			"track",
+			"pad"
+		]
+	},
+	{
+		id: "port-sudan",
+		name: "Port Sudan yards",
+		west: 36.8,
+		south: 19.1,
+		east: 37.4,
+		north: 19.8,
+		step: .1,
+		mode: "urban",
+		weight: 3,
+		tags: [
+			"cargo",
+			"sea",
+			"saf"
+		]
+	},
+	{
+		id: "dongola",
+		name: "Dongola north pads",
+		west: 30.2,
+		south: 18.75,
+		east: 31.2,
+		north: 19.65,
+		step: .14,
+		mode: "desert",
+		weight: 2,
+		tags: ["pad", "saf"]
+	},
+	{
+		id: "white-nile",
+		name: "Kosti / Rabak yards",
+		west: 32.3,
+		south: 12.9,
+		east: 32.9,
+		north: 13.5,
+		step: .1,
+		mode: "urban",
+		weight: 2,
+		tags: ["camp", "cargo"]
+	},
+	{
+		id: "wadi-seidna",
+		name: "Wadi Sayyidna hangars",
+		west: 32.45,
+		south: 15.7,
+		east: 32.65,
+		north: 15.9,
+		step: .05,
+		mode: "bda",
+		weight: 4,
+		tags: [
+			"bda",
+			"air",
+			"saf"
+		]
+	}
+];
+function cellKey$1(lat, lon) {
+	return `${lat.toFixed(3)}:${lon.toFixed(3)}`;
+}
+/** Rotate through priority cells so each DET cycle looks at a fresh slice. */
+function deskSweepCells(known, budget = 36) {
+	const out = [];
+	const seen = /* @__PURE__ */ new Set();
+	for (const sector of DESK_SECTORS) for (let lat = sector.south + sector.step / 2; lat < sector.north; lat += sector.step) for (let lon = sector.west + sector.step / 2; lon < sector.east; lon += sector.step) {
+		const k = cellKey$1(lat, lon);
+		if (seen.has(k)) continue;
+		if (nearest(lat, lon, known, 5)) continue;
+		seen.add(k);
+		out.push({
+			lat,
+			lon,
+			sector
+		});
+	}
+	const slot = Math.floor(Date.now() / 75e3);
+	return out.map((c, i) => ({
+		c,
+		k: (i * 19 + slot * 31) % 1009 - c.sector.weight * 40
+	})).sort((a, b) => a.k - b.k).map((x) => x.c).slice(0, budget);
+}
+/** Geographic corridor tags for a lat/lon — public-reporting context, not ownership. */
+function corridorTags(lat, lon) {
+	const tags = /* @__PURE__ */ new Set();
+	for (const s of DESK_SECTORS) if (lon >= s.west && lon <= s.east && lat >= s.south && lat <= s.north) for (const t of s.tags) tags.add(t);
+	const watch = nearest(lat, lon, RSF_WATCH.map((w) => ({
+		...w,
+		lat: w.lat,
+		lon: w.lon
+	})), 35);
+	if (watch) {
+		tags.add("rsf");
+		tags.add("wire");
+		if (watch.item.why === "published-camp" || watch.item.why === "rear-logistics") {
+			tags.add("camp");
+			tags.add("chain");
+		}
+		if (watch.item.why === "sam-reporting" || watch.item.why === "airfield") tags.add("air");
+		if (watch.item.why === "border-node") tags.add("xing");
+	}
+	return [...tags];
+}
+function rsfWatchPins() {
+	return RSF_WATCH;
+}
+function inLibya(lat, lon) {
+	return lon >= 9 && lon <= 25.5 && lat >= 19.5 && lat <= 33;
+}
+function deskRegionLabel(lat, lon) {
+	if (lon >= 34.2 && lon <= 42.5 && lat >= 8.5 && lat <= 14.9) return "Ethiopia";
+	if (lon >= 13.5 && lon <= 24 && lat >= 11 && lat <= 23.5) return "Chad";
+	if (inLibya(lat, lon)) return "Libya";
+	if (lon >= 21.5 && lon <= 27.5 && lat >= 11 && lat <= 15.5) return "Darfur";
+	if (lon >= 27 && lon <= 32 && lat >= 10.5 && lat <= 14.5) return "Kordofan";
+	if (lon >= 33.5 && lon <= 35.2 && lat >= 9.8 && lat <= 11.5) return "Blue Nile";
+	return null;
 }
 /**
 * Client-side loop adapted from hamzahelhafdaoui/osm-ai-helper
@@ -1351,9 +2015,14 @@ function fuseDetect(args) {
 			lat: r.lat,
 			lon: r.lon
 		}) ? "irregular_pad" : "reporting_cue";
-		const region = ethChadLabel(r.lat, r.lon);
-		const hunts = ["wire", ...huntsFromKlass(klass)];
-		if (region) hunts.push("irreg");
+		const region = deskRegionLabel(r.lat, r.lon) ?? ethChadLabel(r.lat, r.lon);
+		const hunts = [
+			"wire",
+			...huntsFromKlass(klass),
+			...corridorTags(r.lat, r.lon)
+		];
+		if (region === "Ethiopia" || region === "Chad") hunts.push("irreg");
+		if (r.category === "strike-damage") hunts.push("bda");
 		const bbox = boxOf(r.lat, r.lon, .05);
 		push({
 			id: `det-rep-${r.id}`,
@@ -1371,12 +2040,106 @@ function fuseDetect(args) {
 				r.category === "strike-damage" ? "damage" : "obb"
 			],
 			explain: explain(["fusion", "xai"]),
-			hunts,
+			hunts: [...new Set(hunts)],
 			party: r.party,
 			cloud: "unknown",
 			date,
 			compareDate
 		});
+	}
+	for (const w of rsfWatchPins()) {
+		const nearFirms = firms.filter((f) => Math.abs(f.lat - w.lat) < .1 && Math.abs(f.lon - w.lon) < .1 && f.klass !== "agricultural");
+		const klass = w.why === "published-camp" ? "camp_buildup" : w.why === "sam-reporting" || w.why === "airfield" ? "airfield_activity" : w.why === "border-node" ? "crossing_cue" : w.why === "control-reporting" ? "reporting_cue" : "irregular_pad";
+		const hunts = [
+			"rsf",
+			"wire",
+			...huntsFromKlass(klass),
+			...corridorTags(w.lat, w.lon)
+		];
+		if (w.why === "rear-logistics" || w.why === "published-camp") hunts.push("chain", "camp");
+		if (nearFirms.length >= 1) hunts.push("thrm", "bda");
+		deskRegionLabel(w.lat, w.lon);
+		const bbox = boxOf(w.lat, w.lon, .06);
+		push({
+			id: `det-rsf-${w.id}`,
+			klass: nearFirms.length >= 2 ? "possible_damage" : klass,
+			title: `RSF watch · ${w.name}`,
+			body: `${w.note} Seeded from public reporting (${w.sourceLabel}). Auto desk will chip this pin every cycle. Not occupancy. Not a weapons ID.${nearFirms.length ? ` ${nearFirms.length} non-ag FIRMS nearby — optical follow-up.` : ""}`,
+			lat: w.lat,
+			lon: w.lon,
+			...bbox,
+			confidence: 2,
+			families: nearFirms.length ? [
+				"reporting",
+				"thermal",
+				"morphology"
+			] : ["reporting", "morphology"],
+			techniques: [
+				"fusion",
+				"chip",
+				"xai",
+				"weak"
+			],
+			explain: explain(["fusion", "chip"]),
+			hunts: [...new Set(hunts)],
+			party: "rsf",
+			siteId: w.siteId,
+			cloud: "unknown",
+			date,
+			compareDate
+		});
+		if (w.watch === "primary") for (const [dLat, dLon, suffix] of [
+			[
+				.07,
+				0,
+				"N"
+			],
+			[
+				-.07,
+				0,
+				"S"
+			],
+			[
+				0,
+				.07,
+				"E"
+			],
+			[
+				0,
+				-.07,
+				"W"
+			]
+		]) {
+			const lat = w.lat + dLat;
+			const lon = w.lon + dLon;
+			push({
+				id: `det-rsf-ring-${w.id}-${suffix}`,
+				klass: "camp_buildup",
+				title: `Build-up ring · ${w.name} · ${suffix}`,
+				body: `Autonomous desk offset from published RSF-watch pin (${w.place}). Looks for staging/tent/yard morphology around the reported node — not a claim that RSF holds this cell.`,
+				lat,
+				lon,
+				...boxOf(lat, lon, .045),
+				confidence: 1,
+				families: ["morphology", "corridor"],
+				techniques: [
+					"chip",
+					"obb",
+					"xai"
+				],
+				explain: explain(["chip", "obb"]),
+				hunts: [.../* @__PURE__ */ new Set([
+					"rsf",
+					"camp",
+					"pad",
+					"veh",
+					...corridorTags(lat, lon)
+				])],
+				cloud: "unknown",
+				date,
+				compareDate
+			});
+		}
 	}
 	let corridorCargo = 0;
 	for (const f of flights) {
@@ -1674,191 +2437,8 @@ function pool(items, n, fn) {
 	});
 	return Promise.all(workers).then(() => out);
 }
-/** Blank-tile hunt — not Twitter. Rotates so each cycle looks at a new slice of desert/city. */
-var SWEEP_SECTORS = [
-	{
-		id: "fasher",
-		name: "El Fasher ring",
-		west: 24.9,
-		south: 13.2,
-		east: 25.7,
-		north: 13.95,
-		step: .11,
-		mode: "urban"
-	},
-	{
-		id: "nyala",
-		name: "Nyala ring",
-		west: 24.65,
-		south: 11.8,
-		east: 25.25,
-		north: 12.35,
-		step: .1,
-		mode: "urban"
-	},
-	{
-		id: "geneina",
-		name: "Geneina–Adré",
-		west: 21.7,
-		south: 13.2,
-		east: 22.7,
-		north: 13.85,
-		step: .12,
-		mode: "urban"
-	},
-	{
-		id: "khartoum-out",
-		name: "Khartoum outskirts",
-		west: 32.15,
-		south: 15.25,
-		east: 32.9,
-		north: 16.05,
-		step: .1,
-		mode: "urban"
-	},
-	{
-		id: "port-sudan",
-		name: "Port Sudan yards",
-		west: 36.75,
-		south: 19.05,
-		east: 37.45,
-		north: 19.85,
-		step: .12,
-		mode: "urban"
-	},
-	{
-		id: "el-obeid",
-		name: "El Obeid / Kordofan",
-		west: 29.85,
-		south: 12.85,
-		east: 30.55,
-		north: 13.45,
-		step: .1,
-		mode: "urban"
-	},
-	{
-		id: "kufra-south",
-		name: "Kufra south tracks",
-		west: 22.7,
-		south: 21.4,
-		east: 24.3,
-		north: 24.35,
-		step: .28,
-		mode: "desert"
-	},
-	{
-		id: "se-libya-camp",
-		name: "SE Libya camp box",
-		west: 22,
-		south: 21.7,
-		east: 23.5,
-		north: 22.9,
-		step: .12,
-		mode: "desert"
-	},
-	{
-		id: "blue-nile",
-		name: "Blue Nile / Kurmuk",
-		west: 33.85,
-		south: 10.15,
-		east: 34.55,
-		north: 11.05,
-		step: .1,
-		mode: "desert"
-	},
-	{
-		id: "n-darfur-out",
-		name: "N Darfur wadis",
-		west: 24.3,
-		south: 13,
-		east: 26.5,
-		north: 14.7,
-		step: .22,
-		mode: "desert"
-	},
-	{
-		id: "s-darfur-out",
-		name: "S Darfur ring",
-		west: 24.1,
-		south: 11.35,
-		east: 25.7,
-		north: 12.7,
-		step: .18,
-		mode: "desert"
-	},
-	{
-		id: "w-kordofan",
-		name: "W Kordofan tracks",
-		west: 27.1,
-		south: 11.1,
-		east: 29.9,
-		north: 13.3,
-		step: .28,
-		mode: "desert"
-	},
-	{
-		id: "asosa-menge",
-		name: "Asosa / Menge",
-		west: 34.15,
-		south: 9.85,
-		east: 34.95,
-		north: 11.25,
-		step: .12,
-		mode: "desert"
-	},
-	{
-		id: "adre-amd",
-		name: "Adré–Amdjarass",
-		west: 21.35,
-		south: 13.15,
-		east: 22.7,
-		north: 16.3,
-		step: .22,
-		mode: "desert"
-	},
-	{
-		id: "dongola",
-		name: "Dongola north",
-		west: 30.15,
-		south: 18.7,
-		east: 31.25,
-		north: 19.7,
-		step: .16,
-		mode: "desert"
-	},
-	{
-		id: "white-nile",
-		name: "Kosti / Rabak yards",
-		west: 32.25,
-		south: 12.85,
-		east: 32.95,
-		north: 13.55,
-		step: .12,
-		mode: "urban"
-	}
-];
 function cellKey(lat, lon) {
 	return `${lat.toFixed(3)}:${lon.toFixed(3)}`;
-}
-function sweepCells(known) {
-	const out = [];
-	const seen = /* @__PURE__ */ new Set();
-	for (const sector of SWEEP_SECTORS) for (let lat = sector.south + sector.step / 2; lat < sector.north; lat += sector.step) for (let lon = sector.west + sector.step / 2; lon < sector.east; lon += sector.step) {
-		const k = cellKey(lat, lon);
-		if (seen.has(k)) continue;
-		if (nearest(lat, lon, known, 7)) continue;
-		seen.add(k);
-		out.push({
-			lat,
-			lon,
-			sector
-		});
-	}
-	const slot = Math.floor(Date.now() / 9e4);
-	return out.map((c, i) => ({
-		c,
-		k: (i * 17 + slot * 13) % 997
-	})).sort((a, b) => a.k - b.k).map((x) => x.c);
 }
 function classifyScan(shape, sm, delta, cloud, mode) {
 	if (cloud === "cloudy") return null;
@@ -1866,29 +2446,61 @@ function classifyScan(shape, sm, delta, cloud, mode) {
 	if (sm.exg > .11) return null;
 	const weights = useAppStore.getState().modelWeights ?? DEFAULT_WEIGHTS;
 	const pred = predictChip(featuresFromShape(shape, sm, delta), weights);
-	if (pred.klass !== "none" && pred.score > .15) {
+	if (pred.klass !== "none" && pred.score > .12) {
 		if (modelToKlass(pred.klass) === "burn_scar" || pred.klass === "burn") return {
 			klass: "burn_scar",
 			confidence: 2,
-			why: `Chip model (AfriMEOSINT priors + your reviews): burn/scorch cue. Δ ${delta.toFixed(3)} red ${sm.red.toFixed(3)}. Not a strike call.`
+			why: `Chip model (AfriMEOSINT priors + your reviews): burn/scorch cue. Δ ${delta.toFixed(3)} red ${sm.red.toFixed(3)}. Optical scrape candidate — not a strike call.`
 		};
 		if (pred.klass === "wreck_air") return {
 			klass: "wreck_air",
 			confidence: 2,
-			why: `Chip model: airframe/hangar damage cue. Confirm on Google/Esri. Not a destroyed-aircraft ID.`
+			why: `Chip model: airframe/hangar scrape cue. Confirm on Google/Esri. Not a destroyed-aircraft ID.`
 		};
 		if (pred.klass === "wreck_bldg") return {
 			klass: "wreck_bldg",
 			confidence: 2,
-			why: `Chip model: building scrape/rubble cue. Roofs and phenology also trigger this.`
+			why: `Chip model: building scrape/roof-loss cue. Roofs and phenology also trigger this.`
 		};
-		if (pred.klass === "camp" && mode === "desert" && shape.blobs >= 4) return {
+		if (pred.klass === "camp" && (mode === "desert" || mode === "bda") && shape.blobs >= 3) return {
 			klass: "camp_buildup",
 			confidence: 2,
-			why: `Chip model: camp/staging morphology (${shape.blobs} compact objects, low veg). Makeshift-base candidate for human review — not an RSF/SAF ID.`
+			why: `Chip model: camp/staging morphology (${shape.blobs} compact objects, low veg). Makeshift-pad candidate for human review — not an RSF/SAF ID.`
+		};
+		if (pred.klass === "veh" && shape.blobs >= 4) return {
+			klass: "vehicle_park",
+			confidence: 2,
+			why: `Chip model: vehicle-park / compact dark blobs. Type unresolvable at this grain.`
+		};
+		if (pred.klass === "berm") return {
+			klass: "earthwork",
+			confidence: 2,
+			why: `Chip model: HV-linear berm / earthwork cue. Morphology only.`
+		};
+		if (pred.klass === "cargo") return {
+			klass: "cargo_yard",
+			confidence: 2,
+			why: `Chip model: yard / cargo-typical apron clutter. Not a cargo-contents claim.`
 		};
 	}
-	if (mode === "urban") {
+	if (mode === "bda") {
+		if (delta >= .12 && sm.red > .015) return {
+			klass: "burn_scar",
+			confidence: 2,
+			why: `BDA desk: dated Δ ${delta.toFixed(3)} + red scar. Scorch/scrape candidate — also phenology. Not a strike attribution.`
+		};
+		if (delta >= .14 && shape.hv >= .45) return {
+			klass: "wreck_bldg",
+			confidence: 2,
+			why: `BDA desk: scrape geometry with dated change. Building-damage candidate for review.`
+		};
+		if (shape.blobs >= 3 && shape.edge >= .08 && delta >= .1) return {
+			klass: "wreck_air",
+			confidence: 1,
+			why: `BDA desk: compact objects + edge change near air/hangar theaters. Hangar-scrape candidate — confirm on high-res.`
+		};
+	}
+	if (mode === "urban" || mode === "bda") {
 		if (delta >= .14 && sm.red > .02) return {
 			klass: "burn_scar",
 			confidence: 2,
@@ -1909,15 +2521,15 @@ function classifyScan(shape, sm, delta, cloud, mode) {
 			confidence: 2,
 			why: `Rectilinear edges with dated change. Berm/compound cue, not a fighting-position ID.`
 		};
-		return null;
+		if (mode === "urban") return null;
 	}
-	if (shape.blobs >= 8 && sm.exg < .07) return {
+	if (shape.blobs >= 7 && sm.exg < .07) return {
 		klass: "camp_buildup",
 		confidence: 2,
-		why: `${shape.blobs} compact objects on desert — camp/makeshift-base morphology (AfriMEOSINT SE Libya pattern). Human verify.`
+		why: `${shape.blobs} compact objects on desert — camp/makeshift-pad morphology (SE Libya / Asosa-pattern prior). Human verify.`
 	};
-	if (delta >= .13 && sm.exg < .08) return {
-		klass: delta >= .16 && sm.red > .02 ? "burn_scar" : "cargo_yard",
+	if (delta >= .12 && sm.exg < .08) return {
+		klass: delta >= .15 && sm.red > .02 ? "burn_scar" : "cargo_yard",
 		confidence: 2,
 		why: `Desert chip Δ ${delta.toFixed(3)}. New bright/scrape relative to compare date — phenology still possible.`
 	};
@@ -1926,12 +2538,12 @@ function classifyScan(shape, sm, delta, cloud, mode) {
 		confidence: 2,
 		why: `${shape.blobs} compact bright objects on low-vegetation ground — vehicle-park / staging morphology. Type unresolvable at this grain.`
 	};
-	if (shape.hv >= .55 && shape.edge >= .09 && sm.exg < .07) return {
+	if (shape.hv >= .52 && shape.edge >= .08 && sm.exg < .07) return {
 		klass: "earthwork",
 		confidence: 2,
 		why: `Linear HV ${shape.hv.toFixed(2)} · edge ${shape.edge.toFixed(2)} — possible bermed pad/compound.`
 	};
-	if (shape.blobs >= 4 && shape.edge >= .08 && sm.exg < .07) return {
+	if (shape.blobs >= 3 && shape.edge >= .07 && sm.exg < .07) return {
 		klass: "base_compound",
 		confidence: 1,
 		why: `${shape.blobs} compact objects · edge ${shape.edge.toFixed(2)} — unlisted pad/yard cue.`
@@ -1939,16 +2551,16 @@ function classifyScan(shape, sm, delta, cloud, mode) {
 	return null;
 }
 async function scoreScanCell(cell, date, compareDate) {
-	const bbox = boxOf(cell.lat, cell.lon, Math.min(cell.sector.step * .45, .05));
+	const bbox = boxOf(cell.lat, cell.lon, Math.min(cell.sector.step * .45, .045));
 	const morph = await loadMorphChip(cell.lat, cell.lon, bbox);
 	if (!morph.im) return null;
 	const sm = stats(morph.im);
 	const shape = morphScore(morph.im);
-	if (!(cell.sector.mode === "desert" ? shape.blobs >= 3 || shape.hv >= .5 || shape.edge >= .1 : shape.blobs >= 6 || shape.hv >= .55 || shape.edge >= .12) || sm.exg > .12) return null;
+	if (!(cell.sector.mode === "desert" ? shape.blobs >= 3 || shape.hv >= .48 || shape.edge >= .09 : cell.sector.mode === "bda" ? shape.blobs >= 3 || shape.hv >= .4 || shape.edge >= .08 || sm.red > .02 : shape.blobs >= 5 || shape.hv >= .5 || shape.edge >= .11) || sm.exg > .12) return null;
 	let delta = 0;
 	let cloud = "clear";
 	let datedLayer = "none";
-	if (cell.sector.mode === "desert") {
+	if (cell.sector.mode === "desert" || cell.sector.mode === "bda") {
 		const after = await loadDatedChip(date, bbox);
 		const before = await loadDatedChip(compareDate, bbox);
 		const sa = stats(after.im);
@@ -1957,31 +2569,37 @@ async function scoreScanCell(cell, date, compareDate) {
 		delta = mad(sb, sa);
 		datedLayer = after.layer;
 	}
-	const labelLat = cell.lat;
-	const labelLon = cell.lon;
 	const found = (() => {
 		const raw = classifyScan(shape, sm, delta, cloud, cell.sector.mode);
 		if (!raw) return null;
-		if (ethChadLabel(labelLat, labelLon) && (raw.klass === "base_compound" || raw.klass === "vehicle_park")) return {
+		const region = deskRegionLabel(cell.lat, cell.lon) ?? ethChadLabel(cell.lat, cell.lon);
+		if ((region === "Ethiopia" || region === "Chad" || region === "Libya") && (raw.klass === "base_compound" || raw.klass === "vehicle_park")) return {
 			...raw,
 			klass: "irregular_pad"
 		};
 		return raw;
 	})();
 	if (!found) return null;
-	const hunts = huntsFromKlass(found.klass);
-	if (ethChadLabel(cell.lat, cell.lon) && !hunts.includes("irreg")) hunts.push("irreg");
+	const hunts = [.../* @__PURE__ */ new Set([
+		...huntsFromKlass(found.klass),
+		...cell.sector.tags,
+		...corridorTags(cell.lat, cell.lon)
+	])];
+	const region = deskRegionLabel(cell.lat, cell.lon);
+	if ((region === "Ethiopia" || region === "Chad") && !hunts.includes("irreg")) hunts.push("irreg");
+	if (inLibya(cell.lat, cell.lon) && !hunts.includes("chain")) hunts.push("chain");
 	const meta = DETECT_KLASS[found.klass];
+	const bda = found.klass === "burn_scar" || found.klass === "wreck_air" || found.klass === "wreck_bldg" || found.klass === "possible_damage";
 	return {
 		id: `det-scan-${cell.sector.id}-${cellKey(cell.lat, cell.lon).replace(":", "-")}`,
 		klass: found.klass,
-		title: `Tile find · ${meta.short} · ${cell.sector.name}`,
-		body: `Blank-tile sweep of ${cell.sector.name} (not a Twitter pin). ${found.why} Observation only — not a base, weapons, or occupancy ID.`,
+		title: `Auto desk · ${meta.short} · ${cell.sector.name}`,
+		body: `Autonomous tile hunt of ${cell.sector.name}${region ? ` (${region})` : ""} — not a Twitter pin. ${found.why} Observation only — not a base, weapons, occupancy, or strike attribution. Human verify on Esri/Google.`,
 		lat: cell.lat,
 		lon: cell.lon,
 		...bbox,
 		confidence: found.confidence,
-		families: found.klass === "possible_damage" ? ["morphology", "damage"] : ["morphology"],
+		families: bda ? ["morphology", "damage"] : ["morphology"],
 		techniques: [
 			"chip",
 			"obb",
@@ -1989,7 +2607,7 @@ async function scoreScanCell(cell, date, compareDate) {
 			"spectral",
 			"xai"
 		],
-		explain: `${found.why} Chip ${morph.layer}${datedLayer !== "none" ? ` · dated ${datedLayer}` : ""}.`,
+		explain: `${found.why} Chip ${morph.layer}${datedLayer !== "none" ? ` · dated ${datedLayer}` : ""}. Corridor tags are public-reporting context, not ownership.`,
 		hunts,
 		cloud,
 		change: datedLayer === "none" || cloud === "cloudy" || cloud === "unknown" ? void 0 : Math.round(delta * 1e3) / 1e3,
@@ -1999,8 +2617,8 @@ async function scoreScanCell(cell, date, compareDate) {
 	};
 }
 async function sweepTiles(args) {
-	const cells = sweepCells(args.known).slice(0, 20);
-	const hits = (await pool(cells, 6, (c) => scoreScanCell(c, args.date, args.compareDate))).filter((h) => h != null);
+	const cells = deskSweepCells(args.known, 40);
+	const hits = (await pool(cells, 8, (c) => scoreScanCell(c, args.date, args.compareDate))).filter((h) => h != null);
 	return {
 		tried: cells.length,
 		hits
@@ -2020,7 +2638,7 @@ async function runDetect(args) {
 		...empty,
 		note: "Fusion-only this pass. Tile sweep runs when DET stays on."
 	};
-	const rank = (h) => (h.id.startsWith("det-scan-") ? 20 : 0) + (h.id.startsWith("det-rep-") ? 8 : 0) + (h.hunts.includes("wire") ? 4 : 0) + (h.hunts.includes("rsf") || h.hunts.includes("chain") ? 6 : 0) + h.families.length * 3 + h.hunts.length * 2 + (h.klass === "possible_damage" ? 6 : 0) + (h.klass === "irregular_pad" ? 6 : 0) + (h.klass === "cargo_yard" || h.klass === "maritime" || h.klass === "vehicle_park" ? 5 : 0) + (h.klass === "earthwork" || h.klass === "pol_storage" ? 4 : 0) + (h.klass === "airfield_activity" ? 2 : 0) + h.confidence;
+	const rank = (h) => (h.id.startsWith("det-scan-") ? 22 : 0) + (h.id.startsWith("det-rsf-") ? 18 : 0) + (h.id.startsWith("det-rep-") ? 10 : 0) + (h.id.startsWith("det-dmg-") || h.klass === "burn_scar" || h.klass === "wreck_air" || h.klass === "wreck_bldg" ? 12 : 0) + (h.hunts.includes("wire") ? 4 : 0) + (h.hunts.includes("rsf") || h.hunts.includes("chain") ? 8 : 0) + (h.hunts.includes("bda") ? 7 : 0) + (h.hunts.includes("camp") || h.hunts.includes("irreg") ? 5 : 0) + h.families.length * 3 + h.hunts.length * 2 + (h.klass === "possible_damage" || h.klass === "camp_buildup" ? 8 : 0) + (h.klass === "irregular_pad" ? 7 : 0) + (h.klass === "cargo_yard" || h.klass === "maritime" || h.klass === "vehicle_park" ? 5 : 0) + (h.klass === "earthwork" || h.klass === "pol_storage" ? 4 : 0) + (h.klass === "airfield_activity" ? 3 : 0) + h.confidence;
 	const known = [
 		...SITES.map((s) => ({
 			lat: s.lat,
@@ -2030,13 +2648,17 @@ async function runDetect(args) {
 			lat: r.lat,
 			lon: r.lon
 		})),
+		...rsfWatchPins().map((w) => ({
+			lat: w.lat,
+			lon: w.lon
+		})),
 		...fused.map((h) => ({
 			lat: h.lat,
 			lon: h.lon
 		}))
 	];
-	const pinTop = [...fused].sort((a, b) => rank(b) - rank(a)).slice(0, 18);
-	const [scoredPins, grid] = await Promise.all([pool(pinTop, 4, (h) => scoreChip(h, args.date, args.compareDate)), sweepTiles({
+	const pinTop = [...fused].sort((a, b) => rank(b) - rank(a)).slice(0, 28);
+	const [scoredPins, grid] = await Promise.all([pool(pinTop, 6, (h) => scoreChip(h, args.date, args.compareDate)), sweepTiles({
 		known,
 		date: args.date,
 		compareDate: args.compareDate
@@ -2044,14 +2666,23 @@ async function runDetect(args) {
 	const pinOk = scoredPins.filter((h) => h.cloud !== "unknown").length;
 	const byId = new Map(scoredPins.map((h) => [h.id, h]));
 	const pinHits = fused.map((h) => byId.get(h.id) ?? h);
+	const hits = [...grid.hits, ...pinHits].sort((a, b) => {
+		const ta = a.date ?? "";
+		const tb = b.date ?? "";
+		if (a.id.startsWith("det-scan-") !== b.id.startsWith("det-scan-")) return a.id.startsWith("det-scan-") ? -1 : 1;
+		if (ta !== tb) return tb.localeCompare(ta);
+		return rank(b) - rank(a);
+	});
+	const bdaN = hits.filter((h) => h.hunts.includes("bda") || h.klass === "burn_scar" || h.klass === "wreck_air" || h.klass === "wreck_bldg").length;
+	const campN = hits.filter((h) => h.klass === "camp_buildup" || h.klass === "camp_grid" || h.hunts.includes("camp")).length;
 	return {
-		hits: [...grid.hits, ...pinHits],
+		hits,
 		ranAt: (/* @__PURE__ */ new Date()).toISOString(),
 		opticalTried: pinTop.length + grid.tried,
 		opticalOk: pinOk + grid.hits.filter((h) => h.cloud !== "unknown").length,
 		gridTried: grid.tried,
 		gridHits: grid.hits.length,
-		note: `Imagery sweep (not Twitter): ${grid.tried} blank tiles this cycle, ${grid.hits.length} unknown morphology flags. ${pinOk}/${pinTop.length} known pins also chipped. 10–30 m public tiles — pads/yards/change cues, not IDs.`
+		note: `Autonomous OSINT desk (not Twitter): ${grid.tried} blank tiles · ${grid.hits.length} new morphology · ${campN} camp/build-up cues · ${bdaN} BDA/scrape cues · ${pinOk}/${pinTop.length} watch pins chipped. Ethiopia / Libya / Darfur / Blue Nile / Chad prioritized. Candidates only — Confirm/Reject trains the chip model.`
 	};
 }
 /** Theater-relevant tape: Brent, gold, wheat. Not a trading terminal. */
@@ -3556,200 +4187,6 @@ var VISTA_LEGEND = [
 		color: "#5a5a5a"
 	}
 ];
-/** RSF-associated watchlist from public reporting + archive pins. Occupancy not claimed. */
-var RSF_WATCH = [
-	{
-		id: "rw-hsnn",
-		siteId: "hsnn",
-		name: "Nyala Airport",
-		lat: 12.0535,
-		lon: 24.9562,
-		place: "South Darfur",
-		why: "airfield",
-		note: "Open reporting treats Nyala as an RSF-associated air hub. Apron change and nearby published SAM reporting are the watch, not occupancy from this desk.",
-		sourceLabel: "archive + @AfriMEOSINT",
-		lastSeen: "2026-09-08",
-		watch: "primary"
-	},
-	{
-		id: "rw-nyala-sam",
-		siteId: "nyala-sam",
-		name: "Nyala Airport — published SAM site",
-		lat: 12.061,
-		lon: 24.962,
-		place: "South Darfur",
-		why: "sam-reporting",
-		note: "@AfriMEOSINT (Apr 2025) described TELs and C2-typical vehicles near Nyala Airport, later named as FK-2000-typical SHORAD. Pin is the published location. Not a weapons identification from this desk.",
-		sourceLabel: "@AfriMEOSINT (X)",
-		sourceUrl: "https://x.com/AfriMEOSINT/status/1912460578028745036",
-		lastSeen: "2025-04-16",
-		watch: "primary"
-	},
-	{
-		id: "rw-hsfs",
-		siteId: "hsfs",
-		name: "El Fasher Airport",
-		lat: 13.6148,
-		lon: 25.3246,
-		place: "North Darfur",
-		why: "control-reporting",
-		note: "Late-2025 open reporting described a change of control in El Fasher. Watch the airfield, Saudi Hospital, and Zamzam as civilian-harm / logistics nodes.",
-		sourceLabel: "archive",
-		lastSeen: "2026-09-06",
-		watch: "primary"
-	},
-	{
-		id: "rw-hsgn",
-		siteId: "hsgn",
-		name: "El Geneina Airport",
-		lat: 13.4817,
-		lon: 22.4657,
-		place: "West Darfur",
-		why: "airfield",
-		note: "West Darfur strip on the Adré corridor. Vehicle parks here are logged, not typed.",
-		sourceLabel: "archive",
-		lastSeen: "2026-09-03",
-		watch: "primary"
-	},
-	{
-		id: "rw-se-libya",
-		siteId: "se-libya-camp",
-		name: "SE Libya desert camp (approx.)",
-		lat: 22.35,
-		lon: 23.05,
-		place: "Kufra approaches, Libya",
-		why: "published-camp",
-		note: "@AfriMEOSINT (Jun 2026 stills, posted 13 Sep): ~300 technicals, fuel/water trailers, container trucks described as staged before a Kordofan push. Coordinates approximate. RSF-linked in that reporting — movement into Sudan not shown here.",
-		sourceLabel: "@AfriMEOSINT (X)",
-		sourceUrl: "https://x.com/AfriMEOSINT/status/2098986948584980880",
-		lastSeen: "2026-06-01",
-		watch: "primary"
-	},
-	{
-		id: "rw-subul",
-		siteId: "subul-salam",
-		name: "Subul al-Salam compound (Kufra)",
-		lat: 24.22,
-		lon: 23.28,
-		place: "Kufra, Libya",
-		why: "rear-logistics",
-		note: "LNA-mapped battalion compound. @AfriMEOSINT logged technicals/trailers massing Aug–8 Sep plus two new structures. Not an RSF identification. Change is the observation on the Libya–Darfur approach.",
-		sourceLabel: "@AfriMEOSINT (X)",
-		sourceUrl: "https://x.com/AfriMEOSINT/status/2098588375158497766",
-		lastSeen: "2026-09-08",
-		watch: "approach"
-	},
-	{
-		id: "rw-kufra",
-		siteId: "kufra-afld",
-		name: "Kufra / Al Jawf Airport",
-		lat: 24.1787,
-		lon: 23.314,
-		place: "Libya",
-		why: "rear-logistics",
-		note: "8 Sep stills: ~3 IL-76TD-typical + ATR-72-typical on the apron. Cargo traffic is a watch, type ≠ payload.",
-		sourceLabel: "@AfriMEOSINT (X)",
-		sourceUrl: "https://x.com/AfriMEOSINT/status/2098546872570851768",
-		lastSeen: "2026-09-08",
-		watch: "approach"
-	},
-	{
-		id: "rw-amdjarass",
-		siteId: "amdjarass",
-		name: "Amdjarass airstrip (Chad)",
-		lat: 15.97096,
-		lon: 22.77059,
-		place: "Ennedi-Est, Chad",
-		why: "rear-logistics",
-		note: "Open reporting names Amdjarass in RSF-rear / UAE-linked logistics stories. Pin is the public strip.",
-		sourceLabel: "archive",
-		lastSeen: "2026-09-01",
-		watch: "approach"
-	},
-	{
-		id: "rw-adre",
-		siteId: "adre",
-		name: "Adré humanitarian hub (Chad)",
-		lat: 13.526,
-		lon: 22.198,
-		place: "Ouaddaï, Chad",
-		why: "border-node",
-		note: "Humanitarian baseline first. Staging on the Geneina approach is logged separately from the camp.",
-		sourceLabel: "archive",
-		lastSeen: "2026-09-01",
-		watch: "approach"
-	},
-	{
-		id: "rw-haso",
-		siteId: "haso",
-		name: "Asosa Airport (HASO)",
-		lat: 10.0186,
-		lon: 34.586,
-		place: "Benishangul-Gumuz, Ethiopia",
-		why: "rear-logistics",
-		note: "Blue Nile approach. Sentinel-2 sequence 20 Aug–7 Sep: ~4 IL-76TD-typical on the apron. Open reporting links some rotations to Al Ain. Airbridge is a hypothesis until a chain into Sudan is shown.",
-		sourceLabel: "@AfriMEOSINT (X)",
-		sourceUrl: "https://x.com/AfriMEOSINT/status/2098462642910220459",
-		lastSeen: "2026-09-07",
-		watch: "primary"
-	},
-	{
-		id: "rw-asosa-endf",
-		siteId: "asosa-endf",
-		name: "Asosa outskirts compound",
-		lat: 10.05,
-		lon: 34.55,
-		place: "Ethiopia / Blue Nile approach",
-		why: "published-camp",
-		note: "Planet/Airbus posts: technicals, car-carriers, tents, fuel tanks. Default actor undetermined Ethiopian or other local until a movement chain is shown.",
-		sourceLabel: "archive OSINT",
-		lastSeen: "2026-05-21",
-		watch: "primary"
-	},
-	{
-		id: "rw-menge",
-		siteId: "menge",
-		name: "Menge approaches",
-		lat: 10.65,
-		lon: 34.77,
-		place: "Ethiopia / Blue Nile",
-		why: "border-node",
-		note: "Rural strip east of Asosa on the Kurmuk corridor. Berms/tents logged as change — not an army ID.",
-		sourceLabel: "archive",
-		lastSeen: "2026-08-20",
-		watch: "approach"
-	},
-	{
-		id: "rw-kurmuk",
-		name: "Kurmuk approaches",
-		lat: 10.55,
-		lon: 34.28,
-		place: "Blue Nile State",
-		why: "border-node",
-		note: "Eastern front town. Telegram control-map updates in 2026 described RSF/SPLM-N pressure. Watch pads on both sides of the line.",
-		sourceLabel: "archive reporting",
-		lastSeen: "2026-03-23",
-		watch: "primary"
-	}
-];
-var WHY_LABEL = {
-	"control-reporting": "Control reporting",
-	"rear-logistics": "Rear / logistics",
-	"published-camp": "Published camp",
-	"sam-reporting": "Published SAM cue",
-	airfield: "Airfield",
-	"border-node": "Border node"
-};
-function rsfWatchResolved() {
-	return RSF_WATCH.map((w) => {
-		const site = w.siteId ? SITES.find((s) => s.id === w.siteId) : void 0;
-		return {
-			...w,
-			lat: site?.lat ?? w.lat,
-			lon: site?.lon ?? w.lon
-		};
-	});
-}
 function spyEase(t) {
 	return t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 }
@@ -9291,9 +9728,9 @@ function DetectPanel({ report, loading, onOpen, coincidence }) {
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 				className: "border-t border-border px-2.5 py-1.5 text-[10px] leading-snug text-subtle",
 				children: [
-					report?.note ?? "Morphology candidates — camps, pads, yards, berms, burn, wreck scrape, cargo-typical apron. Not IDs. Not party.",
+					report?.note ?? "Autonomous OSINT desk: camps / build-ups, unlisted pads, yards, berms, burn/scrape, hangar damage — Ethiopia, Libya, Darfur, Blue Nile, Chad. Not IDs. Not occupancy.",
 					" ",
-					"Click a row → Esri at yard scale (z15–17). Human verifies."
+					"Click → Esri at yard scale. Confirm/Reject trains the chip model."
 				]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -10931,7 +11368,7 @@ function SensorBar({ docsOpen, onDocs }) {
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 				type: "button",
-				title: "Auto-find: BDA, cargo, air, sea, vehicles, pads, berms, POL, camps, crossings, tracks, FX. Candidates — not IDs.",
+				title: "Autonomous OSINT desk: Ethiopia/Libya/Darfur/Blue Nile camps, pads, BDA scrape, yards. Candidates — not IDs. HITL required.",
 				onClick: () => setDetectOn(!detectOn),
 				className: cn("h-8 rounded-sm px-2 font-mono text-[10px] tracking-wider", detectOn ? "text-accent" : "text-muted hover:text-fg"),
 				children: "DET"
@@ -14079,8 +14516,8 @@ function Workspace() {
 	]);
 	const briefingOn = tab === "brief" || rightTab === "brief";
 	const newsPoints = live?.newsPoints ?? [];
-	firms.length;
-	flights.length;
+	const firmCount = firms.length;
+	const flightCount = flights.length;
 	newsPoints.length;
 	(0, import_react.useEffect)(() => {
 		if (!detectOn) {
@@ -14101,30 +14538,32 @@ function Workspace() {
 			setDetecting(false);
 			return;
 		}
-		const args = {
-			boxes,
-			firms,
-			flights,
-			osm,
-			news: newsPoints,
-			date,
-			compareDate,
-			vessels,
-			gdelt
-		};
-		const fused = fuseDetect(args);
-		setDetectReport({
-			hits: fused,
-			ranAt: (/* @__PURE__ */ new Date()).toISOString(),
-			opticalTried: 0,
-			opticalOk: 0,
-			gridTried: 0,
-			gridHits: 0,
-			note: "Sweeping blank satellite tiles (Esri + Sentinel-2) for pads, yards, berms, change. Auto boxes stay confidence 1–2. Known pins scored in parallel."
-		});
-		setDetecting(true);
 		let cancelled = false;
-		const t = window.setTimeout(() => {
+		const run = (announce) => {
+			const args = {
+				boxes,
+				firms,
+				flights,
+				osm,
+				news: newsPoints,
+				date,
+				compareDate,
+				vessels,
+				gdelt
+			};
+			if (announce) {
+				const fused = fuseDetect(args);
+				setDetectReport({
+					hits: fused,
+					ranAt: (/* @__PURE__ */ new Date()).toISOString(),
+					opticalTried: 0,
+					opticalOk: 0,
+					gridTried: 0,
+					gridHits: 0,
+					note: "Autonomous desk hunting Ethiopia / Libya / Darfur / Blue Nile / Chad — camps, pads, yards, berms, burn/scrape. Confidence 1–2 until you Confirm/Reject."
+				});
+			}
+			setDetecting(true);
 			runDetect({
 				...args,
 				optical: true
@@ -14132,19 +14571,27 @@ function Workspace() {
 				if (!cancelled) {
 					setDetectReport(r);
 					setDetecting(false);
+					useAppStore.getState().setLastSweepAt(r.ranAt);
 				}
 			});
-		}, 600);
+		};
+		const t = window.setTimeout(() => run(true), 400);
+		const cycle = window.setInterval(() => {
+			if (!cancelled) run(false);
+		}, 75e3);
 		return () => {
 			cancelled = true;
 			window.clearTimeout(t);
+			window.clearInterval(cycle);
 		};
 	}, [
 		detectOn,
 		date,
 		compareDate,
 		boxes.length,
-		imagery
+		imagery,
+		firmCount,
+		flightCount
 	]);
 	function openDesk(tabId = "queue") {
 		setDeskOpen(true);

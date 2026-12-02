@@ -1,6 +1,6 @@
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
 import { t as DocPage } from "./doc-page-CHcT7Jif.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/methods-CI2fPYMR.js
+//#region node_modules/.nitro/vite/services/ssr/assets/methods-BsTFQcGd.js
 var import_jsx_runtime = require_jsx_runtime();
 function Methods() {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DocPage, {
@@ -197,9 +197,16 @@ function Methods() {
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "High-res or ground media + multi-date satellite + reporting + movement chain." })
 				]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: "Automated finding (DET)" }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: "Automated finding (DET) — autonomous journalist desk" }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
-				"The DET toggle runs a civilian chip pipeline adapted from the public playbook",
+				"With ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "DET" }),
+				" on, the sitroom runs like a military-OSINT journalist working alone: it rotates blank-tile hunts across Ethiopia (Asosa / Menge / Blue Nile), SE Libya / Kufra, Chad border (Adré–Amdjarass), Darfur, Kordofan, and Nile BDA theaters every ~75 seconds. It always re-chips the RSF watchlist pins and look-around rings, fuses non-ag FIRMS with scrape/burn morphology, and surfaces camp/build-up, unlisted-pad, yard, berm, and hangar/roof damage ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", { children: "candidates" }),
+				". Language stays observational. Party tags come from public reporting / watchlist geography — never from a chip alone. Confirm / Reject is the training step."
+			] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
+				"Pipeline adapted from the public playbook",
 				" ",
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
 					href: "https://github.com/satellite-image-deep-learning/techniques",
@@ -207,9 +214,9 @@ function Methods() {
 					rel: "noopener noreferrer",
 					children: "satellite-image-deep-learning/techniques"
 				}),
-				"— tiling, image-quality and cloud gates, co-registered bitemporal difference, RGB stand-ins for NDVI/NBR, OSM weak labels, xView2-style damage ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", { children: "bins" }),
-				" (not classes), multimodal fusion with FIRMS, ADS-B, AIS-typical shipping, news/GDELT wire cues, and a plain-language explanation on every box. The hunt list is a GEOINT desk: BDA, cargo, air, sea, vehicle parks, compounds, non-army pads, earthworks, POL, camps, crossings, desert tracks, foreign-linked nodes, OSM gaps. We do not load YOLO, mmrotate, U-Net, Prithvi, or Clay weights; those need a GPU and still would only produce candidates. Default confidence is 1–2. A box is an observation, not an identification."
+				"— tiling, cloud gates, bitemporal difference, RGB stand-ins for NDVI/NBR, OSM weak labels, multimodal fusion with FIRMS / ADS-B / AIS / news / GDELT. YOLO/ONNX is Path B (Colab) and is",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", { children: " not" }),
+				" claimed to run in the browser yet. Default confidence is 1–2."
 			] }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Resolution gate: HLS is ~30 m. Compact bright pixels are labelled unresolved objects, never a vehicle or aircraft census. High-res Esri is morphology only and is not a dated scene. Sentinel-1 is available as a separate cloud-gap layer and is not used for vehicle census or DET boxes. Freight smear on OSM roads is “possible moving vehicles · not a count.” Agricultural FIRMS is negative evidence. Confirm / reject / needs-imagery is the active-learning loop. Auto boxes stay confidence 1 or 2 until a human confirms." }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: "Reproducibility" }),

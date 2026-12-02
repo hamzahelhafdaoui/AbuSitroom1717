@@ -133,7 +133,7 @@ export function SensorBar({
       </button>
       <button
         type="button"
-        title="Auto-find: BDA, cargo, air, sea, vehicles, pads, berms, POL, camps, crossings, tracks, FX. Candidates — not IDs."
+        title="Autonomous OSINT desk: Ethiopia/Libya/Darfur/Blue Nile camps, pads, BDA scrape, yards. Candidates — not IDs. HITL required."
         onClick={() => setDetectOn(!detectOn)}
         className={cn(
           "h-8 rounded-sm px-2 font-mono text-[10px] tracking-wider",

@@ -995,8 +995,8 @@ export function DetectPanel({
       </div>
       <p className="border-t border-border px-2.5 py-1.5 text-[10px] leading-snug text-subtle">
         {report?.note ??
-          "Morphology candidates — camps, pads, yards, berms, burn, wreck scrape, cargo-typical apron. Not IDs. Not party."}
-        {" "}Click a row → Esri at yard scale (z15–17). Human verifies.
+          "Autonomous OSINT desk: camps / build-ups, unlisted pads, yards, berms, burn/scrape, hangar damage — Ethiopia, Libya, Darfur, Blue Nile, Chad. Not IDs. Not occupancy."}
+        {" "}Click → Esri at yard scale. Confirm/Reject trains the chip model.
       </p>
       <div className="flex flex-wrap gap-1 border-t border-border px-2.5 py-1.5">
         <button

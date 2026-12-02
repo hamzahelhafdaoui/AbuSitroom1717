@@ -3,10 +3,10 @@ import { n as require_react } from "../_libs/@radix-ui/react-compose-refs+[...].
 import { y as Link } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
 import { M as ArrowLeft, p as Printer } from "../_libs/lucide-react.mjs";
-import { n as FEATURES } from "./router-C5Kf_2qd.mjs";
+import { n as FEATURES } from "./router-6BvNxR7m.mjs";
 import { n as cn } from "./utils-D5izKJMm.mjs";
 import { t as Button } from "./button-xwGEA6Gw.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/flyer-CdodXoe1.js
+//#region node_modules/.nitro/vite/services/ssr/assets/flyer-Cqq_ouDY.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function FlyerPage() {
