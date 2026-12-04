@@ -18,7 +18,7 @@ import { a as laneVessels, i as deadReckonVessel, o as mergeFlights, r as deadRe
 import { n as create } from "../_libs/zustand.mjs";
 import { a as featuresFromShape, c as parseWeights, d as useAppStore, i as DEFAULT_WEIGHTS, l as predictChip, n as ControlDesk, o as ingestLive, p as useVisibleBoxes, r as ControlDeskLoader, s as modelToKlass, u as serializeWeights } from "./control-desk-CtHTiVRe.mjs";
 import { r as scanInput } from "./satellite-analysis-CBblDv6Y.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-DySVcGX6.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-Bfx1XIzG.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var getFirmsWindow = createServerFn({ method: "GET" }).inputValidator((data) => {
@@ -984,6 +984,24 @@ var DESK_SECTORS = [
 		]
 	},
 	{
+		id: "kurmuk-town",
+		name: "Kurmuk unofficial-compound hunt",
+		west: 34.15,
+		south: 10.4,
+		east: 34.45,
+		north: 10.7,
+		step: .06,
+		mode: "desert",
+		weight: 6,
+		tags: [
+			"irreg",
+			"pad",
+			"xing",
+			"chain",
+			"veh"
+		]
+	},
+	{
 		id: "blue-nile",
 		name: "Blue Nile / Kurmuk Sudan side",
 		west: 33.9,
@@ -1247,13 +1265,400 @@ function inLibya(lat, lon) {
 	return lon >= 9 && lon <= 25.5 && lat >= 19.5 && lat <= 33;
 }
 function deskRegionLabel(lat, lon) {
-	if (lon >= 34.2 && lon <= 42.5 && lat >= 8.5 && lat <= 14.9) return "Ethiopia";
+	if (lon >= 34.1 && lon <= 42.5 && lat >= 8.5 && lat <= 14.9) return "Ethiopia";
 	if (lon >= 13.5 && lon <= 24 && lat >= 11 && lat <= 23.5) return "Chad";
 	if (inLibya(lat, lon)) return "Libya";
 	if (lon >= 21.5 && lon <= 27.5 && lat >= 11 && lat <= 15.5) return "Darfur";
 	if (lon >= 27 && lon <= 32 && lat >= 10.5 && lat <= 14.5) return "Kordofan";
 	if (lon >= 33.5 && lon <= 35.2 && lat >= 9.8 && lat <= 11.5) return "Blue Nile";
 	return null;
+}
+/**
+* Checklist a military-OSINT journalist works. DET maps morphology + feeds onto these.
+* Containers alone are never arms transfers. Unofficial Kurmuk compounds are not
+* automatically RSF. Damage is “consistent with air/drone strike” unless attributed.
+*/
+var IP_INDICATORS = [
+	{
+		id: "non-saf-compound",
+		family: "site",
+		short: "Non-SAF compound",
+		look: "Compound outside formal SAF garrisons near roads, airports, warehouses, industrial zones, border crossings, or former paramilitary facilities.",
+		maxAlone: 1,
+		hunts: [
+			"pad",
+			"rsf",
+			"irreg"
+		]
+	},
+	{
+		id: "new-occupy",
+		family: "site",
+		short: "New occupation cues",
+		look: "Vehicle buildup, defensive berms, checkpoints, guard posts, trenching, revetments, or perimeter change at a previously quiet site.",
+		maxAlone: 2,
+		hunts: [
+			"berm",
+			"veh",
+			"pad",
+			"rsf"
+		]
+	},
+	{
+		id: "converted-yard",
+		family: "site",
+		short: "Converted facility",
+		look: "Warehouse, farm, commercial yard, or abandoned facility showing military-use morphology (security, parking grids, tents).",
+		maxAlone: 1,
+		hunts: [
+			"pad",
+			"cargo",
+			"camp",
+			"rsf"
+		]
+	},
+	{
+		id: "technical-park",
+		family: "site",
+		short: "Technicals / transport park",
+		look: "High concentration of pickup/technical-typical, APC-typical, fuel tankers, cargo trucks. Type unresolvable at 10–30 m — log morphology bands.",
+		maxAlone: 2,
+		hunts: ["veh", "rsf"]
+	},
+	{
+		id: "rapid-expand",
+		family: "site",
+		short: "Rapid expansion",
+		look: "Parking, tent camps, storage, or defensive works expanding over days/weeks on bitemporal chips.",
+		maxAlone: 2,
+		hunts: [
+			"camp",
+			"berm",
+			"pad",
+			"rsf"
+		]
+	},
+	{
+		id: "shuttle-link",
+		family: "site",
+		short: "Site shuttle",
+		look: "Repeated vehicle movement between suspected RSF sites and airfields, border routes, ports, depots, or urban front lines.",
+		maxAlone: 2,
+		hunts: [
+			"chain",
+			"veh",
+			"rsf"
+		]
+	},
+	{
+		id: "secured-warehouse",
+		family: "armory",
+		short: "Secured warehouse",
+		look: "Large enclosed warehouse with new berms, blast walls, restricted access — potential weapons/ammo/fuel/drone-equipment storage. Context required.",
+		maxAlone: 1,
+		hunts: [
+			"pol",
+			"pad",
+			"berm",
+			"rsf"
+		]
+	},
+	{
+		id: "container-stack",
+		family: "armory",
+		short: "Container / shed stack",
+		look: "Container stacks, covered storage, new sheds, unusual truck traffic. Containers alone ≠ arms — need military security, escort, or RSF-area link.",
+		maxAlone: 1,
+		hunts: [
+			"cargo",
+			"pol",
+			"rsf"
+		]
+	},
+	{
+		id: "dispersed-storage",
+		family: "armory",
+		short: "Dispersed / revetted storage",
+		look: "Trenches, hardened shelters, revetted parking, dispersed lots that may reduce airstrike vulnerability.",
+		maxAlone: 2,
+		hunts: [
+			"berm",
+			"pol",
+			"bda",
+			"rsf"
+		]
+	},
+	{
+		id: "cargo-air-meet",
+		family: "air",
+		short: "Aircraft → trucks",
+		look: "Cargo-typical airframe at civilian/secondary field; trucks, forklifts, fuel, security soon after. Key Q: where do vehicles go next?",
+		maxAlone: 2,
+		hunts: [
+			"air",
+			"cargo",
+			"chain",
+			"rsf"
+		]
+	},
+	{
+		id: "strip-improve",
+		family: "air",
+		short: "Strip improvement",
+		look: "Sudden runway/taxiway/parking/fuel/access-road work at remote or nonstandard strips.",
+		maxAlone: 2,
+		hunts: [
+			"air",
+			"pad",
+			"chain"
+		]
+	},
+	{
+		id: "dirt-strip",
+		family: "air",
+		short: "Dirt / improvised strip",
+		look: "Cleared ground long enough for fixed-wing near RSF-held areas, supply corridors, or isolated hubs.",
+		maxAlone: 1,
+		hunts: [
+			"air",
+			"irreg",
+			"chain"
+		]
+	},
+	{
+		id: "drone-pad",
+		family: "drone",
+		short: "Possible drone pad",
+		look: "Open compound/farm/strip with temporary shelters, generators, antenna masts, small support convoys — mobile recon/strike-drone team pattern. Low confidence without corroboration.",
+		maxAlone: 1,
+		hunts: [
+			"air",
+			"pad",
+			"rsf"
+		]
+	},
+	{
+		id: "ew-mast",
+		family: "drone",
+		short: "Antenna / EW cue",
+		look: "New mast arrays, directional antennas, generator vehicles near high-value sites. Any jammer call stays low–moderate until identifiable gear or reporting corroborates.",
+		maxAlone: 1,
+		hunts: [
+			"pad",
+			"thrm",
+			"rsf"
+		]
+	},
+	{
+		id: "veh-surge",
+		family: "veh",
+		short: "Vehicle inventory surge",
+		look: "Sudden rise in technicals/APC-typical/military trucks/fuel/recovery vs local baseline. Record first-seen, count band, route, later front movement.",
+		maxAlone: 2,
+		hunts: [
+			"veh",
+			"rsf",
+			"chain"
+		]
+	},
+	{
+		id: "movement-chain",
+		family: "veh",
+		short: "Movement chain",
+		look: "Import/arrival → staging → storage/logistics hub → RSF operational area. Chain incomplete until each hop is observed.",
+		maxAlone: 2,
+		hunts: [
+			"chain",
+			"veh",
+			"cargo",
+			"rsf"
+		]
+	},
+	{
+		id: "strike-damage",
+		family: "bda",
+		short: "Explosive damage",
+		look: "Craters, roof loss, burn scars, destroyed vehicles, debris. Prefer: “damage consistent with an air or drone strike” unless timing + claims + reporting attribute it.",
+		maxAlone: 2,
+		hunts: ["bda", "rsf"]
+	},
+	{
+		id: "post-strike-adapt",
+		family: "bda",
+		short: "Post-strike adaptation",
+		look: "Dispersal into cover/revetments, rapid repair, relocation of logistics, continued traffic after damage.",
+		maxAlone: 2,
+		hunts: [
+			"bda",
+			"berm",
+			"veh",
+			"rsf"
+		]
+	},
+	{
+		id: "kurmuk-unofficial",
+		family: "kurmuk",
+		short: "Kurmuk unofficial compound",
+		look: "New/expanded compound outside known ENDF/local security near Kurmuk. Could be Ethiopian federal/regional/militia/commercial/humanitarian — RSF link tentative until movement into Sudan or corroboration.",
+		maxAlone: 1,
+		hunts: [
+			"irreg",
+			"pad",
+			"xing",
+			"chain"
+		]
+	},
+	{
+		id: "kurmuk-westbound",
+		family: "kurmuk",
+		short: "Cargo west to Sudan",
+		look: "Cargo arriving at Ethiopia border-area site then moving west toward Sudan; airstrip/cleared launch areas; antenna/generator/mobile C2.",
+		maxAlone: 2,
+		hunts: [
+			"chain",
+			"cargo",
+			"irreg",
+			"xing"
+		]
+	},
+	{
+		id: "libya-entry",
+		family: "libya",
+		short: "Libya→Sudan entry",
+		look: "Border tracks, wells, fuel stops, airstrips, logistics settlements; recurrent truck columns with technicals toward Darfur.",
+		maxAlone: 2,
+		hunts: [
+			"track",
+			"chain",
+			"veh",
+			"rsf",
+			"fx"
+		]
+	},
+	{
+		id: "libya-chain",
+		family: "libya",
+		short: "Full Libya chain",
+		look: "Libyan origin/staging → desert transit → Sudan entry → Darfur logistics hub → RSF-controlled area.",
+		maxAlone: 2,
+		hunts: [
+			"chain",
+			"track",
+			"rsf",
+			"fx",
+			"cargo"
+		]
+	}
+];
+Object.fromEntries(IP_INDICATORS.map((i) => [i.id, i]));
+var IP_FAMILIES = [
+	{
+		id: "site",
+		title: "1 · RSF sites inside Sudan",
+		blurb: "Non-SAF compounds, converted yards, technical parks, rapid expansion, shuttles to airfields/borders."
+	},
+	{
+		id: "armory",
+		title: "1b · Potential armories / storage",
+		blurb: "Secured warehouses, container stacks, dispersed/revetted storage. Containers alone are not arms transfers."
+	},
+	{
+		id: "air",
+		title: "2 · Flights / possible air resupply",
+		blurb: "Where do aircraft arrive, what ground vehicles meet them, and where do those vehicles go afterward?"
+	},
+	{
+		id: "drone",
+		title: "3 · Drones / launch / EW cues",
+		blurb: "Open pads with light logistics; antenna/generator clusters. Jammer calls stay low–moderate without corroboration."
+	},
+	{
+		id: "veh",
+		title: "4 · Armored & military vehicle movements",
+		blurb: "Inventory surges and the chain: arrival → staging → hub → operational area."
+	},
+	{
+		id: "bda",
+		title: "5 · Damage to suspected RSF sites",
+		blurb: "Explosive damage language without SAF attribution unless timing + claims + reporting support it."
+	},
+	{
+		id: "kurmuk",
+		title: "Cross-border · Kurmuk / Ethiopia",
+		blurb: "Unofficial compounds near Kurmuk are not automatically RSF-linked."
+	},
+	{
+		id: "libya",
+		title: "Cross-border · Libya–Sudan corridor",
+		blurb: "Map the desert logistics chain into Darfur — fighters, vehicles, supplies."
+	}
+];
+/** Attribution phrases — never “we found their base” / kill-chain. */
+var IP_LANGUAGE = {
+	ownership: "Indicators-and-patterns only. No single image proves RSF ownership or intent. Distinguish from SAF garrisons, civilian logistics, and commercial traffic.",
+	containers: "Containers/boxes/cargo are potential military logistics only with context (military security, escort, movement into a known RSF area, or consistent link to armed-vehicle concentrations). Containers alone are not evidence of arms transfers.",
+	kurmuk: "An unofficial compound near Kurmuk is not automatically RSF-linked. It could be Ethiopian federal, regional, local militia, commercial, humanitarian, or other activity. Treat RSF attribution as tentative unless direct movement links, matching vehicles, or reliable reporting corroborate.",
+	damage: "Prefer “damage consistent with an air or drone strike” or “recent explosive damage of undetermined origin.” Do not attribute to SAF solely from damage patterns.",
+	drone: "Avoid treating ordinary vehicles or communications gear as proof of drone activity without corroboration. Suspected jamming stays low–moderate confidence until identifiable equipment or reliable reporting.",
+	chain: "Movement chain: import/arrival → staging → storage/logistics hub → RSF operational area. Incomplete until each hop is observed."
+};
+/** Klass → primary I&P families (morphology cue, not ownership). */
+var KLASS_FAMILIES = {
+	camp_buildup: ["site", "veh"],
+	camp_grid: ["site"],
+	vehicle_park: ["veh", "site"],
+	cargo_yard: ["armory", "veh"],
+	pol_storage: ["armory"],
+	airfield_activity: ["air"],
+	irregular_pad: ["site"],
+	base_compound: ["site"],
+	possible_damage: ["bda"],
+	burn_scar: ["bda"],
+	wreck_air: ["bda", "air"],
+	wreck_bldg: ["bda"],
+	maritime: ["veh"],
+	earthwork: ["site", "armory"],
+	corridor_track: ["libya", "veh"],
+	crossing_cue: ["kurmuk", "libya"],
+	thermal_cluster: ["drone"]
+};
+/**
+* Stack I&P families present on a hit. An indicator fires only when ≥2 of its
+* hunt tags match (or 1 match + klass/family hint). Region gates Kurmuk/Libya.
+* Confidence may rise only with multiple signs. Auto flags still cap at 2.
+*/
+function scoreIpPatterns(input) {
+	const region = (input.region ?? "").toLowerCase();
+	const ethRegion = /ethiopia|blue nile|kurmuk|asosa|menge/.test(region);
+	const libyaRegion = /libya|darfur|kufra|chad/.test(region);
+	const klassFams = new Set(KLASS_FAMILIES[input.klass ?? ""] ?? []);
+	for (const f of input.families ?? []) {
+		if (f === "damage") klassFams.add("bda");
+		if (f === "vehicles") klassFams.add("veh");
+		if (f === "flight") klassFams.add("air");
+		if (f === "thermal") klassFams.add("drone");
+		if (f === "morphology") klassFams.add("site");
+	}
+	if (input.hasAirMeet) klassFams.add("air");
+	const filtered = IP_INDICATORS.filter((ind) => {
+		if (ind.family === "kurmuk" && !ethRegion) return false;
+		if (ind.family === "libya" && !libyaRegion) return false;
+		const overlap = ind.hunts.filter((h) => input.hunts.includes(h)).length;
+		if (overlap >= 2) return true;
+		if (overlap >= 1 && klassFams.has(ind.family)) return true;
+		return false;
+	});
+	const fams = [...new Set(filtered.map((i) => i.family))];
+	let suggested = 1;
+	if (fams.length >= 2) suggested = 2;
+	if (fams.length >= 3 && (input.hasWire || input.hasFirms || input.hasAirMeet)) suggested = 2;
+	const caution = fams.includes("kurmuk") ? IP_LANGUAGE.kurmuk : fams.includes("bda") ? IP_LANGUAGE.damage : fams.includes("drone") ? IP_LANGUAGE.drone : fams.includes("armory") ? IP_LANGUAGE.containers : fams.includes("veh") || fams.includes("libya") || fams.includes("air") ? IP_LANGUAGE.chain : IP_LANGUAGE.ownership;
+	return {
+		indicators: filtered.slice(0, 6),
+		families: fams,
+		suggestedConfidence: suggested,
+		caution
+	};
 }
 /**
 * Client-side loop adapted from hamzahelhafdaoui/osm-ai-helper
@@ -1744,10 +2149,29 @@ function fuseDetect(args) {
 		if (seen.has(h.id)) return;
 		seen.add(h.id);
 		const { party, hunts: given, ...rest } = h;
-		const hunts = [.../* @__PURE__ */ new Set([...given?.length ? given : huntsFromKlass(rest.klass), ...partyHunts(party ?? "unknown", rest.lat, rest.lon)])];
+		const hunts = [.../* @__PURE__ */ new Set([
+			...given?.length ? given : huntsFromKlass(rest.klass),
+			...partyHunts(party ?? "unknown", rest.lat, rest.lon),
+			...corridorTags(rest.lat, rest.lon)
+		])];
+		const region = deskRegionLabel(rest.lat, rest.lon);
+		const ip = scoreIpPatterns({
+			hunts,
+			klass: rest.klass,
+			families: rest.families,
+			hasWire: hunts.includes("wire") || rest.families.includes("reporting"),
+			hasFirms: hunts.includes("thrm") || rest.families.includes("thermal"),
+			hasAirMeet: hunts.includes("air") && (hunts.includes("cargo") || hunts.includes("chain")),
+			region
+		});
+		const confidence = Math.min(rest.confidence, ip.suggestedConfidence, 2);
 		hits.push({
 			...rest,
-			hunts
+			hunts,
+			confidence,
+			ipFamilies: ip.families,
+			ipCaution: ip.caution,
+			body: rest.body.includes("Indicators-and-patterns") ? rest.body : `${rest.body} ${IP_LANGUAGE.ownership.split(".")[0]}.`
 		});
 	};
 	const HUNT_KINDS = /* @__PURE__ */ new Set([
@@ -2116,7 +2540,7 @@ function fuseDetect(args) {
 				id: `det-rsf-ring-${w.id}-${suffix}`,
 				klass: "camp_buildup",
 				title: `Build-up ring · ${w.name} · ${suffix}`,
-				body: `Autonomous desk offset from published RSF-watch pin (${w.place}). Looks for staging/tent/yard morphology around the reported node — not a claim that RSF holds this cell.`,
+				body: `I&P look-around from published RSF-watch pin (${w.place}). Staging/tent/yard morphology near the reported node — not a claim that RSF holds this cell. Indicators-and-patterns only.`,
 				lat,
 				lon,
 				...boxOf(lat, lon, .045),
@@ -2590,15 +3014,24 @@ async function scoreScanCell(cell, date, compareDate) {
 	if (inLibya(cell.lat, cell.lon) && !hunts.includes("chain")) hunts.push("chain");
 	const meta = DETECT_KLASS[found.klass];
 	const bda = found.klass === "burn_scar" || found.klass === "wreck_air" || found.klass === "wreck_bldg" || found.klass === "possible_damage";
+	const ip = scoreIpPatterns({
+		hunts,
+		klass: found.klass,
+		families: bda ? ["morphology", "damage"] : ["morphology"],
+		hasAirMeet: hunts.includes("air") && hunts.includes("cargo"),
+		region
+	});
+	const damageLine = bda ? ` ${IP_LANGUAGE.damage}` : "";
+	const kurmukLine = region === "Ethiopia" || region === "Blue Nile" ? ` ${IP_LANGUAGE.kurmuk}` : "";
 	return {
 		id: `det-scan-${cell.sector.id}-${cellKey(cell.lat, cell.lon).replace(":", "-")}`,
 		klass: found.klass,
 		title: `Auto desk · ${meta.short} · ${cell.sector.name}`,
-		body: `Autonomous tile hunt of ${cell.sector.name}${region ? ` (${region})` : ""} — not a Twitter pin. ${found.why} Observation only — not a base, weapons, occupancy, or strike attribution. Human verify on Esri/Google.`,
+		body: `Autonomous I&P hunt of ${cell.sector.name}${region ? ` (${region})` : ""} — not a Twitter pin. ${found.why} ${IP_LANGUAGE.ownership.split(".")[0]}. Human verify on Esri/Google.${damageLine}${kurmukLine}`,
 		lat: cell.lat,
 		lon: cell.lon,
 		...bbox,
-		confidence: found.confidence,
+		confidence: Math.min(found.confidence, ip.suggestedConfidence, 2),
 		families: bda ? ["morphology", "damage"] : ["morphology"],
 		techniques: [
 			"chip",
@@ -2607,13 +3040,15 @@ async function scoreScanCell(cell, date, compareDate) {
 			"spectral",
 			"xai"
 		],
-		explain: `${found.why} Chip ${morph.layer}${datedLayer !== "none" ? ` · dated ${datedLayer}` : ""}. Corridor tags are public-reporting context, not ownership.`,
+		explain: `${found.why} Chip ${morph.layer}${datedLayer !== "none" ? ` · dated ${datedLayer}` : ""}. I&P families: ${ip.families.join(", ") || "none yet"}.`,
 		hunts,
 		cloud,
 		change: datedLayer === "none" || cloud === "cloudy" || cloud === "unknown" ? void 0 : Math.round(delta * 1e3) / 1e3,
 		date,
 		compareDate,
-		features: featuresFromShape(shape, sm, delta)
+		features: featuresFromShape(shape, sm, delta),
+		ipFamilies: ip.families,
+		ipCaution: ip.caution
 	};
 }
 async function sweepTiles(args) {
@@ -2682,7 +3117,7 @@ async function runDetect(args) {
 		opticalOk: pinOk + grid.hits.filter((h) => h.cloud !== "unknown").length,
 		gridTried: grid.tried,
 		gridHits: grid.hits.length,
-		note: `Autonomous OSINT desk (not Twitter): ${grid.tried} blank tiles · ${grid.hits.length} new morphology · ${campN} camp/build-up cues · ${bdaN} BDA/scrape cues · ${pinOk}/${pinTop.length} watch pins chipped. Ethiopia / Libya / Darfur / Blue Nile / Chad prioritized. Candidates only — Confirm/Reject trains the chip model.`
+		note: `RSF I&P desk (multi-sign, not ownership): ${grid.tried} blank tiles · ${grid.hits.length} new morphology · ${campN} camp/build-up cues · ${bdaN} BDA/scrape cues · ${pinOk}/${pinTop.length} watch pins chipped. Kurmuk / Ethiopia · Libya–Darfur · Blue Nile · Chad. Candidates only — Confirm/Reject trains the chip model.`
 	};
 }
 /** Theater-relevant tape: Brent, gold, wheat. Not a trading terminal. */
@@ -8311,7 +8746,7 @@ function detectToFlags(hits) {
 	for (const h of hits) {
 		if (h.id.startsWith("det-rep-")) continue;
 		const scan = h.id.startsWith("det-scan-");
-		if (!(scan || h.hunts.includes("irreg") || h.hunts.includes("rsf") || h.hunts.includes("chain") || h.hunts.includes("fx") || h.hunts.includes("veh") || h.confidence >= 2 && (h.klass === "cargo_yard" || h.klass === "vehicle_park" || h.klass === "maritime" || h.klass === "irregular_pad" || h.klass === "possible_damage" || h.klass === "airfield_activity" || h.klass === "camp_buildup" || h.klass === "burn_scar" || h.klass === "wreck_air" || h.klass === "wreck_bldg"))) continue;
+		if (!(scan || h.hunts.includes("irreg") || h.hunts.includes("rsf") || h.hunts.includes("chain") || h.hunts.includes("fx") || h.hunts.includes("veh") || h.hunts.includes("track") || h.hunts.includes("xing") || h.hunts.includes("berm") || h.hunts.includes("pad") || (h.ipFamilies?.length ?? 0) >= 2 || h.confidence >= 2 && (h.klass === "cargo_yard" || h.klass === "vehicle_park" || h.klass === "maritime" || h.klass === "irregular_pad" || h.klass === "possible_damage" || h.klass === "airfield_activity" || h.klass === "camp_buildup" || h.klass === "burn_scar" || h.klass === "wreck_air" || h.klass === "wreck_bldg"))) continue;
 		out.push({
 			id: `flag-${h.id}`,
 			title: h.title,
@@ -8657,7 +9092,7 @@ function RsfWatchPanel({ onOpen }) {
 				className: "mb-1 flex items-baseline justify-between gap-2",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 					className: "text-xs font-medium uppercase tracking-wider text-subtle",
-					children: "RSF watchlist"
+					children: "RSF I&P desk"
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 					className: "font-mono text-[11px] tabular-nums text-muted",
 					children: [RSF_WATCH.length, " sites"]
@@ -8665,11 +9100,44 @@ function RsfWatchPanel({ onOpen }) {
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				className: "text-[11px] leading-snug text-subtle",
-				children: "Public pins associated with RSF in open reporting or as rear/approach nodes (Libya, Chad, Ethiopia / Blue Nile, Darfur). Watch ≠ occupancy. Confirm on Esri / Google. Not a targeting list."
+				children: "Indicators-and-patterns: facilities, supply routes, equipment movements, possible launch/support sites in Sudan and border areas. Distinguish RSF-linked activity from SAF, civilian logistics, and commercial traffic. Watch ≠ occupancy. Not a targeting list."
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mt-2 text-[10px] leading-snug text-subtle",
+				children: IP_LANGUAGE.ownership
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				className: "mt-3 text-[10px] font-medium uppercase tracking-wider text-subtle",
-				children: "Primary"
+				children: "Checklist DET works"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+				className: "mt-1 space-y-1.5",
+				children: IP_FAMILIES.map((f) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+					className: "rounded-lg border border-border/70 bg-surface/40 px-2.5 py-1.5",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "block text-[11px] text-fg",
+						children: f.title
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "block text-[10px] leading-snug text-subtle",
+						children: f.blurb
+					})]
+				}, f.id))
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mt-2 text-[10px] leading-snug text-subtle",
+				children: IP_LANGUAGE.containers
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mt-1 text-[10px] leading-snug text-subtle",
+				children: IP_LANGUAGE.kurmuk
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mt-1 text-[10px] leading-snug text-subtle",
+				children: IP_LANGUAGE.damage
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mt-3 text-[10px] font-medium uppercase tracking-wider text-subtle",
+				children: "Primary pins"
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
 				className: "mt-1 space-y-1.5",
@@ -9728,7 +10196,7 @@ function DetectPanel({ report, loading, onOpen, coincidence }) {
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 				className: "border-t border-border px-2.5 py-1.5 text-[10px] leading-snug text-subtle",
 				children: [
-					report?.note ?? "Autonomous OSINT desk: camps / build-ups, unlisted pads, yards, berms, burn/scrape, hangar damage — Ethiopia, Libya, Darfur, Blue Nile, Chad. Not IDs. Not occupancy.",
+					report?.note ?? "RSF I&P desk: sites, storage, air meet, drone/EW cues, vehicle chains, BDA — Kurmuk / Ethiopia, Libya–Darfur, Blue Nile, Chad. Multi-sign only. Not IDs. Not occupancy.",
 					" ",
 					"Click → Esri at yard scale. Confirm/Reject trains the chip model."
 				]
@@ -9807,20 +10275,28 @@ function DetectPanel({ report, loading, onOpen, coincidence }) {
 							style: { background: meta.color }
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 							className: "min-w-0",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "block truncate text-[11px] text-fg",
-								children: h.title
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "font-mono text-[10px] text-subtle",
-								children: [
-									h.id.startsWith("det-scan-") ? "SCAN · " : "",
-									meta.short,
-									" · c",
-									Math.min(2, h.confidence),
-									h.change != null ? ` · Δ${h.change}` : "",
-									h.cloud !== "unknown" ? ` · ${h.cloud}` : ""
-								]
-							})]
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "block truncate text-[11px] text-fg",
+									children: h.title
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "font-mono text-[10px] text-subtle",
+									children: [
+										h.id.startsWith("det-scan-") ? "SCAN · " : "",
+										meta.short,
+										" · c",
+										Math.min(2, h.confidence),
+										h.change != null ? ` · Δ${h.change}` : "",
+										h.cloud !== "unknown" ? ` · ${h.cloud}` : "",
+										h.ipFamilies?.length ? ` · I&P ${h.ipFamilies.join("+")}` : ""
+									]
+								}),
+								h.ipCaution ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "mt-0.5 line-clamp-2 block text-[9px] leading-snug text-muted",
+									children: h.ipCaution
+								}) : null
+							]
 						})]
 					}) }, h.id);
 				})
@@ -10018,7 +10494,7 @@ function LeftRail(props) {
 						],
 						[
 							"rsfWatch",
-							"RSF watchlist",
+							"RSF I&P",
 							Shield
 						],
 						[
@@ -13064,7 +13540,7 @@ function LayerStack({ counts }) {
 		},
 		{
 			key: "rsfWatch",
-			label: "RSF watch",
+			label: "RSF I&P",
 			count: RSF_WATCH.length,
 			icon: Shield
 		},
@@ -14610,9 +15086,18 @@ function Workspace() {
 		});
 	}
 	function openDetect(hit) {
-		useAppStore.getState().requestYardsZoom();
-		useAppStore.getState().setLook("none");
-		setFlyTarget(inspectFromHit(hit));
+		const st = useAppStore.getState();
+		st.requestYardsZoom();
+		st.setLook("none");
+		st.setOrbitOn(false);
+		st.setGlobeOn(false);
+		setFlyTarget(inspectFromHit({
+			...hit,
+			west: hit.lon - .01,
+			east: hit.lon + .01,
+			south: hit.lat - .01,
+			north: hit.lat + .01
+		}));
 	}
 	function pickMobile(id) {
 		setTab(id);

@@ -118,7 +118,7 @@ export function LayerStack({
   const toggle = useAppStore((s) => s.toggleLayer);
   const rows: { key: LayerKey; label: string; count?: number; icon: typeof Flame }[] = [
     { key: "ai", label: "AI events", count: counts.ai, icon: Sparkles },
-    { key: "rsfWatch", label: "RSF watch", count: RSF_WATCH.length, icon: Shield },
+    { key: "rsfWatch", label: "RSF I&P", count: RSF_WATCH.length, icon: Shield },
     { key: "vista", label: "Vista map", count: VISTA.features.length, icon: Shield },
     { key: "reports", label: "Reports", count: counts.reports, icon: Radio },
     { key: "news", label: "News", count: counts.news, icon: Newspaper },

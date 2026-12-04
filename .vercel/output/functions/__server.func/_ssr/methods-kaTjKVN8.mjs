@@ -1,6 +1,6 @@
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
 import { t as DocPage } from "./doc-page-CHcT7Jif.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/methods-BsTFQcGd.js
+//#region node_modules/.nitro/vite/services/ssr/assets/methods-kaTjKVN8.js
 var import_jsx_runtime = require_jsx_runtime();
 function Methods() {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DocPage, {
@@ -197,13 +197,71 @@ function Methods() {
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "High-res or ground media + multi-date satellite + reporting + movement chain." })
 				]
 			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+				id: "rsf-ip",
+				children: "RSF indicators-and-patterns (I&P)"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
+				"The RSF desk is an ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "indicators-and-patterns" }),
+				" effort: use public satellite browse to identify and monitor RSF facilities, supply routes, equipment movements, and possible launch or support sites in Sudan and neighboring border areas — and to distinguish RSF-linked activity from SAF positions, civilian logistics, and normal commercial traffic. No single image proves ownership or intent. Confidence rises only when multiple signs (vehicle morphology, security layouts, convoy movement, construction, repeated flight activity, corroborating reporting) line up over time. Auto flags stay confidence 1–2 until a human Confirm."
+			] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("ol", {
+				className: "list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-fg",
+						children: "RSF sites inside Sudan"
+					}), " — non-SAF compounds near roads, airports, warehouses, borders; newly occupied sites with berms/checkpoints; converted yards/farms; technical/transport parks; rapid expansion; shuttles to airfields and fronts."] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-fg",
+							children: "Potential armories / storage"
+						}),
+						" — secured warehouses, berms, blast walls, container stacks, dispersed/revetted parking.",
+						" ",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", { children: "Containers alone are not evidence of arms transfers" }),
+						" without military security, escort, movement into a known RSF area, or a consistent link to armed-vehicle concentrations."
+					] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-fg",
+						children: "Flights / air resupply"
+					}), " — key question: where do aircraft arrive, what ground vehicles meet them, and where do those vehicles go afterward?"] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-fg",
+						children: "Drones / EW cues"
+					}), " — open pads with light logistics, antenna/generator clusters. Suspected jamming stays low–moderate without identifiable gear or reliable reporting."] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-fg",
+						children: "Vehicle movements"
+					}), " — inventory surges and the chain: arrival → staging → hub → RSF operational area. Log first-seen, count band, route, later front movement."] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-fg",
+						children: "Damage"
+					}), " — prefer “damage consistent with an air or drone strike” or “recent explosive damage of undetermined origin.” Do not attribute to SAF solely from damage patterns."] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-fg",
+							children: "Kurmuk / Ethiopia"
+						}),
+						" — unofficial compounds are",
+						" ",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", { children: "not" }),
+						" automatically RSF-linked (ENDF, regional, militia, commercial, humanitarian remain baselines) until movement into Sudan or corroboration."
+					] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-fg",
+						children: "Libya–Sudan corridor"
+					}), " — map Libyan staging → desert transit → Sudan entry → Darfur hub → RSF-controlled area."] })
+				]
+			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: "Automated finding (DET) — autonomous journalist desk" }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
 				"With ",
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "DET" }),
-				" on, the sitroom runs like a military-OSINT journalist working alone: it rotates blank-tile hunts across Ethiopia (Asosa / Menge / Blue Nile), SE Libya / Kufra, Chad border (Adré–Amdjarass), Darfur, Kordofan, and Nile BDA theaters every ~75 seconds. It always re-chips the RSF watchlist pins and look-around rings, fuses non-ag FIRMS with scrape/burn morphology, and surfaces camp/build-up, unlisted-pad, yard, berm, and hangar/roof damage ",
+				" on, the sitroom runs that I&P checklist alone: it rotates blank-tile hunts across Ethiopia (Asosa / Menge / Kurmuk / Blue Nile), SE Libya / Kufra, Chad border (Adré–Amdjarass), Darfur, Kordofan, and Nile BDA theaters every ~75 seconds. It always re-chips the RSF watchlist pins and look-around rings, fuses non-ag FIRMS with scrape/burn morphology, and surfaces camp/build-up, unlisted-pad, yard, berm, and hangar/roof damage ",
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", { children: "candidates" }),
-				". Language stays observational. Party tags come from public reporting / watchlist geography — never from a chip alone. Confirm / Reject is the training step."
+				". Each hit carries stacked I&P family tags. Party tags come from public reporting / watchlist geography — never from a chip alone. Confirm / Reject is the training step."
 			] }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
 				"Pipeline adapted from the public playbook",

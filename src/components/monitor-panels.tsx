@@ -13,6 +13,7 @@ import { RSF_WATCH, WHY_LABEL, type RsfWatchSite } from "@/data/rsf-watch";
 import { VISTA_LEGEND } from "@/lib/vista-map";
 import type { Coincidence } from "@/lib/fusion";
 import { parseWeights, serializeWeights } from "@/lib/chip-model";
+import { IP_FAMILIES, IP_LANGUAGE } from "@/lib/rsf-indicators";
 import { downloadBlob } from "@/lib/utils";
 import { useAppStore } from "@/lib/store";
 import { inspectCam } from "@/lib/inspect-zoom";
@@ -186,13 +187,26 @@ export function RsfWatchPanel({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3">
       <div className="mb-1 flex items-baseline justify-between gap-2">
-        <h2 className="text-xs font-medium uppercase tracking-wider text-subtle">RSF watchlist</h2>
+        <h2 className="text-xs font-medium uppercase tracking-wider text-subtle">RSF I&P desk</h2>
         <span className="font-mono text-[11px] tabular-nums text-muted">{RSF_WATCH.length} sites</span>
       </div>
       <p className="text-[11px] leading-snug text-subtle">
-        Public pins associated with RSF in open reporting or as rear/approach nodes (Libya, Chad, Ethiopia / Blue Nile, Darfur). Watch ≠ occupancy. Confirm on Esri / Google. Not a targeting list.
+        Indicators-and-patterns: facilities, supply routes, equipment movements, possible launch/support sites in Sudan and border areas. Distinguish RSF-linked activity from SAF, civilian logistics, and commercial traffic. Watch ≠ occupancy. Not a targeting list.
       </p>
-      <p className="mt-3 text-[10px] font-medium uppercase tracking-wider text-subtle">Primary</p>
+      <p className="mt-2 text-[10px] leading-snug text-subtle">{IP_LANGUAGE.ownership}</p>
+      <p className="mt-3 text-[10px] font-medium uppercase tracking-wider text-subtle">Checklist DET works</p>
+      <ul className="mt-1 space-y-1.5">
+        {IP_FAMILIES.map((f) => (
+          <li key={f.id} className="rounded-lg border border-border/70 bg-surface/40 px-2.5 py-1.5">
+            <span className="block text-[11px] text-fg">{f.title}</span>
+            <span className="block text-[10px] leading-snug text-subtle">{f.blurb}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[10px] leading-snug text-subtle">{IP_LANGUAGE.containers}</p>
+      <p className="mt-1 text-[10px] leading-snug text-subtle">{IP_LANGUAGE.kurmuk}</p>
+      <p className="mt-1 text-[10px] leading-snug text-subtle">{IP_LANGUAGE.damage}</p>
+      <p className="mt-3 text-[10px] font-medium uppercase tracking-wider text-subtle">Primary pins</p>
       <ul className="mt-1 space-y-1.5">
         {primary.map((w) => (
           <li key={w.id}>
@@ -995,7 +1009,7 @@ export function DetectPanel({
       </div>
       <p className="border-t border-border px-2.5 py-1.5 text-[10px] leading-snug text-subtle">
         {report?.note ??
-          "Autonomous OSINT desk: camps / build-ups, unlisted pads, yards, berms, burn/scrape, hangar damage — Ethiopia, Libya, Darfur, Blue Nile, Chad. Not IDs. Not occupancy."}
+          "RSF I&P desk: sites, storage, air meet, drone/EW cues, vehicle chains, BDA — Kurmuk / Ethiopia, Libya–Darfur, Blue Nile, Chad. Multi-sign only. Not IDs. Not occupancy."}
         {" "}Click → Esri at yard scale. Confirm/Reject trains the chip model.
       </p>
       <div className="flex flex-wrap gap-1 border-t border-border px-2.5 py-1.5">
@@ -1076,7 +1090,13 @@ export function DetectPanel({
                       {meta.short} · c{Math.min(2, h.confidence)}
                       {h.change != null ? ` · Δ${h.change}` : ""}
                       {h.cloud !== "unknown" ? ` · ${h.cloud}` : ""}
+                      {h.ipFamilies?.length ? ` · I&P ${h.ipFamilies.join("+")}` : ""}
                     </span>
+                    {h.ipCaution ? (
+                      <span className="mt-0.5 line-clamp-2 block text-[9px] leading-snug text-muted">
+                        {h.ipCaution}
+                      </span>
+                    ) : null}
                   </span>
                 </button>
               </li>

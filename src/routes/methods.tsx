@@ -230,15 +230,69 @@ function Methods() {
         <li>High-res or ground media + multi-date satellite + reporting + movement chain.</li>
       </ol>
 
+      <h2 id="rsf-ip">RSF indicators-and-patterns (I&amp;P)</h2>
+      <p>
+        The RSF desk is an <strong>indicators-and-patterns</strong> effort: use public satellite browse
+        to identify and monitor RSF facilities, supply routes, equipment movements, and possible
+        launch or support sites in Sudan and neighboring border areas — and to distinguish
+        RSF-linked activity from SAF positions, civilian logistics, and normal commercial traffic.
+        No single image proves ownership or intent. Confidence rises only when multiple signs
+        (vehicle morphology, security layouts, convoy movement, construction, repeated flight
+        activity, corroborating reporting) line up over time. Auto flags stay confidence 1–2 until
+        a human Confirm.
+      </p>
+      <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted">
+        <li>
+          <span className="text-fg">RSF sites inside Sudan</span> — non-SAF compounds near roads,
+          airports, warehouses, borders; newly occupied sites with berms/checkpoints; converted
+          yards/farms; technical/transport parks; rapid expansion; shuttles to airfields and fronts.
+        </li>
+        <li>
+          <span className="text-fg">Potential armories / storage</span> — secured warehouses, berms,
+          blast walls, container stacks, dispersed/revetted parking.{" "}
+          <em>Containers alone are not evidence of arms transfers</em> without military security,
+          escort, movement into a known RSF area, or a consistent link to armed-vehicle concentrations.
+        </li>
+        <li>
+          <span className="text-fg">Flights / air resupply</span> — key question: where do aircraft
+          arrive, what ground vehicles meet them, and where do those vehicles go afterward?
+        </li>
+        <li>
+          <span className="text-fg">Drones / EW cues</span> — open pads with light logistics,
+          antenna/generator clusters. Suspected jamming stays low–moderate without identifiable
+          gear or reliable reporting.
+        </li>
+        <li>
+          <span className="text-fg">Vehicle movements</span> — inventory surges and the chain:
+          arrival → staging → hub → RSF operational area. Log first-seen, count band, route, later
+          front movement.
+        </li>
+        <li>
+          <span className="text-fg">Damage</span> — prefer “damage consistent with an air or drone
+          strike” or “recent explosive damage of undetermined origin.” Do not attribute to SAF
+          solely from damage patterns.
+        </li>
+        <li>
+          <span className="text-fg">Kurmuk / Ethiopia</span> — unofficial compounds are{" "}
+          <em>not</em> automatically RSF-linked (ENDF, regional, militia, commercial, humanitarian
+          remain baselines) until movement into Sudan or corroboration.
+        </li>
+        <li>
+          <span className="text-fg">Libya–Sudan corridor</span> — map Libyan staging → desert
+          transit → Sudan entry → Darfur hub → RSF-controlled area.
+        </li>
+      </ol>
+
       <h2>Automated finding (DET) — autonomous journalist desk</h2>
       <p>
-        With <strong>DET</strong> on, the sitroom runs like a military-OSINT journalist working alone:
-        it rotates blank-tile hunts across Ethiopia (Asosa / Menge / Blue Nile), SE Libya / Kufra,
+        With <strong>DET</strong> on, the sitroom runs that I&amp;P checklist alone: it rotates
+        blank-tile hunts across Ethiopia (Asosa / Menge / Kurmuk / Blue Nile), SE Libya / Kufra,
         Chad border (Adré–Amdjarass), Darfur, Kordofan, and Nile BDA theaters every ~75 seconds.
         It always re-chips the RSF watchlist pins and look-around rings, fuses non-ag FIRMS with
         scrape/burn morphology, and surfaces camp/build-up, unlisted-pad, yard, berm, and hangar/roof
-        damage <em>candidates</em>. Language stays observational. Party tags come from public reporting /
-        watchlist geography — never from a chip alone. Confirm / Reject is the training step.
+        damage <em>candidates</em>. Each hit carries stacked I&amp;P family tags. Party tags come from
+        public reporting / watchlist geography — never from a chip alone. Confirm / Reject is the
+        training step.
       </p>
       <p>
         Pipeline adapted from the public playbook{" "}
