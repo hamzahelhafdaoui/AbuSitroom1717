@@ -49,6 +49,7 @@ export const DESK_SECTORS: DeskSector[] = [
   { id: "asosa-apron", name: "Asosa apron / IL-76 watch", west: 34.4, south: 9.85, east: 34.75, north: 10.2, step: 0.07, mode: "desert", weight: 6, tags: ["air", "cargo", "chain", "irreg"] },
   { id: "asosa-outskirts", name: "Asosa outskirts compounds", west: 34.35, south: 9.9, east: 34.8, north: 10.35, step: 0.08, mode: "desert", weight: 5, tags: ["camp", "veh", "irreg", "pad"] },
   { id: "menge-corridor", name: "Menge / Kurmuk approaches", west: 34.4, south: 10.3, east: 35.0, north: 10.9, step: 0.1, mode: "desert", weight: 5, tags: ["pad", "irreg", "chain", "xing"] },
+  { id: "kurmuk-town", name: "Kurmuk unofficial-compound hunt", west: 34.15, south: 10.4, east: 34.45, north: 10.7, step: 0.06, mode: "desert", weight: 6, tags: ["irreg", "pad", "xing", "chain", "veh"] },
   { id: "blue-nile", name: "Blue Nile / Kurmuk Sudan side", west: 33.9, south: 10.2, east: 34.5, north: 11.0, step: 0.09, mode: "desert", weight: 5, tags: ["rsf", "pad", "camp", "xing"] },
   { id: "bahir-dar", name: "Bahir Dar shelter belt", west: 37.25, south: 11.45, east: 37.55, north: 11.75, step: 0.08, mode: "urban", weight: 3, tags: ["camp", "irreg"] },
 
@@ -141,7 +142,8 @@ export function inLibya(lat: number, lon: number) {
 }
 
 export function deskRegionLabel(lat: number, lon: number): string | null {
-  if (lon >= 34.2 && lon <= 42.5 && lat >= 8.5 && lat <= 14.9) return "Ethiopia";
+  // Kurmuk town sits ~34.15–34.45 — keep Ethiopia label for the unofficial-compound hunt.
+  if (lon >= 34.1 && lon <= 42.5 && lat >= 8.5 && lat <= 14.9) return "Ethiopia";
   if (lon >= 13.5 && lon <= 24 && lat >= 11 && lat <= 23.5) return "Chad";
   if (inLibya(lat, lon)) return "Libya";
   if (lon >= 21.5 && lon <= 27.5 && lat >= 11 && lat <= 15.5) return "Darfur";

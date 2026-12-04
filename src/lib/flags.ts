@@ -98,6 +98,11 @@ export function detectToFlags(hits: DetectHit[]): Flag[] {
       h.hunts.includes("chain") ||
       h.hunts.includes("fx") ||
       h.hunts.includes("veh") ||
+      h.hunts.includes("track") ||
+      h.hunts.includes("xing") ||
+      h.hunts.includes("berm") ||
+      h.hunts.includes("pad") ||
+      (h.ipFamilies?.length ?? 0) >= 2 ||
       (h.confidence >= 2 &&
         (h.klass === "cargo_yard" ||
           h.klass === "vehicle_park" ||

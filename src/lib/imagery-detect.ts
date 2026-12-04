@@ -10,6 +10,7 @@ import {
   type DeskMode,
   type DeskSector,
 } from "@/lib/journalist-desk";
+import { IP_LANGUAGE, scoreIpPatterns, type IpFamily } from "@/lib/rsf-indicators";
 import { osmVerdictFor } from "@/lib/osm-ai";
 import { SEED_REPORTS } from "@/lib/osint";
 import { inBbox, nearest, padBbox } from "@/lib/geo";
@@ -110,6 +111,9 @@ export interface DetectHit {
     delta: number;
     meanL: number;
   };
+  /** RSF indicators-and-patterns families stacked on this hit (not ownership). */
+  ipFamilies?: IpFamily[];
+  ipCaution?: string;
 }
 
 export interface DetectReport {
@@ -423,8 +427,35 @@ export function fuseDetect(args: {
     if (seen.has(h.id)) return;
     seen.add(h.id);
     const { party, hunts: given, ...rest } = h;
-    const hunts = [...new Set([...(given?.length ? given : huntsFromKlass(rest.klass)), ...partyHunts(party ?? "unknown", rest.lat, rest.lon)])];
-    hits.push({ ...rest, hunts });
+    const hunts = [
+      ...new Set([
+        ...(given?.length ? given : huntsFromKlass(rest.klass)),
+        ...partyHunts(party ?? "unknown", rest.lat, rest.lon),
+        ...corridorTags(rest.lat, rest.lon),
+      ]),
+    ];
+    const region = deskRegionLabel(rest.lat, rest.lon);
+    const ip = scoreIpPatterns({
+      hunts,
+      klass: rest.klass,
+      families: rest.families,
+      hasWire: hunts.includes("wire") || rest.families.includes("reporting"),
+      hasFirms: hunts.includes("thrm") || rest.families.includes("thermal"),
+      hasAirMeet: hunts.includes("air") && (hunts.includes("cargo") || hunts.includes("chain")),
+      region,
+    });
+    // Auto desk never exceeds c2 — human Confirm is the only escalate path.
+    const confidence = Math.min(rest.confidence, ip.suggestedConfidence, 2) as Confidence;
+    hits.push({
+      ...rest,
+      hunts,
+      confidence,
+      ipFamilies: ip.families,
+      ipCaution: ip.caution,
+      body: rest.body.includes("Indicators-and-patterns")
+        ? rest.body
+        : `${rest.body} ${IP_LANGUAGE.ownership.split(".")[0]}.`,
+    });
   };
 
   const HUNT_KINDS = new Set(["airfield", "strip", "compound", "logistics", "port", "camp", "crossing", "well"]);
@@ -799,7 +830,7 @@ export function fuseDetect(args: {
           id: `det-rsf-ring-${w.id}-${suffix}`,
           klass: "camp_buildup",
           title: `Build-up ring · ${w.name} · ${suffix}`,
-          body: `Autonomous desk offset from published RSF-watch pin (${w.place}). Looks for staging/tent/yard morphology around the reported node — not a claim that RSF holds this cell.`,
+          body: `I&P look-around from published RSF-watch pin (${w.place}). Staging/tent/yard morphology near the reported node — not a claim that RSF holds this cell. Indicators-and-patterns only.`,
           lat,
           lon,
           ...boxOf(lat, lon, 0.045),
@@ -1323,24 +1354,35 @@ async function scoreScanCell(
 
   const meta = DETECT_KLASS[found.klass];
   const bda = found.klass === "burn_scar" || found.klass === "wreck_air" || found.klass === "wreck_bldg" || found.klass === "possible_damage";
+  const ip = scoreIpPatterns({
+    hunts,
+    klass: found.klass,
+    families: bda ? ["morphology", "damage"] : ["morphology"],
+    hasAirMeet: hunts.includes("air") && hunts.includes("cargo"),
+    region,
+  });
+  const damageLine = bda ? ` ${IP_LANGUAGE.damage}` : "";
+  const kurmukLine = region === "Ethiopia" || region === "Blue Nile" ? ` ${IP_LANGUAGE.kurmuk}` : "";
   return {
     id: `det-scan-${cell.sector.id}-${cellKey(cell.lat, cell.lon).replace(":", "-")}`,
     klass: found.klass,
     title: `Auto desk · ${meta.short} · ${cell.sector.name}`,
-    body: `Autonomous tile hunt of ${cell.sector.name}${region ? ` (${region})` : ""} — not a Twitter pin. ${found.why} Observation only — not a base, weapons, occupancy, or strike attribution. Human verify on Esri/Google.`,
+    body: `Autonomous I&P hunt of ${cell.sector.name}${region ? ` (${region})` : ""} — not a Twitter pin. ${found.why} ${IP_LANGUAGE.ownership.split(".")[0]}. Human verify on Esri/Google.${damageLine}${kurmukLine}`,
     lat: cell.lat,
     lon: cell.lon,
     ...bbox,
-    confidence: found.confidence,
+    confidence: Math.min(found.confidence, ip.suggestedConfidence, 2) as Confidence,
     families: bda ? ["morphology", "damage"] : ["morphology"],
     techniques: ["chip", "obb", "cd", "spectral", "xai"],
-    explain: `${found.why} Chip ${morph.layer}${datedLayer !== "none" ? ` · dated ${datedLayer}` : ""}. Corridor tags are public-reporting context, not ownership.`,
+    explain: `${found.why} Chip ${morph.layer}${datedLayer !== "none" ? ` · dated ${datedLayer}` : ""}. I&P families: ${ip.families.join(", ") || "none yet"}.`,
     hunts,
     cloud,
     change: datedLayer === "none" || cloud === "cloudy" || cloud === "unknown" ? undefined : Math.round(delta * 1000) / 1000,
     date,
     compareDate,
     features: featuresFromShape(shape, sm, delta),
+    ipFamilies: ip.families,
+    ipCaution: ip.caution,
   };
 }
 
@@ -1432,6 +1474,6 @@ export async function runDetect(args: {
     opticalOk: pinOk + grid.hits.filter((h) => h.cloud !== "unknown").length,
     gridTried: grid.tried,
     gridHits: grid.hits.length,
-    note: `Autonomous OSINT desk (not Twitter): ${grid.tried} blank tiles · ${grid.hits.length} new morphology · ${campN} camp/build-up cues · ${bdaN} BDA/scrape cues · ${pinOk}/${pinTop.length} watch pins chipped. Ethiopia / Libya / Darfur / Blue Nile / Chad prioritized. Candidates only — Confirm/Reject trains the chip model.`,
+    note: `RSF I&P desk (multi-sign, not ownership): ${grid.tried} blank tiles · ${grid.hits.length} new morphology · ${campN} camp/build-up cues · ${bdaN} BDA/scrape cues · ${pinOk}/${pinTop.length} watch pins chipped. Kurmuk / Ethiopia · Libya–Darfur · Blue Nile · Chad. Candidates only — Confirm/Reject trains the chip model.`,
   };
 }
