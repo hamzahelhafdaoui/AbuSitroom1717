@@ -136,12 +136,39 @@ function parseFirmsCsv(csv: string, satellite: string): ThermalEvent[] {
   return out;
 }
 
-function firmsUrls(window: "24h" | "48h" | "7d"): { sat: string; url: string }[] {
+/** Covering box for Sudan + corridors used by the keyed area API. */
+const FIRMS_AREA = { west: 15, south: 8, east: 44, north: 28 };
+
+function firmsMapKey(): string | undefined {
+  const key = process.env.FIRMS_MAP_KEY?.trim();
+  return key || undefined;
+}
+
+function firmsPublicCsvUrls(window: "24h" | "48h" | "7d"): { sat: string; url: string }[] {
   const span = window;
   return [
     { sat: "NOAA-20", url: `https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-20-viirs-c2/csv/J1_VIIRS_C2_Global_${span}.csv` },
     { sat: "NOAA-21", url: `https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-21-viirs-c2/csv/J2_VIIRS_C2_Global_${span}.csv` },
     { sat: "MODIS", url: `https://firms.modaps.eosdis.nasa.gov/data/active_fire/modis-c6.1/csv/MODIS_C6_1_Global_${span}.csv` },
+  ];
+}
+
+function firmsAreaUrls(key: string, window: "24h" | "48h" | "7d"): { sat: string; url: string }[] {
+  const days = window === "7d" ? 7 : window === "48h" ? 2 : 1;
+  const box = `${FIRMS_AREA.west},${FIRMS_AREA.south},${FIRMS_AREA.east},${FIRMS_AREA.north}`;
+  return [
+    {
+      sat: "NOAA-20",
+      url: `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${key}/VIIRS_NOAA20_NRT/${box}/${days}`,
+    },
+    {
+      sat: "NOAA-21",
+      url: `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${key}/VIIRS_NOAA21_NRT/${box}/${days}`,
+    },
+    {
+      sat: "MODIS",
+      url: `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${key}/MODIS_NRT/${box}/${days}`,
+    },
   ];
 }
 
@@ -151,6 +178,9 @@ async function pullOneFirm(
 ): Promise<{ rows: ThermalEvent[]; note: string; ok: boolean }> {
   try {
     const csv = await fetchText(u.url, window === "7d" ? 45000 : 25000);
+    if (/Invalid|Unauthorized|MAP_KEY|error/i.test(csv.slice(0, 200)) && !csv.includes("latitude")) {
+      throw new Error(csv.slice(0, 120).trim() || "API rejected key");
+    }
     if (!csv.includes("latitude")) throw new Error("CSV missing header");
     const rows = parseFirmsCsv(csv, u.sat);
     return { rows, note: `${u.sat} ${rows.length}`, ok: true };
@@ -161,8 +191,20 @@ async function pullOneFirm(
   }
 }
 
+function dedupeFirms(collected: ThermalEvent[]): ThermalEvent[] {
+  const dedup = new Map<string, ThermalEvent>();
+  for (const r of collected) {
+    const k = `${r.satellite}-${r.acqDate}-${(Math.round(r.lat / 0.003) * 0.003).toFixed(3)}-${(Math.round(r.lon / 0.003) * 0.003).toFixed(3)}`;
+    const prev = dedup.get(k);
+    if (!prev || r.frp > prev.frp) dedup.set(k, r);
+  }
+  return [...dedup.values()].sort((a, b) => b.frp - a.frp).slice(0, 800);
+}
+
 async function pullFirms(window: "24h" | "48h" | "7d" = "24h"): Promise<{ rows: ThermalEvent[]; meta: LiveMeta }> {
-  const urls = firmsUrls(window);
+  const key = firmsMapKey();
+  const mode = key ? "area" : "csv";
+  const urls = key ? firmsAreaUrls(key, window) : firmsPublicCsvUrls(window);
   const viirs = urls.filter((u) => u.sat !== "MODIS");
   const modis = urls.find((u) => u.sat === "MODIS");
   const first = await Promise.all(viirs.map((u) => pullOneFirm(u, window)));
@@ -171,24 +213,35 @@ async function pullFirms(window: "24h" | "48h" | "7d" = "24h"): Promise<{ rows: 
   if (viirsRows === 0 && modis) {
     parts = [...first, await pullOneFirm(modis, window)];
   }
+  // Keyed area API failed → fall back to the public global CSV path once.
+  if (key && !parts.some((p) => p.ok)) {
+    const csvParts = await Promise.all(
+      firmsPublicCsvUrls(window)
+        .filter((u) => u.sat !== "MODIS")
+        .map((u) => pullOneFirm(u, window)),
+    );
+    if (csvParts.some((p) => p.ok)) {
+      parts = csvParts;
+    } else {
+      const modisCsv = firmsPublicCsvUrls(window).find((u) => u.sat === "MODIS");
+      if (modisCsv) parts = [...csvParts, await pullOneFirm(modisCsv, window)];
+    }
+  }
   const collected = parts.flatMap((p) => p.rows);
   const notes = parts.map((p) => p.note);
   const anyOk = parts.some((p) => p.ok);
-  const dedup = new Map<string, ThermalEvent>();
-  for (const r of collected) {
-    const k = `${r.satellite}-${r.acqDate}-${(Math.round(r.lat / 0.003) * 0.003).toFixed(3)}-${(Math.round(r.lon / 0.003) * 0.003).toFixed(3)}`;
-    const prev = dedup.get(k);
-    if (!prev || r.frp > prev.frp) dedup.set(k, r);
-  }
-  const rows = [...dedup.values()].sort((a, b) => b.frp - a.frp).slice(0, 800);
+  const rows = dedupeFirms(collected);
   const latest = rows.map((r) => `${r.acqDate}T${r.acqTime}`).sort().at(-1) ?? "none";
+  const via = key ? `area API (${mode === "area" && anyOk ? "MAP_KEY" : "MAP_KEY miss → public CSV"})` : "public CSV";
   if (!anyOk) {
     return {
       rows: [],
       meta: meta(
         "NASA FIRMS",
         0,
-        `FIRMS gap · public CSV unreachable (${notes.join("; ")}). No FIRMS_MAP_KEY is set; area API was not used. Not a silent zero — the feed failed. Thermal anomaly ≠ strike.`,
+        key
+          ? `FIRMS gap · area API and public CSV unreachable (${notes.join("; ")}). Not a silent zero — the feed failed. Thermal anomaly ≠ strike.`
+          : `FIRMS gap · public CSV unreachable (${notes.join("; ")}). No FIRMS_MAP_KEY is set; area API was not used. Not a silent zero — the feed failed. Thermal anomaly ≠ strike.`,
         "error",
       ),
     };
@@ -197,9 +250,9 @@ async function pullFirms(window: "24h" | "48h" | "7d" = "24h"): Promise<{ rows: 
     return {
       rows: [],
       meta: meta(
-        "NASA FIRMS VIIRS/MODIS public CSV",
+        `NASA FIRMS VIIRS/MODIS ${via}`,
         0,
-        `FIRMS gap · CSVs parsed but no points in the Sudan-plus-corridors box this ${window} (${notes.join(", ")}). Empty is a coverage result, not a negative. Not a strike feed.`,
+        `FIRMS gap · feed parsed but no points in the Sudan-plus-corridors box this ${window} (${notes.join(", ")}). Empty is a coverage result, not a negative. Not a strike feed.`,
         "empty",
       ),
     };
@@ -207,7 +260,7 @@ async function pullFirms(window: "24h" | "48h" | "7d" = "24h"): Promise<{ rows: 
   return {
     rows,
     meta: meta(
-      `NASA FIRMS public CSV ${window}`,
+      `NASA FIRMS ${via} ${window}`,
       rows.length,
       `FIRMS ok · ${rows.length} points · last acq ${latest} UTC · ${notes.join(", ")}. Deduped ~375 m. Class is agricultural / industrial / urban / possible-explosive / unknown. Possible is the ceiling without optical follow-up. Not a strike pin.`,
     ),
