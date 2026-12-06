@@ -147,6 +147,10 @@ export function Workspace() {
   });
   const [legendOpen, setLegendOpen] = useState(false);
   const [deskOpen, setDeskOpen] = useState(false);
+  const deskKick = useAppStore((s) => s.deskKick);
+  useEffect(() => {
+    if (deskKick > 0) setDeskOpen(true);
+  }, [deskKick]);
   const [detectReport, setDetectReport] = useState<DetectReport | null>(null);
   const [detecting, setDetecting] = useState(false);
   const [placeBusy, setPlaceBusy] = useState(false);
@@ -898,6 +902,10 @@ export function Workspace() {
     st.setLook("none");
     st.setOrbitOn(false);
     st.setGlobeOn(false);
+    st.setFocusedDetect(hit.id);
+    st.setRightTab("tiles");
+    st.kickDesk();
+    setDeskOpen(true);
     // Point slew only — ignore chip bbox so yard zoom is not aborted by a sweep cell.
     setFlyTarget(inspectFromHit({ ...hit, west: hit.lon - 0.01, east: hit.lon + 0.01, south: hit.lat - 0.01, north: hit.lat + 0.01 }));
   }
@@ -957,10 +965,20 @@ export function Workspace() {
       setRightTab("fuae");
     },
     detections: detectReport?.hits ?? [],
+    detecting,
+    onOpenDetect: openDetect,
     onOpenFlag: (f: Flag) => {
       useAppStore.getState().requestYardsZoom();
       useAppStore.getState().setLook("none");
       setFlyTarget(inspectFromFlag(f));
+      if (f.id.startsWith("flag-") && !f.id.startsWith("flag-rep-")) {
+        const hitId = f.id.slice("flag-".length);
+        const hit = (detectReport?.hits ?? []).find((h) => h.id === hitId);
+        if (hit) {
+          openDetect(hit);
+          return;
+        }
+      }
       if (f.id.startsWith("flag-rep-")) {
         setSelectedReport(f.id.slice("flag-rep-".length));
         setDeskOpen(true);

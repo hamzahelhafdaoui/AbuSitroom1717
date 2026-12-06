@@ -146,6 +146,36 @@ function addContactIcons(map: MlMap) {
       { pixelRatio: 2 },
     );
   }
+  if (!map.hasImage("fire-icon")) {
+    map.addImage(
+      "fire-icon",
+      canvasIcon((ctx, s) => {
+        ctx.translate(s / 2, s / 2 + 2);
+        // Outer flame
+        ctx.beginPath();
+        ctx.moveTo(0, -22);
+        ctx.bezierCurveTo(10, -14, 16, -2, 12, 10);
+        ctx.bezierCurveTo(8, 18, 3, 20, 0, 20);
+        ctx.bezierCurveTo(-3, 20, -8, 18, -12, 10);
+        ctx.bezierCurveTo(-16, -2, -10, -14, 0, -22);
+        ctx.closePath();
+        ctx.fillStyle = "#e2a15a";
+        ctx.fill();
+        ctx.strokeStyle = "#07090b";
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        // Inner core
+        ctx.beginPath();
+        ctx.moveTo(0, -6);
+        ctx.bezierCurveTo(5, 0, 5, 8, 0, 12);
+        ctx.bezierCurveTo(-5, 8, -5, 0, 0, -6);
+        ctx.closePath();
+        ctx.fillStyle = "#f6e7c8";
+        ctx.fill();
+      }),
+      { pixelRatio: 2 },
+    );
+  }
 }
 
 function baseStyle(date: string, imagery: ImagerySource): StyleSpecification {
@@ -395,9 +425,13 @@ function slewFromProps(p: Record<string, unknown> | undefined, lat: number, lon:
   const klass = typeof p?.klassId === "string" ? (p.klassId as DetectKlass) : undefined;
   const date = typeof p?.date === "string" ? p.date : undefined;
   const title = typeof p?.title === "string" ? p.title : typeof p?.name === "string" ? p.name : undefined;
+  const id = typeof p?.id === "string" ? p.id : null;
   const st = useAppStore.getState();
   st.requestYardsZoom();
   st.setLook("none");
+  if (id) st.setFocusedDetect(id);
+  st.setRightTab("tiles");
+  st.kickDesk();
   // Always point slew — ignore huge sweep-cell bboxes so we land at yard scale.
   st.setFlyTarget(
     inspectCam({
@@ -573,7 +607,17 @@ function StaticSatellite({
     <div className="absolute inset-0 overflow-hidden bg-bg">
       <img src={src} alt="Dated satellite browse" className="h-full w-full object-cover" onError={() => setSrc(snapshotUrl(date, bbox))} />
       {firms.filter((f) => f.lon >= bbox.west && f.lon <= bbox.east).map((f) => (
-        <span key={f.id} className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-thermal" style={pin(f.lat, f.lon)} />
+        <span
+          key={f.id}
+          title={`FIRMS FRP ${f.frp}`}
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full text-thermal"
+          style={pin(f.lat, f.lon)}
+          aria-hidden
+        >
+          <svg viewBox="0 0 24 24" className="size-3.5 drop-shadow" fill="currentColor" aria-hidden>
+            <path d="M12 2c2.4 3.2 6 5.8 6 10.2A6 6 0 0 1 6 12.2C6 7.8 9.6 5.2 12 2Zm0 7.5c-.9 1.1-2 2-2 3.7a2 2 0 1 0 4 0c0-1.7-1.1-2.6-2-3.7Z" />
+          </svg>
+        </span>
       ))}
       {flights.filter((f) => f.lon >= bbox.west && f.lon <= bbox.east).map((f) => (
         <span key={f.id} className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-bg bg-fg" style={pin(f.lat, f.lon)} />
@@ -611,7 +655,7 @@ function applyOverlayVis(
   setVis("boxes-fill", layers.boxes === true);
   setVis("boxes-line", layers.boxes === true);
   setVis("firms-glow", layers.firms === true);
-  setVis("firms-core", layers.firms === true);
+  setVis("firms-icon", layers.firms === true);
   setVis("flights", layers.flights === true);
   setVis("flights-icon", layers.flights === true);
   setVis("flight-trails", layers.flights === true);
@@ -806,8 +850,29 @@ export function MapCanvas({
         map.addLayer({ id: "boxes-line", type: "line", source: "boxes", paint: { "line-color": "#d8d2c6", "line-opacity": 0.5, "line-width": 1.4, "line-dasharray": [2, 2] } });
 
         map.addSource("firms", { type: "geojson", data: pointFc(firmsNow, (r) => ({ klass: r.klass, frp: r.frp, live: !!r.live, satellite: r.satellite, confidence: r.confidence, daynight: r.daynight, acq: `${r.acqDate} ${r.acqTime}` })) });
-        map.addLayer({ id: "firms-glow", type: "circle", source: "firms", paint: { "circle-radius": ["interpolate", ["linear"], ["get", "frp"], 0, 6, 40, 14], "circle-color": "#c4894a", "circle-opacity": 0.28, "circle-blur": 0.5 } });
-        map.addLayer({ id: "firms-core", type: "circle", source: "firms", paint: { "circle-radius": 3.5, "circle-color": "#c4894a", "circle-stroke-width": 1, "circle-stroke-color": "#12110f" } });
+        map.addLayer({
+          id: "firms-glow",
+          type: "circle",
+          source: "firms",
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["get", "frp"], 0, 8, 40, 18],
+            "circle-color": "#c4894a",
+            "circle-opacity": 0.22,
+            "circle-blur": 0.55,
+          },
+        });
+        map.addLayer({
+          id: "firms-icon",
+          type: "symbol",
+          source: "firms",
+          layout: {
+            "icon-image": "fire-icon",
+            "icon-size": ["interpolate", ["linear"], ["get", "frp"], 0, 0.55, 20, 0.75, 60, 1.05],
+            "icon-allow-overlap": true,
+            "icon-ignore-placement": true,
+            "icon-anchor": "bottom",
+          },
+        });
 
         map.addSource("flights", { type: "geojson", data: flightData(flightsNow) });
         map.addLayer({
@@ -1238,6 +1303,8 @@ export function MapCanvas({
       bindPopup("news-pts", (p) => `<div style="font:500 12px/1.35 'IBM Plex Sans',system-ui">${p.name} · ${p.count} headlines<div style="opacity:.7;font-size:11px">Named-place centroid. Not an incident coordinate.</div></div>`);
       bindPopup("brief-pts", (p) => `<div style="max-width:260px;font:500 12px/1.4 'IBM Plex Sans',system-ui"><div>${p.title}</div><div style="opacity:.75;font-size:11px;margin-top:4px">${p.claim} · ${p.confidence}</div><div style="font-weight:400;font-size:11px;margin-top:6px">${p.paragraph ?? ""}</div><div style="opacity:.65;font-size:10px;margin-top:6px">${p.sources ?? ""}</div></div>`);
       bindPopup("rsf-watch", (p) => `<div style="max-width:260px;font:500 12px/1.4 'IBM Plex Sans',system-ui"><div>${p.name}</div><div style="opacity:.75;font-size:11px;margin-top:4px">RSF watch · ${p.why} · observation</div><div style="font-weight:400;font-size:11px;margin-top:6px">${p.note ?? ""}</div></div>`);
+      map.on("mouseenter", "firms-icon", () => { if (map) map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "firms-icon", () => { if (map) map.getCanvas().style.cursor = ""; });
       bindPopup("vista-div", (p) => `<div style="max-width:280px;font:500 12px/1.4 'IBM Plex Sans',system-ui"><div>${p.name}</div><div style="opacity:.7;font-size:11px;margin-top:4px">${p.place ?? ""} · ${p.party === "rsf" ? "Amber pin on source map (RSF-held in copy)" : "Green pin on source map (SAF-held in copy)"}</div><div style="font-weight:400;font-size:11px;margin-top:6px">${p.note ?? ""}</div><div style="opacity:.65;font-size:10px;margin-top:6px">Vista copy · ${p.nameAr ?? ""} · not occupancy</div></div>`);
       map.on("click", "vista-fill", (e) => {
         const p = e.features?.[0]?.properties as Record<string, unknown> | undefined;
@@ -1270,6 +1337,28 @@ export function MapCanvas({
       bindPopup("osint-reports", (p) => `<div style="max-width:260px;font:500 12px/1.4 'IBM Plex Sans',system-ui">${p.name}<div style="opacity:.75;font-size:11px;margin-top:4px">ARCHIVE POST · ingested published post — not an AHSR assessment</div><div style="font-weight:400;font-size:11px;margin-top:4px">${p.source ?? ""} · ${p.date ?? ""}${p.url ? `<br/><a href="${p.url}" target="_blank" rel="noreferrer">source</a>` : ""}</div><div style="opacity:.7;font-size:11px;margin-top:4px">AHSR has not independently confirmed this.</div></div>`);
       bindPopup("freight-pts", (p) => `<div style="font:500 12px/1.35 'IBM Plex Sans',system-ui">${p.name}<div style="opacity:.7;font-size:11px">${p.note ?? "possible moving vehicles · not a count"}</div></div>`);
       bindPopup("hazard-pts", (p) => `<div style="font:500 12px/1.35 'IBM Plex Sans',system-ui">${p.name}<div style="opacity:.7;font-size:11px">${p.note ?? ""}</div></div>`);
+      map.on("click", "boxes-fill", (e) => {
+        const id = e.features?.[0]?.properties?.id as string | undefined;
+        if (!id) return;
+        const st = useAppStore.getState();
+        st.setFocusedBox(id);
+        st.setRightTab("tiles");
+        st.kickDesk();
+      });
+      map.on("click", "boxes-line", (e) => {
+        const id = e.features?.[0]?.properties?.id as string | undefined;
+        if (!id) return;
+        const st = useAppStore.getState();
+        st.setFocusedBox(id);
+        st.setRightTab("tiles");
+        st.kickDesk();
+      });
+      map.on("mouseenter", "boxes-fill", () => { if (map) map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "boxes-fill", () => { if (map) map.getCanvas().style.cursor = ""; });
+      map.on("mouseenter", "detect-fill", () => { if (map) map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "detect-fill", () => { if (map) map.getCanvas().style.cursor = ""; });
+      map.on("mouseenter", "detect-pts", () => { if (map) map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "detect-pts", () => { if (map) map.getCanvas().style.cursor = ""; });
       map.on("click", "detect-fill", (e) => {
         const f = e.features?.[0];
         if (!f) return;
@@ -1343,11 +1432,11 @@ export function MapCanvas({
           inspectCam({ lat: e.lngLat.lat, lon: e.lngLat.lng, zoom: 12.8, label: String(p?.name ?? "vessel") }),
         );
       });
-      map.on("click", "firms-core", (e) => {
+      map.on("click", "firms-icon", (e) => {
         const p = e.features?.[0]?.properties as Record<string, unknown> | undefined;
         if (!map) return;
         hoverPopup.current?.remove();
-        hoverPopup.current = new Popup({ closeButton: true, offset: 10, className: "sr-popup" })
+        hoverPopup.current = new Popup({ closeButton: true, offset: 14, className: "sr-popup" })
           .setLngLat(e.lngLat)
           .setHTML(`<div style="font:500 12px/1.35 'IBM Plex Sans',system-ui">FIRMS · not a strike pin<div style="opacity:.75;font-size:11px;font-weight:400">FRP ${p?.frp ?? "—"} · ${p?.daynight === "N" ? "night" : "day"} · ${p?.satellite ?? ""} · conf ${p?.confidence ?? "—"}<br/>class ${p?.klass ?? "unknown"} · ${p?.acq ?? ""}<br/>Thermal anomaly only. Combat-related stays possible until optical follow-up.</div></div>`)
           .addTo(map);

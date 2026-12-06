@@ -56,7 +56,7 @@ import {
   type FeedItem,
   type LiveMeta,
 } from "@/lib/types";
-import { useAppStore, type LayerKey } from "@/lib/store";
+import { useAppStore, useVisibleBoxes, type LayerKey } from "@/lib/store";
 import { cn, copyText, formatUtc, PARTY_TONE, snapshotUrl } from "@/lib/utils";
 import { padBbox } from "@/lib/geo";
 import { Button } from "@/components/ui/button";
@@ -474,6 +474,8 @@ export function RightRail(props: {
   fuae?: FuaeRecord[];
   onOpenFuae?: (r: FuaeRecord) => void;
   detections?: DetectHit[];
+  detecting?: boolean;
+  onOpenDetect?: (hit: DetectHit) => void;
   onOpenFlag?: (f: Flag) => void;
 }) {
   const {
@@ -484,6 +486,8 @@ export function RightRail(props: {
     fuae, onOpenFuae,
   } = props;
   const detections = props.detections ?? [];
+  const detecting = props.detecting === true;
+  const onOpenDetect = props.onOpenDetect;
   const onOpenFlag = props.onOpenFlag;
   const selectedReportId = useAppStore((s) => s.selectedReportId);
   const addingReport = useAppStore((s) => s.addingReport);
@@ -644,6 +648,8 @@ export function RightRail(props: {
       fuae={fuae ?? []}
       onOpenFuae={onOpenFuae}
       detections={detections}
+      detecting={detecting}
+      onOpenDetect={onOpenDetect}
       onOpenFlag={onOpenFlag}
     />
   );
@@ -652,7 +658,7 @@ export function RightRail(props: {
 function QueueOrLog({
   alerts, reviews, reviewFilter, setReviewFilter, setSelectedAlert, setSelectedSite,
   news, newsLoading, brief, briefLoading, onRunBrief, sitrep, reports, onSelectReport, onAddReport,
-  feeds, feedsMeta, briefingDoc, onOpenAnno, fuae, onOpenFuae, detections, onOpenFlag,
+  feeds, feedsMeta, briefingDoc, onOpenAnno, fuae, onOpenFuae, detections, detecting, onOpenDetect, onOpenFlag,
 }: {
   alerts: typeof ALERTS;
   reviews: Record<string, { state: ReviewState; note: string; confidence: Confidence; at: string }>;
@@ -676,6 +682,8 @@ function QueueOrLog({
   fuae: FuaeRecord[];
   onOpenFuae?: (r: FuaeRecord) => void;
   detections: DetectHit[];
+  detecting?: boolean;
+  onOpenDetect?: (hit: DetectHit) => void;
   onOpenFlag?: (f: Flag) => void;
 }) {
   const rightTab = useAppStore((s) => s.rightTab);
@@ -686,8 +694,9 @@ function QueueOrLog({
   const trainModel = useAppStore((s) => s.trainModel);
   const setImagery = useAppStore((s) => s.setImagery);
   const [kind, setKind] = useState<"all" | "published" | "auto" | "archive">("all");
+  const tileFlags = detectToFlags(detections);
   const flags = mergeFlags(
-    [reportsToFlags(reports), detectToFlags(detections), alertsToFlags(alerts)],
+    [reportsToFlags(reports), tileFlags, alertsToFlags(alerts)],
     listOrder,
   ).filter((f) => {
     if (kind !== "all" && f.kind !== kind) return false;
@@ -700,6 +709,7 @@ function QueueOrLog({
       <div className="flex flex-wrap items-center gap-1 px-3 pt-3">
         {([
           ["news", "News"],
+          ["tiles", "Tiles"],
           ["fuae", "FUAE"],
           ["rsf", "RSF"],
           ["vista", "Vista"],
@@ -729,6 +739,9 @@ function QueueOrLog({
             {id === "rsf" ? (
               <span className="ml-1 font-mono tabular-nums text-[10px] opacity-80">{RSF_WATCH.length}</span>
             ) : null}
+            {id === "tiles" && tileFlags.length ? (
+              <span className="ml-1 font-mono tabular-nums text-[10px] opacity-80">{tileFlags.length}</span>
+            ) : null}
             {id === "queue" && flags.length ? (
               <span className="ml-1 font-mono tabular-nums text-[10px] opacity-80">{flags.length}</span>
             ) : null}
@@ -741,6 +754,12 @@ function QueueOrLog({
         <AuditLogPanel />
       ) : rightTab === "news" ? (
         <NewsPanel data={news} loading={newsLoading} />
+      ) : rightTab === "tiles" ? (
+        <FlaggedTilesPanel
+          detections={detections}
+          detecting={detecting === true}
+          onOpen={(hit) => onOpenDetect?.(hit)}
+        />
       ) : rightTab === "brief" ? (
         <BriefPanel data={brief} loading={briefLoading} onRun={onRunBrief} sitrep={sitrep} doc={briefingDoc} onOpenAnno={onOpenAnno} />
       ) : rightTab === "reports" ? (
@@ -907,6 +926,127 @@ function OrderToggle({ order, onChange }: { order: ListOrder; onChange: (o: List
     >
       {order === "newest" ? "Newest first" : "Oldest first"}
     </button>
+  );
+}
+
+function FlaggedTilesPanel({
+  detections,
+  detecting,
+  onOpen,
+}: {
+  detections: DetectHit[];
+  detecting: boolean;
+  onOpen: (hit: DetectHit) => void;
+}) {
+  const lastSweepAt = useAppStore((s) => s.lastSweepAt);
+  const focusedDetectId = useAppStore((s) => s.focusedDetectId);
+  const focusedBoxId = useAppStore((s) => s.focusedBoxId);
+  const boxes = useVisibleBoxes();
+  const listOrder = useAppStore((s) => s.listOrder);
+  const setListOrder = useAppStore((s) => s.setListOrder);
+  const setFocusedDetect = useAppStore((s) => s.setFocusedDetect);
+  const flags = detectToFlags(detections);
+  const byId = new Map(detections.map((h) => [h.id, h]));
+  const focusedBox = boxes.find((b) => b.id === focusedBoxId) ?? null;
+  let rows = flags
+    .map((f) => {
+      const hitId = f.id.startsWith("flag-") ? f.id.slice("flag-".length) : f.id;
+      return { flag: f, hit: byId.get(hitId) };
+    })
+    .filter((r): r is { flag: Flag; hit: DetectHit } => Boolean(r.hit));
+  if (focusedBox) {
+    rows = rows.filter(
+      ({ hit }) =>
+        hit.lon >= focusedBox.west &&
+        hit.lon <= focusedBox.east &&
+        hit.lat >= focusedBox.south &&
+        hit.lat <= focusedBox.north,
+    );
+  }
+  if (listOrder === "oldest") rows = [...rows].reverse();
+
+  useEffect(() => {
+    if (!focusedDetectId) return;
+    const el = document.getElementById(`tile-row-${focusedDetectId}`);
+    el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [focusedDetectId, rows.length]);
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="space-y-1.5 px-3 pt-2">
+        <p className="text-[11px] leading-snug text-subtle">
+          Flagged imagery tiles from DET. List refreshes as each sweep lands. Click a tile box on the map or a row here to zoom in.
+          Observation only — not identification.
+        </p>
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] tracking-wide text-muted">
+          <span className={cn(detecting && "text-accent")}>{detecting ? "Sweep running…" : "Sweep idle"}</span>
+          <span>·</span>
+          <span>{rows.length} flagged</span>
+          {lastSweepAt ? (
+            <>
+              <span>·</span>
+              <span>Updated {lastSweepAt.slice(0, 16).replace("T", " ")}Z</span>
+            </>
+          ) : null}
+          {focusedBox ? (
+            <>
+              <span>·</span>
+              <span className="text-accent">In {focusedBox.name}</span>
+            </>
+          ) : null}
+          <OrderToggle order={listOrder} onChange={setListOrder} />
+        </div>
+      </div>
+      <ul className="mt-2 flex-1 overflow-y-auto px-3 pb-3">
+        {rows.length === 0 ? (
+          <li className="rounded-xl border border-border bg-surface/40 p-3 text-sm text-muted">
+            {detecting
+              ? "Waiting for the first flagged tiles from this sweep…"
+              : focusedBox
+                ? `No flagged tiles inside ${focusedBox.name} yet. Turn DET on or wait for the next cycle.`
+                : "No flagged tiles yet. Keep DET on — the desk re-sweeps about every 75 seconds."}
+          </li>
+        ) : (
+          rows.map(({ flag, hit }) => {
+            const active = focusedDetectId === hit.id;
+            return (
+              <li key={hit.id} id={`tile-row-${hit.id}`}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFocusedDetect(hit.id);
+                    onOpen(hit);
+                  }}
+                  className={cn(
+                    "mb-1.5 w-full rounded-xl border p-3 text-left transition-colors",
+                    active
+                      ? "border-accent bg-accent/15"
+                      : "border-border bg-surface/60 hover:bg-raised",
+                  )}
+                >
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="font-medium leading-snug">{flag.title}</span>
+                    <span className="shrink-0 rounded-sm bg-raised px-1.5 py-0.5 font-mono text-[9px] tracking-wide text-fg">
+                      {hit.id.startsWith("det-scan-") ? "TILE" : "CHIP"}
+                    </span>
+                  </span>
+                  <span className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">{flag.body}</span>
+                  <span className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-subtle">
+                    <span className="font-mono tabular-nums">{hit.date}</span>
+                    <span>{flag.sourceLabel}</span>
+                    <span className="capitalize">{String(flag.type).replace("_", " ")}</span>
+                    <span>c{hit.confidence}</span>
+                    <span className="font-mono tabular-nums">
+                      {hit.lat.toFixed(3)}, {hit.lon.toFixed(3)}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })
+        )}
+      </ul>
+    </div>
   );
 }
 
