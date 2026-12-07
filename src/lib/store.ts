@@ -80,6 +80,7 @@ const LAYER_EPOCH = 4;
 export type RightTab =
   | "queue"
   | "tiles"
+  | "find"
   | "reports"
   | "news"
   | "brief"

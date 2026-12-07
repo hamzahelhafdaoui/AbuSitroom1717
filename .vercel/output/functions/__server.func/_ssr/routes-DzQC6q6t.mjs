@@ -5,10 +5,10 @@ import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react
 import { a as DialogOverlay, c as DialogTrigger, i as DialogDescription, n as DialogClose, o as DialogPortal, r as DialogContent, s as DialogTitle, t as Dialog } from "../_libs/@radix-ui/react-dialog+[...].mjs";
 import { r as createServerFn } from "./ssr.mjs";
 import { n as CLAIM_CLASS, t as ACTORS } from "./doctrine-BoQ_KKoM.mjs";
-import { a as FACTION_META, c as imageryLinks, i as CONTROL_ZONES, n as CONTROL_AS_OF, o as SEED_REPORTS, r as CONTROL_SOURCE, s as geocodePlace, t as CATEGORY_META } from "./osint-wXO3XaAY.mjs";
+import { a as FACTION_META, c as geocodePlace, i as CONTROL_ZONES, l as imageryLinks, n as CONTROL_AS_OF, o as GAZETTEER, r as CONTROL_SOURCE, s as SEED_REPORTS, t as CATEGORY_META } from "./osint-1HspWIeA.mjs";
 import { t as createSsrRpc } from "./createSsrRpc-B2Izd0c7.mjs";
-import { t as getNewsFeed } from "./news-BAm3bgtv.mjs";
-import { _ as siteInKindGroup, a as KIND_GROUP_LABEL, c as haversineKm, d as isUsefulOsm, f as mergedControlCities, i as IMAGERY, m as padBbox, n as CONFIDENCE_RUBRIC, o as PARTY_LABEL, p as nearest, r as CONTROL_CITIES, s as applyZoneEdits, t as AOI, u as inBbox } from "./control-BsiNbWqm.mjs";
+import { t as getNewsFeed } from "./news-WHqYXNuI.mjs";
+import { _ as siteInKindGroup, a as KIND_GROUP_LABEL, c as haversineKm, d as isUsefulOsm, f as mergedControlCities, i as IMAGERY, m as padBbox, n as CONFIDENCE_RUBRIC, o as PARTY_LABEL, p as nearest, r as CONTROL_CITIES, s as applyZoneEdits, t as AOI, u as inBbox } from "./control-DE2p4S5J.mjs";
 import { A as ChevronDown, C as FileText, D as Copy, E as Download, O as ClipboardList, S as Flame, T as ExternalLink, _ as Newspaper, a as Ship, b as Layers, c as Satellite, d as RefreshCw, f as Radio, g as PanelRight, h as Plane, i as Shield, j as Check, k as CircleHelp, l as Ruler, m as Plus, n as TriangleAlert, o as Share2, p as Printer, r as Sparkles, s as Search, t as X, u as Rocket, v as Minus, w as Eye, x as Focus, y as LoaderCircle } from "../_libs/lucide-react.mjs";
 import { a as downloadBlob, c as mapFit, i as daysAgo, l as mapMeasure, n as cn, o as formatUtc, r as copyText, s as mapCommand, t as PARTY_TONE, u as snapshotUrl } from "./utils-D5izKJMm.mjs";
 import { t as Button } from "./button-xwGEA6Gw.mjs";
@@ -16,9 +16,9 @@ import { t as createRequestCache } from "./request-cache-DFna8z3y.mjs";
 import { a as CITATIONS, c as FLIGHTS, d as OSM_SEED, h as WATCH_BOXES, i as CHANNEL_TONE, l as GDELT_ARCHIVE, m as VESSEL_SEED, n as ALERTS, o as FEED_CHANNELS, p as SITES, s as FEED_SEED, u as OBSERVATIONS } from "./warroom-data-BOQ284NZ.mjs";
 import { a as laneVessels, i as deadReckonVessel, o as mergeFlights, r as deadReckon, t as SEA_LANES } from "./traffic-B-VBTKMO.mjs";
 import { n as create } from "../_libs/zustand.mjs";
-import { a as featuresFromShape, c as parseWeights, d as useAppStore, i as DEFAULT_WEIGHTS, l as predictChip, n as ControlDesk, o as ingestLive, p as useVisibleBoxes, r as ControlDeskLoader, s as modelToKlass, u as serializeWeights } from "./control-desk-BdiaLfpW.mjs";
+import { a as featuresFromShape, c as parseWeights, d as useAppStore, i as DEFAULT_WEIGHTS, l as predictChip, n as ControlDesk, o as ingestLive, p as useVisibleBoxes, r as ControlDeskLoader, s as modelToKlass, u as serializeWeights } from "./control-desk-CNoNSPyB.mjs";
 import { r as scanInput } from "./satellite-analysis-CBblDv6Y.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-CPGhDWxP.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-DzQC6q6t.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 /** Covering box for Sudan + corridors used by the keyed area API. */
@@ -8957,6 +8957,264 @@ function mergeFlags(parts, order = "newest") {
 		return a.date.localeCompare(b.date);
 	});
 }
+var RADIUS_KM = 40;
+/** Pull place names from a pasted social/news claim using the theater gazetteer. */
+function guessPlacesFromClaim(text) {
+	const hay = text.toLowerCase();
+	const out = [];
+	const seen = /* @__PURE__ */ new Set();
+	for (const g of GAZETTEER) {
+		const keys = [g.name, ...g.aliases].map((a) => a.toLowerCase());
+		let bestIdx = -1;
+		let bestKey = "";
+		for (const k of keys) {
+			if (k.length < 3) continue;
+			const m = new RegExp(`(?:^|[^a-z0-9])${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:[^a-z0-9]|$)`, "i").exec(hay);
+			if (!m || m.index == null) continue;
+			if (bestIdx < 0 || m.index < bestIdx) {
+				bestIdx = m.index;
+				bestKey = k;
+			}
+		}
+		if (bestIdx < 0) continue;
+		const id = g.name.toLowerCase();
+		if (seen.has(id)) continue;
+		seen.add(id);
+		out.push({
+			name: g.name,
+			lat: g.lat,
+			lon: g.lon,
+			precise: g.precise,
+			why: `Matched “${bestKey}” in the claim`,
+			idx: bestIdx
+		});
+	}
+	return out.sort((a, b) => a.idx - b.idx || Number(b.precise) - Number(a.precise)).slice(0, 8).map(({ idx: _idx, ...g }) => g);
+}
+function placeNear(lat, lon) {
+	let best = null;
+	for (const g of GAZETTEER.filter((x) => x.precise)) {
+		const km = haversineKm(lat, lon, g.lat, g.lon);
+		if (!best || km < best.km) best = {
+			name: g.name,
+			km
+		};
+	}
+	if (best && best.km <= 55) return best.name;
+	return `${lat.toFixed(3)}°, ${lon.toFixed(3)}°`;
+}
+function tokensFor(hit, place) {
+	const raw = [
+		place,
+		hit.title,
+		hit.body,
+		DETECT_KLASS[hit.klass]?.label ?? hit.klass,
+		hit.klass.replace(/_/g, " ")
+	].join(" ").toLowerCase().match(/[a-z]{3,}/g) ?? [];
+	const stop = /* @__PURE__ */ new Set([
+		"the",
+		"and",
+		"for",
+		"with",
+		"from",
+		"that",
+		"this",
+		"near",
+		"possible",
+		"observation",
+		"morphology",
+		"activity",
+		"cluster",
+		"objects",
+		"unresolved",
+		"sudan",
+		"south",
+		"north",
+		"west",
+		"east"
+	]);
+	return [...new Set(raw.filter((t) => !stop.has(t)))].slice(0, 14);
+}
+/** Gather FIRMS + news + archive near a point — for "can this claim be confirmed?" */
+function packTileArea(opts) {
+	const { hit, firms, news } = opts;
+	const placeLabel = placeNear(hit.lat, hit.lon);
+	const toks = tokensFor({
+		klass: hit.klass ?? "unresolved_objects",
+		title: hit.title ?? placeLabel,
+		body: hit.body ?? ""
+	}, placeLabel);
+	const firmRows = firms.map((f) => ({
+		id: f.id,
+		lat: f.lat,
+		lon: f.lon,
+		frp: f.frp,
+		klass: f.klass,
+		acq: `${f.acqDate} ${f.acqTime}`,
+		km: haversineKm(hit.lat, hit.lon, f.lat, f.lon)
+	})).filter((f) => f.km <= RADIUS_KM).sort((a, b) => b.frp - a.frp).slice(0, 12);
+	const headlines = [];
+	const seen = /* @__PURE__ */ new Set();
+	for (const pt of news?.points ?? []) {
+		const km = haversineKm(hit.lat, hit.lon, pt.lat, pt.lon);
+		if (km > RADIUS_KM) continue;
+		for (const a of pt.articles.slice(0, 3)) {
+			const id = a.url || a.title;
+			if (seen.has(id)) continue;
+			seen.add(id);
+			headlines.push({
+				id,
+				title: a.title,
+				source: pt.name,
+				url: a.url,
+				date: null,
+				why: "geo",
+				km
+			});
+		}
+	}
+	for (const it of news?.items ?? []) {
+		const hay = `${it.title} ${it.source}`.toLowerCase();
+		if (!toks.some((t) => hay.includes(t))) continue;
+		if (seen.has(it.id) || seen.has(it.url)) continue;
+		seen.add(it.id);
+		headlines.push({
+			id: it.id,
+			title: it.title,
+			source: it.source,
+			url: it.url,
+			date: it.date,
+			why: "keyword"
+		});
+	}
+	const reports = [];
+	for (const r of [...opts.customReports ?? [], ...SEED_REPORTS]) {
+		const km = haversineKm(hit.lat, hit.lon, r.lat, r.lon);
+		if (km > RADIUS_KM) continue;
+		reports.push({
+			id: r.id,
+			title: r.title,
+			place: r.place,
+			date: r.date,
+			sourceLabel: r.sourceLabel,
+			sourceUrl: r.sourceUrl,
+			km,
+			kind: "archive"
+		});
+	}
+	for (const w of RSF_WATCH) {
+		const km = haversineKm(hit.lat, hit.lon, w.lat, w.lon);
+		if (km > RADIUS_KM) continue;
+		reports.push({
+			id: w.id,
+			title: w.name,
+			place: w.name,
+			date: w.lastSeen,
+			sourceLabel: w.sourceLabel,
+			sourceUrl: w.sourceUrl,
+			km,
+			kind: "rsf-watch"
+		});
+	}
+	for (const g of opts.gdelt ?? []) {
+		const km = haversineKm(hit.lat, hit.lon, g.lat, g.lon);
+		if (km > RADIUS_KM) continue;
+		reports.push({
+			id: g.id,
+			title: g.name,
+			place: g.country || g.name,
+			date: g.date.slice(0, 10),
+			sourceLabel: g.source || "GDELT",
+			km,
+			kind: "gdelt"
+		});
+	}
+	reports.sort((a, b) => a.km - b.km);
+	return {
+		placeLabel,
+		firms: firmRows,
+		headlines: headlines.slice(0, 14),
+		reports: reports.slice(0, 12),
+		links: imageryLinks(hit.lat, hit.lon)
+	};
+}
+createServerFn({ method: "POST" }).validator((input) => input).handler(createSsrRpc("a067800715f552e0f66db8a23b493aed4d2331e45452b1404b93764335784aec"));
+/** Decimal pair, or hemisphere letters. Lat first, unless the first number cannot be a latitude. */
+function parseCoord(raw) {
+	const text = raw.trim();
+	let m = text.match(/^\s*(-?\d+(?:\.\d+)?)\s*°?\s*([NSns])\s*[, ]+\s*(-?\d+(?:\.\d+)?)\s*°?\s*([EWew])\s*$/);
+	if (m) {
+		const lat = Number(m[1]) * (m[2].toUpperCase() === "S" ? -1 : 1);
+		const lon = Number(m[3]) * (m[4].toUpperCase() === "W" ? -1 : 1);
+		if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return {
+			lat,
+			lon
+		};
+	}
+	m = text.match(/^\s*([NSns])\s*(-?\d+(?:\.\d+)?)\s*°?\s*[, ]+\s*([EWew])\s*(-?\d+(?:\.\d+)?)\s*°?\s*$/);
+	if (m) {
+		const lat = Number(m[2]) * (m[1].toUpperCase() === "S" ? -1 : 1);
+		const lon = Number(m[4]) * (m[3].toUpperCase() === "W" ? -1 : 1);
+		if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return {
+			lat,
+			lon
+		};
+	}
+	m = text.match(/^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/);
+	if (!m) return null;
+	const a = Number(m[1]);
+	const b = Number(m[2]);
+	if (Math.abs(a) <= 90 && Math.abs(b) <= 180) return {
+		lat: a,
+		lon: b
+	};
+	if (Math.abs(b) <= 90 && Math.abs(a) <= 180) return {
+		lat: b,
+		lon: a
+	};
+	return null;
+}
+function zoomFor(addrType) {
+	const t = addrType.toLowerCase();
+	if (t.includes("country")) return 4.8;
+	if (t.includes("region") || t.includes("territory")) return 6.4;
+	if (t.includes("locality") || t.includes("city") || t.includes("town") || t.includes("village")) return 12.2;
+	if (t.includes("point") || t.includes("street") || t.includes("address") || t.includes("poi")) return 16;
+	return 12;
+}
+function hitsFromEsri(json, q) {
+	const out = [];
+	for (const [i, c] of (json.candidates ?? []).entries()) {
+		const lon = c.location?.x;
+		const lat = c.location?.y;
+		if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+		const kind = c.attributes?.Addr_type || "place";
+		const name = c.address || c.attributes?.Match_addr || q;
+		out.push({
+			id: `esri-${i}-${lat.toFixed(4)}-${lon.toFixed(4)}`,
+			name,
+			label: kind.replace(/([A-Z])/g, " $1").trim(),
+			lat,
+			lon,
+			kind,
+			zoom: zoomFor(kind)
+		});
+	}
+	return out;
+}
+function esriUrl(q) {
+	return `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&maxLocations=6&outFields=Match_addr,Addr_type&singleLine=${encodeURIComponent(q)}`;
+}
+/** Browser fallback if the server geocoder is blocked. Same Esri service, no key. */
+async function geocodePlacesClient(q) {
+	const query = q.trim();
+	if (query.length < 2 || parseCoord(query)) return [];
+	const res = await fetch(esriUrl(query), { headers: { Accept: "application/json" } });
+	if (!res.ok) throw new Error(`Geocoder HTTP ${res.status}`);
+	return hitsFromEsri(await res.json(), query);
+}
+/** Esri World Geocoding — the same ArcGIS service the satellite basemap uses. No key. */
+var searchPlaces = createServerFn({ method: "GET" }).inputValidator((data) => ({ q: String(data?.q ?? "").trim().slice(0, 160) })).handler(createSsrRpc("33d678bbd3293e97edbdec6667561944b41aad741d99f3636ecf3eadf833e3e1"));
 function HazardFeedRows() {
 	const { feed, error, loading } = useHazardState();
 	const fly = useAppStore((s) => s.setFlyTarget);
@@ -10973,6 +11231,8 @@ function LeftRail(props) {
 }
 function RightRail(props) {
 	const { alerts, sites, selectedAlert, selectedSite, siteParty, siteObs, reviews, note, setNote, applyReview, setSelectedAlert, setSelectedSite, reviewFilter, setReviewFilter, overrideParty, flights, live, liveError, audit, force, news, newsLoading, brief, briefLoading, onRunBrief, sitrep, feeds, feedsMeta, briefingDoc, onOpenAnno, fuae, onOpenFuae } = props;
+	const firms = props.firms ?? [];
+	const gdelt = props.gdelt ?? [];
 	const detections = props.detections ?? [];
 	const detecting = props.detecting === true;
 	const onOpenDetect = props.onOpenDetect;
@@ -11176,10 +11436,13 @@ function RightRail(props) {
 		detections,
 		detecting,
 		onOpenDetect,
-		onOpenFlag
+		onOpenFlag,
+		firms,
+		gdelt
 	});
 }
-function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelectedAlert, setSelectedSite, news, newsLoading, brief, briefLoading, onRunBrief, sitrep, reports, onSelectReport, onAddReport, feeds, feedsMeta, briefingDoc, onOpenAnno, fuae, onOpenFuae, detections, detecting, onOpenDetect, onOpenFlag }) {
+function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelectedAlert, setSelectedSite, news, newsLoading, brief, briefLoading, onRunBrief, sitrep, reports, onSelectReport, onAddReport, feeds, feedsMeta, briefingDoc, onOpenAnno, fuae, onOpenFuae, detections, detecting, onOpenDetect, onOpenFlag, firms = [], gdelt = [] }) {
+	const customReports = useAppStore((s) => s.customReports);
 	const rightTab = useAppStore((s) => s.rightTab);
 	const setRightTab = useAppStore((s) => s.setRightTab);
 	const listOrder = useAppStore((s) => s.listOrder);
@@ -11203,6 +11466,7 @@ function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelecte
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 			className: "flex flex-wrap items-center gap-1 px-3 pt-3",
 			children: [
+				["find", "Find"],
 				["news", "News"],
 				["tiles", "Tiles"],
 				["fuae", "FUAE"],
@@ -11244,13 +11508,24 @@ function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelecte
 					}) : null
 				]
 			}, id))
-		}), rightTab === "log" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChangeLogList, {}) : rightTab === "audit" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AuditLogPanel, {}) : rightTab === "news" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(NewsPanel, {
+		}), rightTab === "log" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChangeLogList, {}) : rightTab === "audit" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AuditLogPanel, {}) : rightTab === "find" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FindConfirmPanel, {
+			firms,
+			news,
+			gdelt,
+			customReports,
+			detections,
+			onOpenDetect: (hit) => onOpenDetect?.(hit)
+		}) : rightTab === "news" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(NewsPanel, {
 			data: news,
 			loading: newsLoading
 		}) : rightTab === "tiles" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FlaggedTilesPanel, {
 			detections,
 			detecting: detecting === true,
-			onOpen: (hit) => onOpenDetect?.(hit)
+			onOpen: (hit) => onOpenDetect?.(hit),
+			firms,
+			news,
+			gdelt,
+			customReports
 		}) : rightTab === "brief" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BriefPanel, {
 			data: brief,
 			loading: briefLoading,
@@ -11446,7 +11721,367 @@ function OrderToggle({ order, onChange }) {
 		children: order === "newest" ? "Newest first" : "Oldest first"
 	});
 }
-function FlaggedTilesPanel({ detections, detecting, onOpen }) {
+function ImageryHuntCard({ lat, lon, label, date, area, onFlyFirms }) {
+	const setImagery = useAppStore((s) => s.setImagery);
+	const setFlyTarget = useAppStore((s) => s.setFlyTarget);
+	const toggleLayer = useAppStore((s) => s.toggleLayer);
+	const layers = useAppStore((s) => s.layers);
+	const links = area.links.length ? area.links : imageryLinks(lat, lon);
+	const copernicus = links.find((l) => /copernicus/i.test(l.label)) ?? links[0];
+	const bbox = padBbox(lat, lon, .06);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "space-y-2 rounded-xl border border-accent/40 bg-accent/10 p-3",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+				className: "font-mono text-[10px] tracking-widest text-accent",
+				children: ["IMAGERY HUNT · ", label]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+				className: "mt-1 font-mono text-[11px] tabular-nums text-muted",
+				children: [
+					lat.toFixed(4),
+					", ",
+					lon.toFixed(4)
+				]
+			})] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BrowseFrame, {
+				date,
+				bbox,
+				alt: `Satellite browse near ${label}`
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex flex-wrap gap-1.5",
+				children: [copernicus ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
+					href: copernicus.href,
+					target: "_blank",
+					rel: "noopener noreferrer",
+					className: "inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-medium text-accent-fg",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Satellite, { className: "size-3.5" }), "Latest in Copernicus Browser"]
+				}) : null, /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					className: "h-9 rounded-lg border border-border px-2.5 text-xs text-fg hover:bg-raised",
+					onClick: () => {
+						setImagery("s2");
+						if (!layers.firms) toggleLayer("firms");
+						if (!layers.news) toggleLayer("news");
+						onFlyFirms?.();
+						setFlyTarget(inspectCam({
+							lat,
+							lon,
+							zoom: 13.6,
+							label,
+							date
+						}));
+					},
+					children: "FIRMS + news on map"
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "grid grid-cols-1 gap-1",
+				children: links.map((l) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
+					href: l.href,
+					target: "_blank",
+					rel: "noopener noreferrer",
+					className: "flex h-9 items-center justify-between rounded-lg border border-border bg-bg/40 px-2.5 text-xs hover:bg-raised",
+					children: [l.label, /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ExternalLinkIcon, {})]
+				}, l.label))
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "grid grid-cols-3 gap-2 font-mono text-[10px] tabular-nums text-muted",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [area.firms.length, " FIRMS ≤40 km"] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [area.headlines.length, " headlines"] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [area.reports.length, " archive"] })
+				]
+			}),
+			area.firms.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+				className: "max-h-24 space-y-1 overflow-y-auto text-[11px] text-muted",
+				children: area.firms.slice(0, 5).map((f) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					className: "text-left hover:text-fg",
+					onClick: () => setFlyTarget(inspectCam({
+						lat: f.lat,
+						lon: f.lon,
+						zoom: 14.2,
+						label: `FIRMS FRP ${f.frp}`
+					})),
+					children: [
+						"FRP ",
+						f.frp.toFixed(1),
+						" · ",
+						f.klass,
+						" · ",
+						f.km.toFixed(1),
+						" km · ",
+						f.acq
+					]
+				}) }, f.id))
+			}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "text-[11px] text-subtle",
+				children: "No FIRMS in 40 km this window — still open Copernicus for a clear day."
+			}),
+			area.headlines.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+				className: "max-h-28 space-y-1.5 overflow-y-auto",
+				children: area.headlines.slice(0, 6).map((h) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+					className: "text-xs leading-snug",
+					children: [h.url ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
+						href: h.url,
+						target: "_blank",
+						rel: "noreferrer",
+						className: "text-fg hover:underline",
+						children: h.title
+					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-fg",
+						children: h.title
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "mt-0.5 block font-mono text-[10px] text-subtle",
+						children: [
+							h.source,
+							h.km != null ? ` · ${h.km.toFixed(0)} km` : "",
+							" · ",
+							h.why
+						]
+					})]
+				}, h.id))
+			}) : null,
+			area.reports.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+				className: "max-h-24 space-y-1 overflow-y-auto text-[11px] text-muted",
+				children: area.reports.slice(0, 5).map((r) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
+					r.sourceUrl ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
+						href: r.sourceUrl,
+						target: "_blank",
+						rel: "noreferrer",
+						className: "hover:text-fg hover:underline",
+						children: r.title
+					}) : r.title,
+					" ",
+					"· ",
+					r.kind,
+					" · ",
+					r.km.toFixed(1),
+					" km"
+				] }, `${r.kind}-${r.id}`))
+			}) : null,
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "text-[11px] leading-snug text-subtle",
+				children: "You write the post. This desk only finds the place and the latest sat browsers."
+			})
+		]
+	});
+}
+function ExternalLinkIcon() {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
+		viewBox: "0 0 16 16",
+		className: "size-3.5 text-subtle",
+		"aria-hidden": true,
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+			fill: "currentColor",
+			d: "M6.5 3a.75.75 0 0 0 0 1.5h3.69L3.22 11.47a.75.75 0 1 0 1.06 1.06L11.25 5.56V9.25a.75.75 0 0 0 1.5 0V3.75A.75.75 0 0 0 12 3H6.5Z"
+		})
+	});
+}
+function FindConfirmPanel({ firms = [], news = null, gdelt = [], customReports = [], detections = [], onOpenDetect }) {
+	const date = useAppStore((s) => s.date);
+	const setRightTab = useAppStore((s) => s.setRightTab);
+	const [claim, setClaim] = (0, import_react.useState)("");
+	const [guesses, setGuesses] = (0, import_react.useState)([]);
+	const [extraHits, setExtraHits] = (0, import_react.useState)([]);
+	const [busy, setBusy] = (0, import_react.useState)(false);
+	const [err, setErr] = (0, import_react.useState)(null);
+	const [picked, setPicked] = (0, import_react.useState)(null);
+	const area = picked ? packTileArea({
+		hit: {
+			lat: picked.lat,
+			lon: picked.lon,
+			title: picked.name
+		},
+		firms,
+		news,
+		gdelt,
+		customReports
+	}) : null;
+	const nearDet = picked ? detections.map((h) => ({
+		h,
+		km: Math.hypot(h.lat - picked.lat, h.lon - picked.lon) * 111
+	})).filter((x) => x.km <= 45).sort((a, b) => a.km - b.km).slice(0, 6) : [];
+	async function runFind() {
+		const text = claim.trim();
+		if (!text) {
+			setErr("Paste a claim, tweet, or place name");
+			return;
+		}
+		setBusy(true);
+		setErr(null);
+		setExtraHits([]);
+		try {
+			const coord = parseCoord(text);
+			if (coord) {
+				const name = placeNear(coord.lat, coord.lon);
+				setGuesses([{
+					name,
+					lat: coord.lat,
+					lon: coord.lon,
+					precise: true,
+					why: "Parsed coordinates"
+				}]);
+				pickPlace(name, coord.lat, coord.lon);
+				return;
+			}
+			const local = guessPlacesFromClaim(text);
+			setGuesses(local);
+			if (local[0]) pickPlace(local[0].name, local[0].lat, local[0].lon);
+			else {
+				const hits = await geocodePlacesClient(text.split(/[\n.!?]/)[0].trim().slice(0, 80) || text.slice(0, 80));
+				setExtraHits(hits.slice(0, 6));
+				if (!hits.length) setErr("No place match — try a town name (Nyala, Gondar, El Fasher…)");
+			}
+		} catch (e) {
+			setErr(e instanceof Error ? e.message : "Find failed");
+		} finally {
+			setBusy(false);
+		}
+	}
+	function pickPlace(name, lat, lon) {
+		setPicked({
+			name,
+			lat,
+			lon
+		});
+		queueMicrotask(() => {
+			const st = useAppStore.getState();
+			st.setImagery("s2");
+			if (!st.layers.firms) st.toggleLayer("firms");
+			if (!st.layers.news) st.toggleLayer("news");
+			st.setFlyTarget(inspectCam({
+				lat,
+				lon,
+				zoom: 12.8,
+				label: name,
+				date
+			}));
+		});
+	}
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-4 pt-2",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "text-[11px] leading-snug text-subtle",
+				children: "Paste a report or social claim. The desk pulls place names, flies the map, packs nearby FIRMS / news / archive, and opens the newest sat browsers — you write the post."
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+				className: "mt-3 block",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "font-mono text-[10px] tracking-wider text-muted",
+					children: "CLAIM OR PLACE"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", {
+					value: claim,
+					onChange: (e) => setClaim(e.target.value),
+					rows: 4,
+					placeholder: "e.g. RSF convoy west of Nyala last night / fighting near El Fasher / 13.45, 22.44",
+					className: "mt-1 w-full resize-y rounded-lg border border-border bg-raised px-3 py-2 text-sm text-fg placeholder:text-subtle"
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "mt-2 flex flex-wrap gap-1.5",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					disabled: busy,
+					onClick: () => void runFind(),
+					className: "inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-medium text-accent-fg disabled:opacity-60",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "size-3.5" }), busy ? "Hunting…" : "Find place + imagery"]
+				}), picked ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					className: "h-9 rounded-lg border border-border px-2.5 text-xs text-muted hover:text-fg",
+					onClick: () => {
+						setPicked(null);
+						setGuesses([]);
+						setExtraHits([]);
+						setErr(null);
+					},
+					children: "Clear"
+				}) : null]
+			}),
+			err ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mt-2 text-[11px] text-damage",
+				children: err
+			}) : null,
+			guesses.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("ul", {
+				className: "mt-3 space-y-1",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+					className: "font-mono text-[10px] tracking-wider text-muted",
+					children: "MATCHED PLACES"
+				}), guesses.map((g) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: () => pickPlace(g.name, g.lat, g.lon),
+					className: cn("w-full rounded-lg border px-3 py-2 text-left text-sm", picked?.name === g.name ? "border-accent bg-accent/15" : "border-border hover:bg-raised"),
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "font-medium",
+						children: g.name
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "mt-0.5 block font-mono text-[10px] text-subtle",
+						children: [g.why, !g.precise ? " · coarse" : ""]
+					})]
+				}) }, `${g.name}-${g.lat}`))]
+			}) : null,
+			extraHits.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("ul", {
+				className: "mt-3 space-y-1",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+					className: "font-mono text-[10px] tracking-wider text-muted",
+					children: "GEOCODER"
+				}), extraHits.map((h) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: () => pickPlace(h.name, h.lat, h.lon),
+					className: "w-full rounded-lg border border-border px-3 py-2 text-left text-sm hover:bg-raised",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "font-medium",
+						children: h.name
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "mt-0.5 block font-mono text-[10px] text-subtle",
+						children: h.label
+					})]
+				}) }, h.id))]
+			}) : null,
+			picked && area ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "mt-3",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ImageryHuntCard, {
+					lat: picked.lat,
+					lon: picked.lon,
+					label: picked.name,
+					date,
+					area
+				})
+			}) : null,
+			nearDet.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "mt-3",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "font-mono text-[10px] tracking-wider text-muted",
+					children: "NEARBY DET FLAGS"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+					className: "mt-1 space-y-1",
+					children: nearDet.map(({ h, km }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						className: "w-full rounded-lg border border-border px-3 py-2 text-left text-xs hover:bg-raised",
+						onClick: () => {
+							onOpenDetect?.(h);
+							setRightTab("tiles");
+						},
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "font-medium text-fg",
+							children: h.title
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "mt-0.5 block font-mono text-[10px] text-subtle",
+							children: [
+								km.toFixed(1),
+								" km · ",
+								DETECT_KLASS[h.klass]?.label ?? h.klass
+							]
+						})]
+					}) }, h.id))
+				})]
+			}) : null
+		]
+	});
+}
+function FlaggedTilesPanel({ detections, detecting, onOpen, firms = [], news = null, gdelt = [], customReports = [] }) {
 	const lastSweepAt = useAppStore((s) => s.lastSweepAt);
 	const focusedDetectId = useAppStore((s) => s.focusedDetectId);
 	const focusedBoxId = useAppStore((s) => s.focusedBoxId);
@@ -11454,6 +12089,10 @@ function FlaggedTilesPanel({ detections, detecting, onOpen }) {
 	const listOrder = useAppStore((s) => s.listOrder);
 	const setListOrder = useAppStore((s) => s.setListOrder);
 	const setFocusedDetect = useAppStore((s) => s.setFocusedDetect);
+	const toggleLayer = useAppStore((s) => s.toggleLayer);
+	const layers = useAppStore((s) => s.layers);
+	const date = useAppStore((s) => s.date);
+	const setRightTab = useAppStore((s) => s.setRightTab);
 	const flags = detectToFlags(detections);
 	const byId = new Map(detections.map((h) => [h.id, h]));
 	const focusedBox = boxes.find((b) => b.id === focusedBoxId) ?? null;
@@ -11466,6 +12105,14 @@ function FlaggedTilesPanel({ detections, detecting, onOpen }) {
 	}).filter((r) => Boolean(r.hit));
 	if (focusedBox) rows = rows.filter(({ hit }) => hit.lon >= focusedBox.west && hit.lon <= focusedBox.east && hit.lat >= focusedBox.south && hit.lat <= focusedBox.north);
 	if (listOrder === "oldest") rows = [...rows].reverse();
+	const focusedHit = focusedDetectId ? byId.get(focusedDetectId) ?? null : null;
+	const area = focusedHit ? packTileArea({
+		hit: focusedHit,
+		firms,
+		news,
+		gdelt,
+		customReports
+	}) : null;
 	(0, import_react.useEffect)(() => {
 		if (!focusedDetectId) return;
 		document.getElementById(`tile-row-${focusedDetectId}`)?.scrollIntoView({
@@ -11475,94 +12122,144 @@ function FlaggedTilesPanel({ detections, detecting, onOpen }) {
 	}, [focusedDetectId, rows.length]);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "flex min-h-0 flex-1 flex-col",
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "space-y-1.5 px-3 pt-2",
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "text-[11px] leading-snug text-subtle",
-				children: "Flagged imagery tiles from DET. List refreshes as each sweep lands. Click a tile box on the map or a row here to zoom in. Observation only — not identification."
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex flex-wrap items-center gap-2 font-mono text-[10px] tracking-wide text-muted",
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-						className: cn(detecting && "text-accent"),
-						children: detecting ? "Sweep running…" : "Sweep idle"
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [rows.length, " flagged"] }),
-					lastSweepAt ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-						"Updated ",
-						lastSweepAt.slice(0, 16).replace("T", " "),
-						"Z"
-					] })] }) : null,
-					focusedBox ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-						className: "text-accent",
-						children: ["In ", focusedBox.name]
-					})] }) : null,
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(OrderToggle, {
-						order: listOrder,
-						onChange: setListOrder
-					})
-				]
-			})]
-		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
-			className: "mt-2 flex-1 overflow-y-auto px-3 pb-3",
-			children: rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
-				className: "rounded-xl border border-border bg-surface/40 p-3 text-sm text-muted",
-				children: detecting ? "Waiting for the first flagged tiles from this sweep…" : focusedBox ? `No flagged tiles inside ${focusedBox.name} yet. Turn DET on or wait for the next cycle.` : "No flagged tiles yet. Keep DET on — the desk re-sweeps about every 75 seconds."
-			}) : rows.map(({ flag, hit }) => {
-				const active = focusedDetectId === hit.id;
-				return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
-					id: `tile-row-${hit.id}`,
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						type: "button",
-						onClick: () => {
-							setFocusedDetect(hit.id);
-							onOpen(hit);
-						},
-						className: cn("mb-1.5 w-full rounded-xl border p-3 text-left transition-colors", active ? "border-accent bg-accent/15" : "border-border bg-surface/60 hover:bg-raised"),
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "flex items-start justify-between gap-2",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "font-medium leading-snug",
-									children: flag.title
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "shrink-0 rounded-sm bg-raised px-1.5 py-0.5 font-mono text-[9px] tracking-wide text-fg",
-									children: hit.id.startsWith("det-scan-") ? "TILE" : "CHIP"
-								})]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "mt-1 line-clamp-2 text-xs leading-relaxed text-muted",
-								children: flag.body
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-subtle",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "font-mono tabular-nums",
-										children: hit.date
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: flag.sourceLabel }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "capitalize",
-										children: String(flag.type).replace("_", " ")
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["c", hit.confidence] }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-										className: "font-mono tabular-nums",
-										children: [
-											hit.lat.toFixed(3),
-											", ",
-											hit.lon.toFixed(3)
-										]
-									})
-								]
-							})
-						]
-					})
-				}, hit.id);
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "space-y-1.5 px-3 pt-2",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "text-[11px] leading-snug text-subtle",
+					children: "DET flags pads that might be something. Click to zoom — confirm cues pack nearby FIRMS, headlines, and archive, then open Copernicus for the latest clear pass. You write the post."
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-wrap items-center gap-2 font-mono text-[10px] tracking-wide text-muted",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: cn(detecting && "text-accent"),
+							children: detecting ? "Sweep running…" : "Sweep idle"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [rows.length, " flagged"] }),
+						lastSweepAt ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+							"Updated ",
+							lastSweepAt.slice(0, 16).replace("T", " "),
+							"Z"
+						] })] }) : null,
+						focusedBox ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "text-accent",
+							children: ["In ", focusedBox.name]
+						})] }) : null,
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(OrderToggle, {
+							order: listOrder,
+							onChange: setListOrder
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							className: "rounded-md border border-border px-1.5 py-0.5 text-[10px] text-muted hover:text-fg",
+							onClick: () => setRightTab("find"),
+							children: "Paste a claim → Find"
+						})
+					]
+				})]
+			}),
+			focusedHit && area ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "mx-3 mt-2 shrink-0",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "mb-2",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-sm font-medium leading-snug",
+							children: focusedHit.title
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+							className: "mt-1 text-[11px] leading-relaxed text-muted",
+							children: [
+								DETECT_KLASS[focusedHit.klass]?.label ?? focusedHit.klass,
+								" · c",
+								focusedHit.confidence
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "mt-1 text-xs leading-relaxed text-muted",
+							children: focusedHit.explain || focusedHit.body
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							className: "mt-1 text-[10px] text-muted hover:text-fg",
+							onClick: () => setFocusedDetect(null),
+							children: "Clear focus"
+						})
+					]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ImageryHuntCard, {
+					lat: focusedHit.lat,
+					lon: focusedHit.lon,
+					label: area.placeLabel,
+					date: focusedHit.date || date,
+					area,
+					onFlyFirms: () => {
+						if (!layers.firms) toggleLayer("firms");
+						if (!layers.news) toggleLayer("news");
+						onOpen(focusedHit);
+					}
+				})]
+			}) : null,
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+				className: "mt-2 flex-1 overflow-y-auto px-3 pb-3",
+				children: rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+					className: "rounded-xl border border-border bg-surface/40 p-3 text-sm text-muted",
+					children: detecting ? "Waiting for the first flagged tiles from this sweep…" : focusedBox ? `No flagged tiles inside ${focusedBox.name} yet. Turn DET on or wait for the next cycle.` : "No flagged tiles yet. Keep DET on — the desk re-sweeps about every 75 seconds. Or open Find and paste a claim."
+				}) : rows.map(({ flag, hit }) => {
+					const active = focusedDetectId === hit.id;
+					return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+						id: `tile-row-${hit.id}`,
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => {
+								setFocusedDetect(hit.id);
+								onOpen(hit);
+							},
+							className: cn("mb-1.5 w-full rounded-xl border p-3 text-left transition-colors", active ? "border-accent bg-accent/15" : "border-border bg-surface/60 hover:bg-raised"),
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "flex items-start justify-between gap-2",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "font-medium leading-snug",
+										children: flag.title
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "shrink-0 rounded-sm bg-raised px-1.5 py-0.5 font-mono text-[9px] tracking-wide text-fg",
+										children: hit.id.startsWith("det-scan-") ? "TILE" : "CHIP"
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "mt-1 line-clamp-2 text-xs leading-relaxed text-muted",
+									children: flag.body
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-subtle",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "font-mono tabular-nums",
+											children: hit.date
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: flag.sourceLabel }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "capitalize",
+											children: String(flag.type).replace("_", " ")
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["c", hit.confidence] }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "font-mono tabular-nums",
+											children: [
+												hit.lat.toFixed(3),
+												", ",
+												hit.lon.toFixed(3)
+											]
+										})
+									]
+								})
+							]
+						})
+					}, hit.id);
+				})
 			})
-		})]
+		]
 	});
 }
 function ChangeLogList() {
@@ -14414,82 +15111,6 @@ function ExportSheet({ open, onClose, flights, firms }) {
 var getS1Scene = createServerFn({ method: "GET" }).inputValidator((data) => {
 	return { date: /^\d{4}-\d{2}-\d{2}$/.test(data?.date ?? "") ? data.date : (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) };
 }).handler(createSsrRpc("30dbc1fe50005d0e6ae9b69af5445e5a4bea7cb6e6708914d1eaba1ea5564d12"));
-/** Decimal pair, or hemisphere letters. Lat first, unless the first number cannot be a latitude. */
-function parseCoord(raw) {
-	const text = raw.trim();
-	let m = text.match(/^\s*(-?\d+(?:\.\d+)?)\s*°?\s*([NSns])\s*[, ]+\s*(-?\d+(?:\.\d+)?)\s*°?\s*([EWew])\s*$/);
-	if (m) {
-		const lat = Number(m[1]) * (m[2].toUpperCase() === "S" ? -1 : 1);
-		const lon = Number(m[3]) * (m[4].toUpperCase() === "W" ? -1 : 1);
-		if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return {
-			lat,
-			lon
-		};
-	}
-	m = text.match(/^\s*([NSns])\s*(-?\d+(?:\.\d+)?)\s*°?\s*[, ]+\s*([EWew])\s*(-?\d+(?:\.\d+)?)\s*°?\s*$/);
-	if (m) {
-		const lat = Number(m[2]) * (m[1].toUpperCase() === "S" ? -1 : 1);
-		const lon = Number(m[4]) * (m[3].toUpperCase() === "W" ? -1 : 1);
-		if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return {
-			lat,
-			lon
-		};
-	}
-	m = text.match(/^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/);
-	if (!m) return null;
-	const a = Number(m[1]);
-	const b = Number(m[2]);
-	if (Math.abs(a) <= 90 && Math.abs(b) <= 180) return {
-		lat: a,
-		lon: b
-	};
-	if (Math.abs(b) <= 90 && Math.abs(a) <= 180) return {
-		lat: b,
-		lon: a
-	};
-	return null;
-}
-function zoomFor(addrType) {
-	const t = addrType.toLowerCase();
-	if (t.includes("country")) return 4.8;
-	if (t.includes("region") || t.includes("territory")) return 6.4;
-	if (t.includes("locality") || t.includes("city") || t.includes("town") || t.includes("village")) return 12.2;
-	if (t.includes("point") || t.includes("street") || t.includes("address") || t.includes("poi")) return 16;
-	return 12;
-}
-function hitsFromEsri(json, q) {
-	const out = [];
-	for (const [i, c] of (json.candidates ?? []).entries()) {
-		const lon = c.location?.x;
-		const lat = c.location?.y;
-		if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
-		const kind = c.attributes?.Addr_type || "place";
-		const name = c.address || c.attributes?.Match_addr || q;
-		out.push({
-			id: `esri-${i}-${lat.toFixed(4)}-${lon.toFixed(4)}`,
-			name,
-			label: kind.replace(/([A-Z])/g, " $1").trim(),
-			lat,
-			lon,
-			kind,
-			zoom: zoomFor(kind)
-		});
-	}
-	return out;
-}
-function esriUrl(q) {
-	return `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&maxLocations=6&outFields=Match_addr,Addr_type&singleLine=${encodeURIComponent(q)}`;
-}
-/** Browser fallback if the server geocoder is blocked. Same Esri service, no key. */
-async function geocodePlacesClient(q) {
-	const query = q.trim();
-	if (query.length < 2 || parseCoord(query)) return [];
-	const res = await fetch(esriUrl(query), { headers: { Accept: "application/json" } });
-	if (!res.ok) throw new Error(`Geocoder HTTP ${res.status}`);
-	return hitsFromEsri(await res.json(), query);
-}
-/** Esri World Geocoding — the same ArcGIS service the satellite basemap uses. No key. */
-var searchPlaces = createServerFn({ method: "GET" }).inputValidator((data) => ({ q: String(data?.q ?? "").trim().slice(0, 160) })).handler(createSsrRpc("33d678bbd3293e97edbdec6667561944b41aad741d99f3636ecf3eadf833e3e1"));
 var JUMP = [
 	{
 		id: "hsss",
@@ -15399,6 +16020,8 @@ function Workspace() {
 		st.setGlobeOn(false);
 		st.setFocusedDetect(hit.id);
 		st.setRightTab("tiles");
+		if (!st.layers.firms) st.toggleLayer("firms");
+		if (!st.layers.news) st.toggleLayer("news");
 		st.kickDesk();
 		setDeskOpen(true);
 		setFlyTarget(inspectFromHit({
@@ -15423,7 +16046,7 @@ function Workspace() {
 		} else if (id === "news") setRightTab("news");
 		else if (id === "alerts") setRightTab("queue");
 		else if (id === "fuae") setRightTab("fuae");
-		else if (id === "docs") setRightTab("queue");
+		else if (id === "docs") setRightTab("find");
 		else if (rightTab === "brief") setRightTab("news");
 	}
 	const railProps = {
@@ -15500,6 +16123,8 @@ function Workspace() {
 		detections: detectReport?.hits ?? [],
 		detecting,
 		onOpenDetect: openDetect,
+		firms,
+		gdelt,
 		onOpenFlag: (f) => {
 			useAppStore.getState().requestYardsZoom();
 			useAppStore.getState().setLook("none");
@@ -15751,7 +16376,7 @@ function Workspace() {
 										docsOpen: deskOpen,
 										onDocs: () => {
 											if (deskOpen) setDeskOpen(false);
-											else openDesk("queue");
+											else openDesk("find");
 										}
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -15765,7 +16390,7 @@ function Workspace() {
 												type: "button",
 												onClick: () => {
 													if (deskOpen) setDeskOpen(false);
-													else openDesk("queue");
+													else openDesk("find");
 												},
 												className: cn("rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider hover:bg-raised", deskOpen ? "bg-accent text-accent-fg" : "text-muted hover:text-fg"),
 												children: "DOCS"
