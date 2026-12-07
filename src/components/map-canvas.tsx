@@ -103,6 +103,47 @@ function canvasIcon(draw: (ctx: CanvasRenderingContext2D, s: number) => void, si
   return ctx.getImageData(0, 0, size, size);
 }
 
+/** Draw the flame into a canvas, then register as PNG Image (WebGL-safe on iOS). */
+function fireIconImage(): HTMLImageElement | ImageData {
+  const size = 64;
+  const c = document.createElement("canvas");
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext("2d")!;
+  ctx.translate(size / 2, size / 2 + 2);
+  ctx.beginPath();
+  ctx.moveTo(0, -22);
+  ctx.bezierCurveTo(10, -14, 16, -2, 12, 10);
+  ctx.bezierCurveTo(8, 18, 3, 20, 0, 20);
+  ctx.bezierCurveTo(-3, 20, -8, 18, -12, 10);
+  ctx.bezierCurveTo(-16, -2, -10, -14, 0, -22);
+  ctx.closePath();
+  ctx.fillStyle = "#ff9f1a";
+  ctx.fill();
+  ctx.strokeStyle = "#07090b";
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, -6);
+  ctx.bezierCurveTo(5, 0, 5, 8, 0, 12);
+  ctx.bezierCurveTo(-5, 8, -5, 0, 0, -6);
+  ctx.closePath();
+  ctx.fillStyle = "#ffe6a8";
+  ctx.fill();
+  // Prefer PNG HTMLImageElement — SVG textures fail on some iOS WebGL paths;
+  // ImageData alone has also been a blank miss on mobile Safari.
+  try {
+    const img = new Image();
+    img.decoding = "sync";
+    img.src = c.toDataURL("image/png");
+    if (img.complete && img.naturalWidth > 0) return img;
+    // toDataURL PNG is typically already complete; fall through if not.
+  } catch {
+    /* use ImageData below */
+  }
+  return ctx.getImageData(0, 0, size, size);
+}
+
 function addContactIcons(map: MlMap) {
   const plane = (fill: string) =>
     canvasIcon((ctx, s) => {
@@ -147,34 +188,34 @@ function addContactIcons(map: MlMap) {
     );
   }
   if (!map.hasImage("fire-icon")) {
-    map.addImage(
-      "fire-icon",
-      canvasIcon((ctx, s) => {
-        ctx.translate(s / 2, s / 2 + 2);
-        // Outer flame
-        ctx.beginPath();
-        ctx.moveTo(0, -22);
-        ctx.bezierCurveTo(10, -14, 16, -2, 12, 10);
-        ctx.bezierCurveTo(8, 18, 3, 20, 0, 20);
-        ctx.bezierCurveTo(-3, 20, -8, 18, -12, 10);
-        ctx.bezierCurveTo(-16, -2, -10, -14, 0, -22);
-        ctx.closePath();
-        ctx.fillStyle = "#e2a15a";
-        ctx.fill();
-        ctx.strokeStyle = "#07090b";
-        ctx.lineWidth = 2.2;
-        ctx.stroke();
-        // Inner core
-        ctx.beginPath();
-        ctx.moveTo(0, -6);
-        ctx.bezierCurveTo(5, 0, 5, 8, 0, 12);
-        ctx.bezierCurveTo(-5, 8, -5, 0, 0, -6);
-        ctx.closePath();
-        ctx.fillStyle = "#f6e7c8";
-        ctx.fill();
-      }),
-      { pixelRatio: 2 },
-    );
+    const icon = fireIconImage();
+    const attach = () => {
+      if (map.hasImage("fire-icon")) return;
+      try {
+        map.addImage("fire-icon", icon, { pixelRatio: 2 });
+      } catch {
+        map.addImage("fire-icon", canvasIcon((ctx, s) => {
+          ctx.translate(s / 2, s / 2 + 2);
+          ctx.beginPath();
+          ctx.moveTo(0, -22);
+          ctx.bezierCurveTo(10, -14, 16, -2, 12, 10);
+          ctx.bezierCurveTo(8, 18, 3, 20, 0, 20);
+          ctx.bezierCurveTo(-3, 20, -8, 18, -12, 10);
+          ctx.bezierCurveTo(-16, -2, -10, -14, 0, -22);
+          ctx.closePath();
+          ctx.fillStyle = "#ff9f1a";
+          ctx.fill();
+          ctx.strokeStyle = "#07090b";
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
+        }), { pixelRatio: 2 });
+      }
+    };
+    if (icon instanceof HTMLImageElement && !(icon.complete && icon.naturalWidth > 0)) {
+      icon.onload = attach;
+    } else {
+      attach();
+    }
   }
 }
 
@@ -655,6 +696,7 @@ function applyOverlayVis(
   setVis("boxes-fill", layers.boxes === true);
   setVis("boxes-line", layers.boxes === true);
   setVis("firms-glow", layers.firms === true);
+  setVis("firms-core", layers.firms === true);
   setVis("firms-icon", layers.firms === true);
   setVis("flights", layers.flights === true);
   setVis("flights-icon", layers.flights === true);
@@ -702,6 +744,12 @@ function applyOverlayVis(
   setVis("launches", layers.launches === true);
   setVis("freight-pts", layers.freight === true);
   setVis("hazard-pts", true);
+  // Keep FIRMS above DET / control fills so mobile still sees fire marks.
+  if (layers.firms === true) {
+    for (const id of ["firms-glow", "firms-core", "firms-icon"] as const) {
+      if (map.getLayer(id)) map.moveLayer(id);
+    }
+  }
 }
 
 interface Props {
@@ -850,15 +898,31 @@ export function MapCanvas({
         map.addLayer({ id: "boxes-line", type: "line", source: "boxes", paint: { "line-color": "#d8d2c6", "line-opacity": 0.5, "line-width": 1.4, "line-dasharray": [2, 2] } });
 
         map.addSource("firms", { type: "geojson", data: pointFc(firmsNow, (r) => ({ klass: r.klass, frp: r.frp, live: !!r.live, satellite: r.satellite, confidence: r.confidence, daynight: r.daynight, acq: `${r.acqDate} ${r.acqTime}` })) });
+        // Circles first — iOS Safari often blanks symbol icons; solid circles must still read on sand.
+        const firmsVis = state.layers.firms ? "visible" : "none";
         map.addLayer({
           id: "firms-glow",
           type: "circle",
           source: "firms",
+          layout: { visibility: firmsVis },
           paint: {
-            "circle-radius": ["interpolate", ["linear"], ["get", "frp"], 0, 8, 40, 18],
-            "circle-color": "#c4894a",
-            "circle-opacity": 0.22,
-            "circle-blur": 0.55,
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 12, 7, 18, 12, 26],
+            "circle-color": "#ff9f1a",
+            "circle-opacity": 0.45,
+            "circle-blur": 0.35,
+          },
+        });
+        map.addLayer({
+          id: "firms-core",
+          type: "circle",
+          source: "firms",
+          layout: { visibility: firmsVis },
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 4.5, 7, 6.5, 12, 9],
+            "circle-color": "#ffb347",
+            "circle-stroke-width": 1.6,
+            "circle-stroke-color": "#07090b",
+            "circle-opacity": 0.95,
           },
         });
         map.addLayer({
@@ -866,11 +930,25 @@ export function MapCanvas({
           type: "symbol",
           source: "firms",
           layout: {
+            visibility: firmsVis,
             "icon-image": "fire-icon",
-            "icon-size": ["interpolate", ["linear"], ["get", "frp"], 0, 0.55, 20, 0.75, 60, 1.05],
+            "icon-size": [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              3,
+              0.7,
+              6,
+              1.0,
+              10,
+              1.35,
+              14,
+              1.7,
+            ],
             "icon-allow-overlap": true,
             "icon-ignore-placement": true,
             "icon-anchor": "bottom",
+            "icon-padding": 0,
           },
         });
 
@@ -1303,8 +1381,6 @@ export function MapCanvas({
       bindPopup("news-pts", (p) => `<div style="font:500 12px/1.35 'IBM Plex Sans',system-ui">${p.name} · ${p.count} headlines<div style="opacity:.7;font-size:11px">Named-place centroid. Not an incident coordinate.</div></div>`);
       bindPopup("brief-pts", (p) => `<div style="max-width:260px;font:500 12px/1.4 'IBM Plex Sans',system-ui"><div>${p.title}</div><div style="opacity:.75;font-size:11px;margin-top:4px">${p.claim} · ${p.confidence}</div><div style="font-weight:400;font-size:11px;margin-top:6px">${p.paragraph ?? ""}</div><div style="opacity:.65;font-size:10px;margin-top:6px">${p.sources ?? ""}</div></div>`);
       bindPopup("rsf-watch", (p) => `<div style="max-width:260px;font:500 12px/1.4 'IBM Plex Sans',system-ui"><div>${p.name}</div><div style="opacity:.75;font-size:11px;margin-top:4px">RSF watch · ${p.why} · observation</div><div style="font-weight:400;font-size:11px;margin-top:6px">${p.note ?? ""}</div></div>`);
-      map.on("mouseenter", "firms-icon", () => { if (map) map.getCanvas().style.cursor = "pointer"; });
-      map.on("mouseleave", "firms-icon", () => { if (map) map.getCanvas().style.cursor = ""; });
       bindPopup("vista-div", (p) => `<div style="max-width:280px;font:500 12px/1.4 'IBM Plex Sans',system-ui"><div>${p.name}</div><div style="opacity:.7;font-size:11px;margin-top:4px">${p.place ?? ""} · ${p.party === "rsf" ? "Amber pin on source map (RSF-held in copy)" : "Green pin on source map (SAF-held in copy)"}</div><div style="font-weight:400;font-size:11px;margin-top:6px">${p.note ?? ""}</div><div style="opacity:.65;font-size:10px;margin-top:6px">Vista copy · ${p.nameAr ?? ""} · not occupancy</div></div>`);
       map.on("click", "vista-fill", (e) => {
         const p = e.features?.[0]?.properties as Record<string, unknown> | undefined;
@@ -1432,7 +1508,10 @@ export function MapCanvas({
           inspectCam({ lat: e.lngLat.lat, lon: e.lngLat.lng, zoom: 12.8, label: String(p?.name ?? "vessel") }),
         );
       });
-      map.on("click", "firms-icon", (e) => {
+      const openFirmsPopup = (e: {
+        lngLat: { lng: number; lat: number };
+        features?: { properties?: Record<string, unknown> | null }[];
+      }) => {
         const p = e.features?.[0]?.properties as Record<string, unknown> | undefined;
         if (!map) return;
         hoverPopup.current?.remove();
@@ -1440,7 +1519,12 @@ export function MapCanvas({
           .setLngLat(e.lngLat)
           .setHTML(`<div style="font:500 12px/1.35 'IBM Plex Sans',system-ui">FIRMS · not a strike pin<div style="opacity:.75;font-size:11px;font-weight:400">FRP ${p?.frp ?? "—"} · ${p?.daynight === "N" ? "night" : "day"} · ${p?.satellite ?? ""} · conf ${p?.confidence ?? "—"}<br/>class ${p?.klass ?? "unknown"} · ${p?.acq ?? ""}<br/>Thermal anomaly only. Combat-related stays possible until optical follow-up.</div></div>`)
           .addTo(map);
-      });
+      };
+      for (const layer of ["firms-icon", "firms-core"] as const) {
+        map.on("mouseenter", layer, () => { if (map) map.getCanvas().style.cursor = "pointer"; });
+        map.on("mouseleave", layer, () => { if (map) map.getCanvas().style.cursor = ""; });
+        map.on("click", layer, openFirmsPopup);
+      }
       map.on("click", "conflict", (e) => {
         const p = e.features?.[0]?.properties as Record<string, unknown> | undefined;
         if (!map) return;

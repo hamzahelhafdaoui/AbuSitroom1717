@@ -6,7 +6,7 @@ import { n as pullNews } from "./news-BAm3bgtv.mjs";
 import { d as isUsefulOsm, l as inAoi, p as nearest, t as AOI } from "./control-BsiNbWqm.mjs";
 import { c as FLIGHTS, d as OSM_SEED, l as GDELT_ARCHIVE, o as FEED_CHANNELS, p as SITES, s as FEED_SEED, t as AIRFIELDS } from "./warroom-data-BOQ284NZ.mjs";
 import { n as allVessels } from "./traffic-B-VBTKMO.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/live-CYy4_46_.js
+//#region node_modules/.nitro/vite/services/ssr/assets/live-BOOI0ikG.js
 var UA$2 = "AbuHureirahSitroom/1.0 (civilian public-data archive; documentation only)";
 var mem$1 = /* @__PURE__ */ new Map();
 var pending = /* @__PURE__ */ new Map();
@@ -565,7 +565,17 @@ function parseFirmsCsv(csv, satellite) {
 	}
 	return out;
 }
-function firmsUrls(window) {
+/** Covering box for Sudan + corridors used by the keyed area API. */
+var FIRMS_AREA = {
+	west: 15,
+	south: 8,
+	east: 44,
+	north: 28
+};
+function firmsMapKey() {
+	return process.env.FIRMS_MAP_KEY?.trim() || void 0;
+}
+function firmsPublicCsvUrls(window) {
 	const span = window;
 	return [
 		{
@@ -582,9 +592,28 @@ function firmsUrls(window) {
 		}
 	];
 }
+function firmsAreaUrls(key, window) {
+	const days = window === "7d" ? 7 : window === "48h" ? 2 : 1;
+	const box = `${FIRMS_AREA.west},${FIRMS_AREA.south},${FIRMS_AREA.east},${FIRMS_AREA.north}`;
+	return [
+		{
+			sat: "NOAA-20",
+			url: `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${key}/VIIRS_NOAA20_NRT/${box}/${days}`
+		},
+		{
+			sat: "NOAA-21",
+			url: `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${key}/VIIRS_NOAA21_NRT/${box}/${days}`
+		},
+		{
+			sat: "MODIS",
+			url: `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${key}/MODIS_NRT/${box}/${days}`
+		}
+	];
+}
 async function pullOneFirm(u, window) {
 	try {
 		const csv = await fetchText(u.url, window === "7d" ? 45e3 : 25e3);
+		if (/Invalid|Unauthorized|MAP_KEY|error/i.test(csv.slice(0, 200)) && !csv.includes("latitude")) throw new Error(csv.slice(0, 120).trim() || "API rejected key");
 		if (!csv.includes("latitude")) throw new Error("CSV missing header");
 		const rows = parseFirmsCsv(csv, u.sat);
 		return {
@@ -602,36 +631,50 @@ async function pullOneFirm(u, window) {
 		};
 	}
 }
-async function pullFirms(window = "24h") {
-	const urls = firmsUrls(window);
-	const viirs = urls.filter((u) => u.sat !== "MODIS");
-	const modis = urls.find((u) => u.sat === "MODIS");
-	const first = await Promise.all(viirs.map((u) => pullOneFirm(u, window)));
-	const viirsRows = first.reduce((n, p) => n + p.rows.length, 0);
-	let parts = first;
-	if (viirsRows === 0 && modis) parts = [...first, await pullOneFirm(modis, window)];
-	const collected = parts.flatMap((p) => p.rows);
-	const notes = parts.map((p) => p.note);
-	const anyOk = parts.some((p) => p.ok);
+function dedupeFirms(collected) {
 	const dedup = /* @__PURE__ */ new Map();
 	for (const r of collected) {
 		const k = `${r.satellite}-${r.acqDate}-${(Math.round(r.lat / .003) * .003).toFixed(3)}-${(Math.round(r.lon / .003) * .003).toFixed(3)}`;
 		const prev = dedup.get(k);
 		if (!prev || r.frp > prev.frp) dedup.set(k, r);
 	}
-	const rows = [...dedup.values()].sort((a, b) => b.frp - a.frp).slice(0, 800);
+	return [...dedup.values()].sort((a, b) => b.frp - a.frp).slice(0, 800);
+}
+async function pullFirms(window = "24h") {
+	const key = firmsMapKey();
+	const mode = key ? "area" : "csv";
+	const urls = key ? firmsAreaUrls(key, window) : firmsPublicCsvUrls(window);
+	const viirs = urls.filter((u) => u.sat !== "MODIS");
+	const modis = urls.find((u) => u.sat === "MODIS");
+	const first = await Promise.all(viirs.map((u) => pullOneFirm(u, window)));
+	const viirsRows = first.reduce((n, p) => n + p.rows.length, 0);
+	let parts = first;
+	if (viirsRows === 0 && modis) parts = [...first, await pullOneFirm(modis, window)];
+	if (key && !parts.some((p) => p.ok)) {
+		const csvParts = await Promise.all(firmsPublicCsvUrls(window).filter((u) => u.sat !== "MODIS").map((u) => pullOneFirm(u, window)));
+		if (csvParts.some((p) => p.ok)) parts = csvParts;
+		else {
+			const modisCsv = firmsPublicCsvUrls(window).find((u) => u.sat === "MODIS");
+			if (modisCsv) parts = [...csvParts, await pullOneFirm(modisCsv, window)];
+		}
+	}
+	const collected = parts.flatMap((p) => p.rows);
+	const notes = parts.map((p) => p.note);
+	const anyOk = parts.some((p) => p.ok);
+	const rows = dedupeFirms(collected);
 	const latest = rows.map((r) => `${r.acqDate}T${r.acqTime}`).sort().at(-1) ?? "none";
+	const via = key ? `area API (${mode === "area" && anyOk ? "MAP_KEY" : "MAP_KEY miss → public CSV"})` : "public CSV";
 	if (!anyOk) return {
 		rows: [],
-		meta: meta("NASA FIRMS", 0, `FIRMS gap · public CSV unreachable (${notes.join("; ")}). No FIRMS_MAP_KEY is set; area API was not used. Not a silent zero — the feed failed. Thermal anomaly ≠ strike.`, "error")
+		meta: meta("NASA FIRMS", 0, key ? `FIRMS gap · area API and public CSV unreachable (${notes.join("; ")}). Not a silent zero — the feed failed. Thermal anomaly ≠ strike.` : `FIRMS gap · public CSV unreachable (${notes.join("; ")}). No FIRMS_MAP_KEY is set; area API was not used. Not a silent zero — the feed failed. Thermal anomaly ≠ strike.`, "error")
 	};
 	if (rows.length === 0) return {
 		rows: [],
-		meta: meta("NASA FIRMS VIIRS/MODIS public CSV", 0, `FIRMS gap · CSVs parsed but no points in the Sudan-plus-corridors box this ${window} (${notes.join(", ")}). Empty is a coverage result, not a negative. Not a strike feed.`, "empty")
+		meta: meta(`NASA FIRMS VIIRS/MODIS ${via}`, 0, `FIRMS gap · feed parsed but no points in the Sudan-plus-corridors box this ${window} (${notes.join(", ")}). Empty is a coverage result, not a negative. Not a strike feed.`, "empty")
 	};
 	return {
 		rows,
-		meta: meta(`NASA FIRMS public CSV ${window}`, rows.length, `FIRMS ok · ${rows.length} points · last acq ${latest} UTC · ${notes.join(", ")}. Deduped ~375 m. Class is agricultural / industrial / urban / possible-explosive / unknown. Possible is the ceiling without optical follow-up. Not a strike pin.`)
+		meta: meta(`NASA FIRMS ${via} ${window}`, rows.length, `FIRMS ok · ${rows.length} points · last acq ${latest} UTC · ${notes.join(", ")}. Deduped ~375 m. Class is agricultural / industrial / urban / possible-explosive / unknown. Possible is the ceiling without optical follow-up. Not a strike pin.`)
 	};
 }
 var getFirmsWindow_createServerFn_handler = createServerRpc({

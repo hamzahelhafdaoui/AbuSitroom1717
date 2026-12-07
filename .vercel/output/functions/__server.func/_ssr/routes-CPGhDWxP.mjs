@@ -16,11 +16,12 @@ import { t as createRequestCache } from "./request-cache-DFna8z3y.mjs";
 import { a as CITATIONS, c as FLIGHTS, d as OSM_SEED, h as WATCH_BOXES, i as CHANNEL_TONE, l as GDELT_ARCHIVE, m as VESSEL_SEED, n as ALERTS, o as FEED_CHANNELS, p as SITES, s as FEED_SEED, u as OBSERVATIONS } from "./warroom-data-BOQ284NZ.mjs";
 import { a as laneVessels, i as deadReckonVessel, o as mergeFlights, r as deadReckon, t as SEA_LANES } from "./traffic-B-VBTKMO.mjs";
 import { n as create } from "../_libs/zustand.mjs";
-import { a as featuresFromShape, c as parseWeights, d as useAppStore, i as DEFAULT_WEIGHTS, l as predictChip, n as ControlDesk, o as ingestLive, p as useVisibleBoxes, r as ControlDeskLoader, s as modelToKlass, u as serializeWeights } from "./control-desk-CtHTiVRe.mjs";
+import { a as featuresFromShape, c as parseWeights, d as useAppStore, i as DEFAULT_WEIGHTS, l as predictChip, n as ControlDesk, o as ingestLive, p as useVisibleBoxes, r as ControlDeskLoader, s as modelToKlass, u as serializeWeights } from "./control-desk-BdiaLfpW.mjs";
 import { r as scanInput } from "./satellite-analysis-CBblDv6Y.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-Bfx1XIzG.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-CPGhDWxP.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
+/** Covering box for Sudan + corridors used by the keyed area API. */
 var getFirmsWindow = createServerFn({ method: "GET" }).inputValidator((data) => {
 	return { window: data?.window === "48h" || data?.window === "7d" ? data.window : "24h" };
 }).handler(createSsrRpc("04fa879f1446127c8795b4400dd1711eeb2c60c38332fdebd952c071084b2587"));
@@ -5459,6 +5460,41 @@ function canvasIcon(draw, size = 64) {
 	draw(ctx, size);
 	return ctx.getImageData(0, 0, size, size);
 }
+/** Draw the flame into a canvas, then register as PNG Image (WebGL-safe on iOS). */
+function fireIconImage() {
+	const size = 64;
+	const c = document.createElement("canvas");
+	c.width = size;
+	c.height = size;
+	const ctx = c.getContext("2d");
+	ctx.translate(size / 2, 34);
+	ctx.beginPath();
+	ctx.moveTo(0, -22);
+	ctx.bezierCurveTo(10, -14, 16, -2, 12, 10);
+	ctx.bezierCurveTo(8, 18, 3, 20, 0, 20);
+	ctx.bezierCurveTo(-3, 20, -8, 18, -12, 10);
+	ctx.bezierCurveTo(-16, -2, -10, -14, 0, -22);
+	ctx.closePath();
+	ctx.fillStyle = "#ff9f1a";
+	ctx.fill();
+	ctx.strokeStyle = "#07090b";
+	ctx.lineWidth = 2.4;
+	ctx.stroke();
+	ctx.beginPath();
+	ctx.moveTo(0, -6);
+	ctx.bezierCurveTo(5, 0, 5, 8, 0, 12);
+	ctx.bezierCurveTo(-5, 8, -5, 0, 0, -6);
+	ctx.closePath();
+	ctx.fillStyle = "#ffe6a8";
+	ctx.fill();
+	try {
+		const img = new Image();
+		img.decoding = "sync";
+		img.src = c.toDataURL("image/png");
+		if (img.complete && img.naturalWidth > 0) return img;
+	} catch {}
+	return ctx.getImageData(0, 0, size, size);
+}
 function addContactIcons(map) {
 	const plane = (fill) => canvasIcon((ctx, s) => {
 		ctx.translate(s / 2, s / 2);
@@ -5491,6 +5527,33 @@ function addContactIcons(map) {
 		ctx.lineWidth = 2.4;
 		ctx.stroke();
 	}), { pixelRatio: 2 });
+	if (!map.hasImage("fire-icon")) {
+		const icon = fireIconImage();
+		const attach = () => {
+			if (map.hasImage("fire-icon")) return;
+			try {
+				map.addImage("fire-icon", icon, { pixelRatio: 2 });
+			} catch {
+				map.addImage("fire-icon", canvasIcon((ctx, s) => {
+					ctx.translate(s / 2, s / 2 + 2);
+					ctx.beginPath();
+					ctx.moveTo(0, -22);
+					ctx.bezierCurveTo(10, -14, 16, -2, 12, 10);
+					ctx.bezierCurveTo(8, 18, 3, 20, 0, 20);
+					ctx.bezierCurveTo(-3, 20, -8, 18, -12, 10);
+					ctx.bezierCurveTo(-16, -2, -10, -14, 0, -22);
+					ctx.closePath();
+					ctx.fillStyle = "#ff9f1a";
+					ctx.fill();
+					ctx.strokeStyle = "#07090b";
+					ctx.lineWidth = 2.4;
+					ctx.stroke();
+				}), { pixelRatio: 2 });
+			}
+		};
+		if (icon instanceof HTMLImageElement && !(icon.complete && icon.naturalWidth > 0)) icon.onload = attach;
+		else attach();
+	}
 }
 function baseStyle(date, imagery) {
 	return {
@@ -5810,9 +5873,13 @@ function slewFromProps(p, lat, lon, fallbackZoom = 15.4) {
 	const klass = typeof p?.klassId === "string" ? p.klassId : void 0;
 	const date = typeof p?.date === "string" ? p.date : void 0;
 	const title = typeof p?.title === "string" ? p.title : typeof p?.name === "string" ? p.name : void 0;
+	const id = typeof p?.id === "string" ? p.id : null;
 	const st = useAppStore.getState();
 	st.requestYardsZoom();
 	st.setLook("none");
+	if (id) st.setFocusedDetect(id);
+	st.setRightTab("tiles");
+	st.kickDesk();
 	st.setFlyTarget(inspectCam({
 		lat,
 		lon,
@@ -6012,8 +6079,17 @@ function StaticSatellite({ date, boxes, firms, flights, onPick }) {
 				onError: () => setSrc(snapshotUrl(date, bbox))
 			}),
 			firms.filter((f) => f.lon >= bbox.west && f.lon <= bbox.east).map((f) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-				className: "pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-thermal",
-				style: pin(f.lat, f.lon)
+				title: `FIRMS FRP ${f.frp}`,
+				className: "pointer-events-none absolute -translate-x-1/2 -translate-y-full text-thermal",
+				style: pin(f.lat, f.lon),
+				"aria-hidden": true,
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
+					viewBox: "0 0 24 24",
+					className: "size-3.5 drop-shadow",
+					fill: "currentColor",
+					"aria-hidden": true,
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M12 2c2.4 3.2 6 5.8 6 10.2A6 6 0 0 1 6 12.2C6 7.8 9.6 5.2 12 2Zm0 7.5c-.9 1.1-2 2-2 3.7a2 2 0 1 0 4 0c0-1.7-1.1-2.6-2-3.7Z" })
+				})
 			}, f.id)),
 			flights.filter((f) => f.lon >= bbox.west && f.lon <= bbox.east).map((f) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 				className: "pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-bg bg-fg",
@@ -6052,6 +6128,7 @@ function applyOverlayVis(map, layers, imagery, briefingOn, detectOn, s1On) {
 	setVis("boxes-line", layers.boxes === true);
 	setVis("firms-glow", layers.firms === true);
 	setVis("firms-core", layers.firms === true);
+	setVis("firms-icon", layers.firms === true);
 	setVis("flights", layers.flights === true);
 	setVis("flights-icon", layers.flights === true);
 	setVis("flight-trails", layers.flights === true);
@@ -6098,6 +6175,13 @@ function applyOverlayVis(map, layers, imagery, briefingOn, detectOn, s1On) {
 	setVis("launches", layers.launches === true);
 	setVis("freight-pts", layers.freight === true);
 	setVis("hazard-pts", true);
+	if (layers.firms === true) {
+		for (const id of [
+			"firms-glow",
+			"firms-core",
+			"firms-icon"
+		]) if (map.getLayer(id)) map.moveLayer(id);
+	}
 }
 function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], newsPoints = [], aiEvents = [], gdelt = [], osm = [], vessels = [], briefingOn = false, annotations = [], detections = [], fuae = [], quakes = [], sats = [], eonet = [], launches = [], s1Tiles = null }) {
 	const host = (0, import_react.useRef)(null);
@@ -6275,34 +6359,76 @@ function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], new
 						acq: `${r.acqDate} ${r.acqTime}`
 					}))
 				});
+				const firmsVis = state.layers.firms ? "visible" : "none";
 				map.addLayer({
 					id: "firms-glow",
 					type: "circle",
 					source: "firms",
+					layout: { visibility: firmsVis },
 					paint: {
 						"circle-radius": [
 							"interpolate",
 							["linear"],
-							["get", "frp"],
-							0,
-							6,
-							40,
-							14
+							["zoom"],
+							3,
+							12,
+							7,
+							18,
+							12,
+							26
 						],
-						"circle-color": "#c4894a",
-						"circle-opacity": .28,
-						"circle-blur": .5
+						"circle-color": "#ff9f1a",
+						"circle-opacity": .45,
+						"circle-blur": .35
 					}
 				});
 				map.addLayer({
 					id: "firms-core",
 					type: "circle",
 					source: "firms",
+					layout: { visibility: firmsVis },
 					paint: {
-						"circle-radius": 3.5,
-						"circle-color": "#c4894a",
-						"circle-stroke-width": 1,
-						"circle-stroke-color": "#12110f"
+						"circle-radius": [
+							"interpolate",
+							["linear"],
+							["zoom"],
+							3,
+							4.5,
+							7,
+							6.5,
+							12,
+							9
+						],
+						"circle-color": "#ffb347",
+						"circle-stroke-width": 1.6,
+						"circle-stroke-color": "#07090b",
+						"circle-opacity": .95
+					}
+				});
+				map.addLayer({
+					id: "firms-icon",
+					type: "symbol",
+					source: "firms",
+					layout: {
+						visibility: firmsVis,
+						"icon-image": "fire-icon",
+						"icon-size": [
+							"interpolate",
+							["linear"],
+							["zoom"],
+							3,
+							.7,
+							6,
+							1,
+							10,
+							1.35,
+							14,
+							1.7
+						],
+						"icon-allow-overlap": true,
+						"icon-ignore-placement": true,
+						"icon-anchor": "bottom",
+						"icon-padding": 0
 					}
 				});
 				map.addSource("flights", {
@@ -7385,6 +7511,40 @@ function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], new
 			bindPopup("osint-reports", (p) => `<div style="max-width:260px;font:500 12px/1.4 'IBM Plex Sans',system-ui">${p.name}<div style="opacity:.75;font-size:11px;margin-top:4px">ARCHIVE POST · ingested published post — not an AHSR assessment</div><div style="font-weight:400;font-size:11px;margin-top:4px">${p.source ?? ""} · ${p.date ?? ""}${p.url ? `<br/><a href="${p.url}" target="_blank" rel="noreferrer">source</a>` : ""}</div><div style="opacity:.7;font-size:11px;margin-top:4px">AHSR has not independently confirmed this.</div></div>`);
 			bindPopup("freight-pts", (p) => `<div style="font:500 12px/1.35 'IBM Plex Sans',system-ui">${p.name}<div style="opacity:.7;font-size:11px">${p.note ?? "possible moving vehicles · not a count"}</div></div>`);
 			bindPopup("hazard-pts", (p) => `<div style="font:500 12px/1.35 'IBM Plex Sans',system-ui">${p.name}<div style="opacity:.7;font-size:11px">${p.note ?? ""}</div></div>`);
+			map.on("click", "boxes-fill", (e) => {
+				const id = e.features?.[0]?.properties?.id;
+				if (!id) return;
+				const st = useAppStore.getState();
+				st.setFocusedBox(id);
+				st.setRightTab("tiles");
+				st.kickDesk();
+			});
+			map.on("click", "boxes-line", (e) => {
+				const id = e.features?.[0]?.properties?.id;
+				if (!id) return;
+				const st = useAppStore.getState();
+				st.setFocusedBox(id);
+				st.setRightTab("tiles");
+				st.kickDesk();
+			});
+			map.on("mouseenter", "boxes-fill", () => {
+				if (map) map.getCanvas().style.cursor = "pointer";
+			});
+			map.on("mouseleave", "boxes-fill", () => {
+				if (map) map.getCanvas().style.cursor = "";
+			});
+			map.on("mouseenter", "detect-fill", () => {
+				if (map) map.getCanvas().style.cursor = "pointer";
+			});
+			map.on("mouseleave", "detect-fill", () => {
+				if (map) map.getCanvas().style.cursor = "";
+			});
+			map.on("mouseenter", "detect-pts", () => {
+				if (map) map.getCanvas().style.cursor = "pointer";
+			});
+			map.on("mouseleave", "detect-pts", () => {
+				if (map) map.getCanvas().style.cursor = "";
+			});
 			map.on("click", "detect-fill", (e) => {
 				const f = e.features?.[0];
 				if (!f) return;
@@ -7485,16 +7645,25 @@ function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], new
 					label: String(p?.name ?? "vessel")
 				}));
 			});
-			map.on("click", "firms-core", (e) => {
+			const openFirmsPopup = (e) => {
 				const p = e.features?.[0]?.properties;
 				if (!map) return;
 				hoverPopup.current?.remove();
 				hoverPopup.current = new Popup({
 					closeButton: true,
-					offset: 10,
+					offset: 14,
 					className: "sr-popup"
 				}).setLngLat(e.lngLat).setHTML(`<div style="font:500 12px/1.35 'IBM Plex Sans',system-ui">FIRMS · not a strike pin<div style="opacity:.75;font-size:11px;font-weight:400">FRP ${p?.frp ?? "—"} · ${p?.daynight === "N" ? "night" : "day"} · ${p?.satellite ?? ""} · conf ${p?.confidence ?? "—"}<br/>class ${p?.klass ?? "unknown"} · ${p?.acq ?? ""}<br/>Thermal anomaly only. Combat-related stays possible until optical follow-up.</div></div>`).addTo(map);
-			});
+			};
+			for (const layer of ["firms-icon", "firms-core"]) {
+				map.on("mouseenter", layer, () => {
+					if (map) map.getCanvas().style.cursor = "pointer";
+				});
+				map.on("mouseleave", layer, () => {
+					if (map) map.getCanvas().style.cursor = "";
+				});
+				map.on("click", layer, openFirmsPopup);
+			}
 			map.on("click", "conflict", (e) => {
 				const p = e.features?.[0]?.properties;
 				if (!map) return;
@@ -10805,6 +10974,8 @@ function LeftRail(props) {
 function RightRail(props) {
 	const { alerts, sites, selectedAlert, selectedSite, siteParty, siteObs, reviews, note, setNote, applyReview, setSelectedAlert, setSelectedSite, reviewFilter, setReviewFilter, overrideParty, flights, live, liveError, audit, force, news, newsLoading, brief, briefLoading, onRunBrief, sitrep, feeds, feedsMeta, briefingDoc, onOpenAnno, fuae, onOpenFuae } = props;
 	const detections = props.detections ?? [];
+	const detecting = props.detecting === true;
+	const onOpenDetect = props.onOpenDetect;
 	const onOpenFlag = props.onOpenFlag;
 	const selectedReportId = useAppStore((s) => s.selectedReportId);
 	const addingReport = useAppStore((s) => s.addingReport);
@@ -11003,10 +11174,12 @@ function RightRail(props) {
 		fuae: fuae ?? [],
 		onOpenFuae,
 		detections,
+		detecting,
+		onOpenDetect,
 		onOpenFlag
 	});
 }
-function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelectedAlert, setSelectedSite, news, newsLoading, brief, briefLoading, onRunBrief, sitrep, reports, onSelectReport, onAddReport, feeds, feedsMeta, briefingDoc, onOpenAnno, fuae, onOpenFuae, detections, onOpenFlag }) {
+function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelectedAlert, setSelectedSite, news, newsLoading, brief, briefLoading, onRunBrief, sitrep, reports, onSelectReport, onAddReport, feeds, feedsMeta, briefingDoc, onOpenAnno, fuae, onOpenFuae, detections, detecting, onOpenDetect, onOpenFlag }) {
 	const rightTab = useAppStore((s) => s.rightTab);
 	const setRightTab = useAppStore((s) => s.setRightTab);
 	const listOrder = useAppStore((s) => s.listOrder);
@@ -11015,9 +11188,10 @@ function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelecte
 	const trainModel = useAppStore((s) => s.trainModel);
 	const setImagery = useAppStore((s) => s.setImagery);
 	const [kind, setKind] = (0, import_react.useState)("all");
+	const tileFlags = detectToFlags(detections);
 	const flags = mergeFlags([
 		reportsToFlags(reports),
-		detectToFlags(detections),
+		tileFlags,
 		alertsToFlags(alerts)
 	], listOrder).filter((f) => {
 		if (kind !== "all" && f.kind !== kind) return false;
@@ -11030,6 +11204,7 @@ function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelecte
 			className: "flex flex-wrap items-center gap-1 px-3 pt-3",
 			children: [
 				["news", "News"],
+				["tiles", "Tiles"],
 				["fuae", "FUAE"],
 				["rsf", "RSF"],
 				["vista", "Vista"],
@@ -11059,6 +11234,10 @@ function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelecte
 						className: "ml-1 font-mono tabular-nums text-[10px] opacity-80",
 						children: RSF_WATCH.length
 					}) : null,
+					id === "tiles" && tileFlags.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "ml-1 font-mono tabular-nums text-[10px] opacity-80",
+						children: tileFlags.length
+					}) : null,
 					id === "queue" && flags.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 						className: "ml-1 font-mono tabular-nums text-[10px] opacity-80",
 						children: flags.length
@@ -11068,6 +11247,10 @@ function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelecte
 		}), rightTab === "log" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChangeLogList, {}) : rightTab === "audit" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AuditLogPanel, {}) : rightTab === "news" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(NewsPanel, {
 			data: news,
 			loading: newsLoading
+		}) : rightTab === "tiles" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FlaggedTilesPanel, {
+			detections,
+			detecting: detecting === true,
+			onOpen: (hit) => onOpenDetect?.(hit)
 		}) : rightTab === "brief" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BriefPanel, {
 			data: brief,
 			loading: briefLoading,
@@ -11261,6 +11444,125 @@ function OrderToggle({ order, onChange }) {
 		className: "h-7 rounded-full border border-border px-2.5 font-mono text-[11px] text-fg",
 		title: "Toggle newest / oldest",
 		children: order === "newest" ? "Newest first" : "Oldest first"
+	});
+}
+function FlaggedTilesPanel({ detections, detecting, onOpen }) {
+	const lastSweepAt = useAppStore((s) => s.lastSweepAt);
+	const focusedDetectId = useAppStore((s) => s.focusedDetectId);
+	const focusedBoxId = useAppStore((s) => s.focusedBoxId);
+	const boxes = useVisibleBoxes();
+	const listOrder = useAppStore((s) => s.listOrder);
+	const setListOrder = useAppStore((s) => s.setListOrder);
+	const setFocusedDetect = useAppStore((s) => s.setFocusedDetect);
+	const flags = detectToFlags(detections);
+	const byId = new Map(detections.map((h) => [h.id, h]));
+	const focusedBox = boxes.find((b) => b.id === focusedBoxId) ?? null;
+	let rows = flags.map((f) => {
+		const hitId = f.id.startsWith("flag-") ? f.id.slice(5) : f.id;
+		return {
+			flag: f,
+			hit: byId.get(hitId)
+		};
+	}).filter((r) => Boolean(r.hit));
+	if (focusedBox) rows = rows.filter(({ hit }) => hit.lon >= focusedBox.west && hit.lon <= focusedBox.east && hit.lat >= focusedBox.south && hit.lat <= focusedBox.north);
+	if (listOrder === "oldest") rows = [...rows].reverse();
+	(0, import_react.useEffect)(() => {
+		if (!focusedDetectId) return;
+		document.getElementById(`tile-row-${focusedDetectId}`)?.scrollIntoView({
+			block: "nearest",
+			behavior: "smooth"
+		});
+	}, [focusedDetectId, rows.length]);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "flex min-h-0 flex-1 flex-col",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "space-y-1.5 px-3 pt-2",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "text-[11px] leading-snug text-subtle",
+				children: "Flagged imagery tiles from DET. List refreshes as each sweep lands. Click a tile box on the map or a row here to zoom in. Observation only — not identification."
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex flex-wrap items-center gap-2 font-mono text-[10px] tracking-wide text-muted",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: cn(detecting && "text-accent"),
+						children: detecting ? "Sweep running…" : "Sweep idle"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [rows.length, " flagged"] }),
+					lastSweepAt ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+						"Updated ",
+						lastSweepAt.slice(0, 16).replace("T", " "),
+						"Z"
+					] })] }) : null,
+					focusedBox ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "text-accent",
+						children: ["In ", focusedBox.name]
+					})] }) : null,
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(OrderToggle, {
+						order: listOrder,
+						onChange: setListOrder
+					})
+				]
+			})]
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+			className: "mt-2 flex-1 overflow-y-auto px-3 pb-3",
+			children: rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+				className: "rounded-xl border border-border bg-surface/40 p-3 text-sm text-muted",
+				children: detecting ? "Waiting for the first flagged tiles from this sweep…" : focusedBox ? `No flagged tiles inside ${focusedBox.name} yet. Turn DET on or wait for the next cycle.` : "No flagged tiles yet. Keep DET on — the desk re-sweeps about every 75 seconds."
+			}) : rows.map(({ flag, hit }) => {
+				const active = focusedDetectId === hit.id;
+				return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+					id: `tile-row-${hit.id}`,
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: () => {
+							setFocusedDetect(hit.id);
+							onOpen(hit);
+						},
+						className: cn("mb-1.5 w-full rounded-xl border p-3 text-left transition-colors", active ? "border-accent bg-accent/15" : "border-border bg-surface/60 hover:bg-raised"),
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "flex items-start justify-between gap-2",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "font-medium leading-snug",
+									children: flag.title
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "shrink-0 rounded-sm bg-raised px-1.5 py-0.5 font-mono text-[9px] tracking-wide text-fg",
+									children: hit.id.startsWith("det-scan-") ? "TILE" : "CHIP"
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "mt-1 line-clamp-2 text-xs leading-relaxed text-muted",
+								children: flag.body
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-subtle",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "font-mono tabular-nums",
+										children: hit.date
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: flag.sourceLabel }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "capitalize",
+										children: String(flag.type).replace("_", " ")
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["c", hit.confidence] }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "font-mono tabular-nums",
+										children: [
+											hit.lat.toFixed(3),
+											", ",
+											hit.lon.toFixed(3)
+										]
+									})
+								]
+							})
+						]
+					})
+				}, hit.id);
+			})
+		})]
 	});
 }
 function ChangeLogList() {
@@ -14307,6 +14609,10 @@ function Workspace() {
 	});
 	const [legendOpen, setLegendOpen] = (0, import_react.useState)(false);
 	const [deskOpen, setDeskOpen] = (0, import_react.useState)(false);
+	const deskKick = useAppStore((s) => s.deskKick);
+	(0, import_react.useEffect)(() => {
+		if (deskKick > 0) setDeskOpen(true);
+	}, [deskKick]);
 	const [detectReport, setDetectReport] = (0, import_react.useState)(null);
 	const [detecting, setDetecting] = (0, import_react.useState)(false);
 	const [placeBusy, setPlaceBusy] = (0, import_react.useState)(false);
@@ -15091,6 +15397,10 @@ function Workspace() {
 		st.setLook("none");
 		st.setOrbitOn(false);
 		st.setGlobeOn(false);
+		st.setFocusedDetect(hit.id);
+		st.setRightTab("tiles");
+		st.kickDesk();
+		setDeskOpen(true);
 		setFlyTarget(inspectFromHit({
 			...hit,
 			west: hit.lon - .01,
@@ -15188,10 +15498,20 @@ function Workspace() {
 			setRightTab("fuae");
 		},
 		detections: detectReport?.hits ?? [],
+		detecting,
+		onOpenDetect: openDetect,
 		onOpenFlag: (f) => {
 			useAppStore.getState().requestYardsZoom();
 			useAppStore.getState().setLook("none");
 			setFlyTarget(inspectFromFlag(f));
+			if (f.id.startsWith("flag-") && !f.id.startsWith("flag-rep-")) {
+				const hitId = f.id.slice(5);
+				const hit = (detectReport?.hits ?? []).find((h) => h.id === hitId);
+				if (hit) {
+					openDetect(hit);
+					return;
+				}
+			}
 			if (f.id.startsWith("flag-rep-")) {
 				setSelectedReport(f.id.slice(9));
 				setDeskOpen(true);
