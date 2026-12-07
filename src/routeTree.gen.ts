@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EthicsRouteImport } from './routes/ethics'
 import { Route as FlyerRouteImport } from './routes/flyer'
+import { Route as GoRouteImport } from './routes/go'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MethodsRouteImport } from './routes/methods'
 import { Route as SopRouteImport } from './routes/sop'
@@ -30,6 +31,11 @@ const EthicsRoute = EthicsRouteImport.update({
 const FlyerRoute = FlyerRouteImport.update({
   id: '/flyer',
   path: '/flyer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GoRoute = GoRouteImport.update({
+  id: '/go',
+  path: '/go',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ethics': typeof EthicsRoute
   '/flyer': typeof FlyerRoute
+  '/go': typeof GoRoute
   '/login': typeof LoginRoute
   '/methods': typeof MethodsRoute
   '/sop': typeof SopRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ethics': typeof EthicsRoute
   '/flyer': typeof FlyerRoute
+  '/go': typeof GoRoute
   '/login': typeof LoginRoute
   '/methods': typeof MethodsRoute
   '/sop': typeof SopRoute
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/ethics': typeof EthicsRoute
   '/flyer': typeof FlyerRoute
+  '/go': typeof GoRoute
   '/login': typeof LoginRoute
   '/methods': typeof MethodsRoute
   '/sop': typeof SopRoute
@@ -84,15 +93,30 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/ethics' | '/flyer' | '/login' | '/methods' | '/sop' | '/api/auth/$'
+    | '/'
+    | '/ethics'
+    | '/flyer'
+    | '/go'
+    | '/login'
+    | '/methods'
+    | '/sop'
+    | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/ethics' | '/flyer' | '/login' | '/methods' | '/sop' | '/api/auth/$'
+    | '/'
+    | '/ethics'
+    | '/flyer'
+    | '/go'
+    | '/login'
+    | '/methods'
+    | '/sop'
+    | '/api/auth/$'
   id:
     | '__root__'
     | '/'
     | '/ethics'
     | '/flyer'
+    | '/go'
     | '/login'
     | '/methods'
     | '/sop'
@@ -103,6 +127,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   EthicsRoute: typeof EthicsRoute
   FlyerRoute: typeof FlyerRoute
+  GoRoute: typeof GoRoute
   LoginRoute: typeof LoginRoute
   MethodsRoute: typeof MethodsRoute
   SopRoute: typeof SopRoute
@@ -130,6 +155,13 @@ declare module '@tanstack/react-router' {
       path: '/flyer'
       fullPath: '/flyer'
       preLoaderRoute: typeof FlyerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/go': {
+      id: '/go'
+      path: '/go'
+      fullPath: '/go'
+      preLoaderRoute: typeof GoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -167,6 +199,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EthicsRoute: EthicsRoute,
   FlyerRoute: FlyerRoute,
+  GoRoute: GoRoute,
   LoginRoute: LoginRoute,
   MethodsRoute: MethodsRoute,
   SopRoute: SopRoute,

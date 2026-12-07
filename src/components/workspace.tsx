@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, CircleHelp, ClipboardList, Eye, FileText, Layers, Minus, Newspaper, PanelRight, Plane, Plus, RefreshCw, Ruler, Search, Shield } from "lucide-react";
+import { AlertTriangle, CircleHelp, ClipboardList, Eye, FileText, Layers, Minus, Newspaper, PanelRight, Plus, RefreshCw, Ruler, Search, Shield, Satellite } from "lucide-react";
 import { ALERTS, FLIGHTS, OBSERVATIONS, SITES } from "@/data/catalog";
 import { VESSEL_SEED } from "@/data/regional-sites";
 import { ingestLive } from "@/lib/changelog";
@@ -1529,27 +1529,38 @@ export function Workspace() {
         <div className="flex shrink-0 items-center gap-0.5 border-t border-border bg-bg/95 px-1 py-1.5 backdrop-blur-sm">
           {([
             ["map", "Map", Layers],
+            ["go", "Find", Satellite],
             ["docs", "DOCS", ClipboardList],
-            ["fuae", "FUAE", Plane],
             ["alerts", "Flags", AlertTriangle],
             ["news", "News", Newspaper],
             ["layers", "Layers", Eye],
-          ] as const).map(([id, label, Icon]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => pickMobile(id)}
-              className={cn(
-                "flex h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-lg text-[10px]",
-                (id === "map" ? !deskOpen : deskOpen && (tab === id || (id === "docs" && tab === "docs")))
-                  ? "bg-raised text-fg"
-                  : "text-muted",
-              )}
-            >
-              <Icon className="size-4" />
-              {label}
-            </button>
-          ))}
+          ] as const).map(([id, label, Icon]) =>
+            id === "go" ? (
+              <Link
+                key={id}
+                to="/go"
+                className="flex h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-lg text-[10px] text-accent"
+              >
+                <Icon className="size-4" />
+                {label}
+              </Link>
+            ) : (
+              <button
+                key={id}
+                type="button"
+                onClick={() => pickMobile(id as MobileTab)}
+                className={cn(
+                  "flex h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-lg text-[10px]",
+                  (id === "map" ? !deskOpen : deskOpen && (tab === id || (id === "docs" && tab === "docs")))
+                    ? "bg-raised text-fg"
+                    : "text-muted",
+                )}
+              >
+                <Icon className="size-4" />
+                {label}
+              </button>
+            ),
+          )}
         </div>
       </div>
 
