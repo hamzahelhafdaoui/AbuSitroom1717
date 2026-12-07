@@ -1,8 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Abu Hureirah Situation Room">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="AHSR Find">
   <rect width="32" height="32" fill="#07090B"/>
-  <g fill="none" stroke="#9ADBB8" stroke-linecap="square">
-    <rect x="6" y="6" width="20" height="20" stroke-width="1.2" opacity="0.45"/>
-    <path d="M16 7 v6 M16 19 v6 M7 16 h6 M19 16 h6" stroke-width="1.4"/>
-    <circle cx="16" cy="16" r="3.2" stroke-width="1.3"/>
+  <g fill="none" stroke="#9ADBB8" stroke-linecap="square" stroke-linejoin="miter">
+    <rect x="5.5" y="5.5" width="21" height="21" stroke-width="1.1" opacity="0.4"/>
+    <path d="M16 6.5 v5.5 M16 20 v5.5 M6.5 16 h5.5 M20 16 h5.5" stroke-width="1.5"/>
+    <circle cx="16" cy="16" r="3.4" stroke-width="1.35"/>
+    <circle cx="16" cy="16" r="1.05" fill="#9ADBB8" stroke="none"/>
   </g>
 </svg>
