@@ -23,7 +23,10 @@ import { archiveFlight, archiveSiteScene } from "@/lib/evidence";
 import { SEED_REPORTS, imageryLinks, type OsintReport } from "@/lib/osint";
 import { RSF_WATCH } from "@/data/rsf-watch";
 import { mergeFlags, reportsToFlags, alertsToFlags, detectToFlags, type Flag, type ListOrder } from "@/lib/flags";
-import type { DetectHit } from "@/lib/imagery-detect";
+import { DETECT_KLASS, type DetectHit } from "@/lib/imagery-detect";
+import { guessPlacesFromClaim, packTileArea, placeNear, type PlaceGuess } from "@/lib/tile-assist";
+import { inspectCam } from "@/lib/inspect-zoom";
+import { geocodePlacesClient, parseCoord, type PlaceHit } from "@/lib/geocode";
 import type { Sitrep } from "@/lib/sitrep";
 import type { BriefingDoc } from "@/lib/briefing";
 import type { FuaeRecord } from "@/lib/fuae";
@@ -477,6 +480,8 @@ export function RightRail(props: {
   detecting?: boolean;
   onOpenDetect?: (hit: DetectHit) => void;
   onOpenFlag?: (f: Flag) => void;
+  firms?: import("@/lib/types").ThermalEvent[];
+  gdelt?: import("@/lib/types").GdeltEvent[];
 }) {
   const {
     alerts, sites, selectedAlert, selectedSite, siteParty, siteObs, reviews,
@@ -485,6 +490,8 @@ export function RightRail(props: {
     news, newsLoading, brief, briefLoading, onRunBrief, sitrep, feeds, feedsMeta, briefingDoc, onOpenAnno,
     fuae, onOpenFuae,
   } = props;
+  const firms = props.firms ?? [];
+  const gdelt = props.gdelt ?? [];
   const detections = props.detections ?? [];
   const detecting = props.detecting === true;
   const onOpenDetect = props.onOpenDetect;
@@ -651,6 +658,8 @@ export function RightRail(props: {
       detecting={detecting}
       onOpenDetect={onOpenDetect}
       onOpenFlag={onOpenFlag}
+      firms={firms}
+      gdelt={gdelt}
     />
   );
 }
@@ -659,6 +668,8 @@ function QueueOrLog({
   alerts, reviews, reviewFilter, setReviewFilter, setSelectedAlert, setSelectedSite,
   news, newsLoading, brief, briefLoading, onRunBrief, sitrep, reports, onSelectReport, onAddReport,
   feeds, feedsMeta, briefingDoc, onOpenAnno, fuae, onOpenFuae, detections, detecting, onOpenDetect, onOpenFlag,
+  firms = [],
+  gdelt = [],
 }: {
   alerts: typeof ALERTS;
   reviews: Record<string, { state: ReviewState; note: string; confidence: Confidence; at: string }>;
@@ -685,7 +696,10 @@ function QueueOrLog({
   detecting?: boolean;
   onOpenDetect?: (hit: DetectHit) => void;
   onOpenFlag?: (f: Flag) => void;
+  firms?: ThermalEvent[];
+  gdelt?: import("@/lib/types").GdeltEvent[];
 }) {
+  const customReports = useAppStore((s) => s.customReports);
   const rightTab = useAppStore((s) => s.rightTab);
   const setRightTab = useAppStore((s) => s.setRightTab);
   const listOrder = useAppStore((s) => s.listOrder);
@@ -708,6 +722,7 @@ function QueueOrLog({
     <div className="flex h-full flex-col">
       <div className="flex flex-wrap items-center gap-1 px-3 pt-3">
         {([
+          ["find", "Find"],
           ["news", "News"],
           ["tiles", "Tiles"],
           ["fuae", "FUAE"],
@@ -752,6 +767,15 @@ function QueueOrLog({
         <ChangeLogList />
       ) : rightTab === "audit" ? (
         <AuditLogPanel />
+      ) : rightTab === "find" ? (
+        <FindConfirmPanel
+          firms={firms}
+          news={news}
+          gdelt={gdelt}
+          customReports={customReports}
+          detections={detections}
+          onOpenDetect={(hit) => onOpenDetect?.(hit)}
+        />
       ) : rightTab === "news" ? (
         <NewsPanel data={news} loading={newsLoading} />
       ) : rightTab === "tiles" ? (
@@ -759,6 +783,10 @@ function QueueOrLog({
           detections={detections}
           detecting={detecting === true}
           onOpen={(hit) => onOpenDetect?.(hit)}
+          firms={firms}
+          news={news}
+          gdelt={gdelt}
+          customReports={customReports}
         />
       ) : rightTab === "brief" ? (
         <BriefPanel data={brief} loading={briefLoading} onRun={onRunBrief} sitrep={sitrep} doc={briefingDoc} onOpenAnno={onOpenAnno} />
@@ -929,14 +957,378 @@ function OrderToggle({ order, onChange }: { order: ListOrder; onChange: (o: List
   );
 }
 
+function ImageryHuntCard({
+  lat,
+  lon,
+  label,
+  date,
+  area,
+  onFlyFirms,
+}: {
+  lat: number;
+  lon: number;
+  label: string;
+  date: string;
+  area: ReturnType<typeof packTileArea>;
+  onFlyFirms?: () => void;
+}) {
+  const setImagery = useAppStore((s) => s.setImagery);
+  const setFlyTarget = useAppStore((s) => s.setFlyTarget);
+  const toggleLayer = useAppStore((s) => s.toggleLayer);
+  const layers = useAppStore((s) => s.layers);
+  const links = area.links.length ? area.links : imageryLinks(lat, lon);
+  const copernicus = links.find((l) => /copernicus/i.test(l.label)) ?? links[0];
+  const bbox = padBbox(lat, lon, 0.06);
+
+  return (
+    <div className="space-y-2 rounded-xl border border-accent/40 bg-accent/10 p-3">
+      <div>
+        <p className="font-mono text-[10px] tracking-widest text-accent">IMAGERY HUNT · {label}</p>
+        <p className="mt-1 font-mono text-[11px] tabular-nums text-muted">
+          {lat.toFixed(4)}, {lon.toFixed(4)}
+        </p>
+      </div>
+      <BrowseFrame date={date} bbox={bbox} alt={`Satellite browse near ${label}`} />
+      <div className="flex flex-wrap gap-1.5">
+        {copernicus ? (
+          <a
+            href={copernicus.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-medium text-accent-fg"
+          >
+            <Satellite className="size-3.5" />
+            Latest in Copernicus Browser
+          </a>
+        ) : null}
+        <button
+          type="button"
+          className="h-9 rounded-lg border border-border px-2.5 text-xs text-fg hover:bg-raised"
+          onClick={() => {
+            setImagery("s2");
+            if (!layers.firms) toggleLayer("firms");
+            if (!layers.news) toggleLayer("news");
+            onFlyFirms?.();
+            setFlyTarget(inspectCam({ lat, lon, zoom: 13.6, label, date }));
+          }}
+        >
+          FIRMS + news on map
+        </button>
+      </div>
+      <div className="grid grid-cols-1 gap-1">
+        {links.map((l) => (
+          <a
+            key={l.label}
+            href={l.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex h-9 items-center justify-between rounded-lg border border-border bg-bg/40 px-2.5 text-xs hover:bg-raised"
+          >
+            {l.label}
+            <ExternalLinkIcon />
+          </a>
+        ))}
+      </div>
+      <div className="grid grid-cols-3 gap-2 font-mono text-[10px] tabular-nums text-muted">
+        <span>{area.firms.length} FIRMS ≤40 km</span>
+        <span>{area.headlines.length} headlines</span>
+        <span>{area.reports.length} archive</span>
+      </div>
+      {area.firms.length ? (
+        <ul className="max-h-24 space-y-1 overflow-y-auto text-[11px] text-muted">
+          {area.firms.slice(0, 5).map((f) => (
+            <li key={f.id}>
+              <button
+                type="button"
+                className="text-left hover:text-fg"
+                onClick={() =>
+                  setFlyTarget(inspectCam({ lat: f.lat, lon: f.lon, zoom: 14.2, label: `FIRMS FRP ${f.frp}` }))
+                }
+              >
+                FRP {f.frp.toFixed(1)} · {f.klass} · {f.km.toFixed(1)} km · {f.acq}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-[11px] text-subtle">No FIRMS in 40 km this window — still open Copernicus for a clear day.</p>
+      )}
+      {area.headlines.length ? (
+        <ul className="max-h-28 space-y-1.5 overflow-y-auto">
+          {area.headlines.slice(0, 6).map((h) => (
+            <li key={h.id} className="text-xs leading-snug">
+              {h.url ? (
+                <a href={h.url} target="_blank" rel="noreferrer" className="text-fg hover:underline">
+                  {h.title}
+                </a>
+              ) : (
+                <span className="text-fg">{h.title}</span>
+              )}
+              <span className="mt-0.5 block font-mono text-[10px] text-subtle">
+                {h.source}
+                {h.km != null ? ` · ${h.km.toFixed(0)} km` : ""} · {h.why}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {area.reports.length ? (
+        <ul className="max-h-24 space-y-1 overflow-y-auto text-[11px] text-muted">
+          {area.reports.slice(0, 5).map((r) => (
+            <li key={`${r.kind}-${r.id}`}>
+              {r.sourceUrl ? (
+                <a href={r.sourceUrl} target="_blank" rel="noreferrer" className="hover:text-fg hover:underline">
+                  {r.title}
+                </a>
+              ) : (
+                r.title
+              )}{" "}
+              · {r.kind} · {r.km.toFixed(1)} km
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <p className="text-[11px] leading-snug text-subtle">
+        You write the post. This desk only finds the place and the latest sat browsers.
+      </p>
+    </div>
+  );
+}
+
+function ExternalLinkIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="size-3.5 text-subtle" aria-hidden>
+      <path
+        fill="currentColor"
+        d="M6.5 3a.75.75 0 0 0 0 1.5h3.69L3.22 11.47a.75.75 0 1 0 1.06 1.06L11.25 5.56V9.25a.75.75 0 0 0 1.5 0V3.75A.75.75 0 0 0 12 3H6.5Z"
+      />
+    </svg>
+  );
+}
+
+function FindConfirmPanel({
+  firms = [],
+  news = null,
+  gdelt = [],
+  customReports = [],
+  detections = [],
+  onOpenDetect,
+}: {
+  firms?: import("@/lib/types").ThermalEvent[];
+  news?: NewsFeed | null;
+  gdelt?: import("@/lib/types").GdeltEvent[];
+  customReports?: OsintReport[];
+  detections?: DetectHit[];
+  onOpenDetect?: (hit: DetectHit) => void;
+}) {
+  const date = useAppStore((s) => s.date);
+  const setRightTab = useAppStore((s) => s.setRightTab);
+  const [claim, setClaim] = useState("");
+  const [guesses, setGuesses] = useState<PlaceGuess[]>([]);
+  const [extraHits, setExtraHits] = useState<PlaceHit[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{ name: string; lat: number; lon: number } | null>(null);
+
+  const area = picked
+    ? packTileArea({
+        hit: { lat: picked.lat, lon: picked.lon, title: picked.name },
+        firms,
+        news,
+        gdelt,
+        customReports,
+      })
+    : null;
+
+  const nearDet = picked
+    ? detections
+        .map((h) => ({ h, km: Math.hypot(h.lat - picked.lat, h.lon - picked.lon) * 111 }))
+        .filter((x) => x.km <= 45)
+        .sort((a, b) => a.km - b.km)
+        .slice(0, 6)
+    : [];
+
+  async function runFind() {
+    const text = claim.trim();
+    if (!text) {
+      setErr("Paste a claim, tweet, or place name");
+      return;
+    }
+    setBusy(true);
+    setErr(null);
+    setExtraHits([]);
+    try {
+      const coord = parseCoord(text);
+      if (coord) {
+        const name = placeNear(coord.lat, coord.lon);
+        setGuesses([{ name, lat: coord.lat, lon: coord.lon, precise: true, why: "Parsed coordinates" }]);
+        pickPlace(name, coord.lat, coord.lon);
+        return;
+      }
+      const local = guessPlacesFromClaim(text);
+      setGuesses(local);
+      if (local[0]) {
+        pickPlace(local[0].name, local[0].lat, local[0].lon);
+      } else {
+        // Fall back to geocoder on the first line / whole paste
+        const q = text.split(/[\n.!?]/)[0]!.trim().slice(0, 80) || text.slice(0, 80);
+        const hits = await geocodePlacesClient(q);
+        setExtraHits(hits.slice(0, 6));
+        if (!hits.length) setErr("No place match — try a town name (Nyala, Gondar, El Fasher…)");
+      }
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Find failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function pickPlace(name: string, lat: number, lon: number) {
+    setPicked({ name, lat, lon });
+    // Defer map/layer updates so we don't setState in a parent while this panel is still committing.
+    queueMicrotask(() => {
+      const st = useAppStore.getState();
+      st.setImagery("s2");
+      if (!st.layers.firms) st.toggleLayer("firms");
+      if (!st.layers.news) st.toggleLayer("news");
+      st.setFlyTarget(inspectCam({ lat, lon, zoom: 12.8, label: name, date }));
+    });
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-4 pt-2">
+      <p className="text-[11px] leading-snug text-subtle">
+        Paste a report or social claim. The desk pulls place names, flies the map, packs nearby FIRMS / news / archive, and opens the newest sat browsers — you write the post.
+      </p>
+      <label className="mt-3 block">
+        <span className="font-mono text-[10px] tracking-wider text-muted">CLAIM OR PLACE</span>
+        <textarea
+          value={claim}
+          onChange={(e) => setClaim(e.target.value)}
+          rows={4}
+          placeholder="e.g. RSF convoy west of Nyala last night / fighting near El Fasher / 13.45, 22.44"
+          className="mt-1 w-full resize-y rounded-lg border border-border bg-raised px-3 py-2 text-sm text-fg placeholder:text-subtle"
+        />
+      </label>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void runFind()}
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-medium text-accent-fg disabled:opacity-60"
+        >
+          <Search className="size-3.5" />
+          {busy ? "Hunting…" : "Find place + imagery"}
+        </button>
+        {picked ? (
+          <button
+            type="button"
+            className="h-9 rounded-lg border border-border px-2.5 text-xs text-muted hover:text-fg"
+            onClick={() => {
+              setPicked(null);
+              setGuesses([]);
+              setExtraHits([]);
+              setErr(null);
+            }}
+          >
+            Clear
+          </button>
+        ) : null}
+      </div>
+      {err ? <p className="mt-2 text-[11px] text-damage">{err}</p> : null}
+
+      {guesses.length > 1 ? (
+        <ul className="mt-3 space-y-1">
+          <li className="font-mono text-[10px] tracking-wider text-muted">MATCHED PLACES</li>
+          {guesses.map((g) => (
+            <li key={`${g.name}-${g.lat}`}>
+              <button
+                type="button"
+                onClick={() => pickPlace(g.name, g.lat, g.lon)}
+                className={cn(
+                  "w-full rounded-lg border px-3 py-2 text-left text-sm",
+                  picked?.name === g.name ? "border-accent bg-accent/15" : "border-border hover:bg-raised",
+                )}
+              >
+                <span className="font-medium">{g.name}</span>
+                <span className="mt-0.5 block font-mono text-[10px] text-subtle">
+                  {g.why}
+                  {!g.precise ? " · coarse" : ""}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {extraHits.length ? (
+        <ul className="mt-3 space-y-1">
+          <li className="font-mono text-[10px] tracking-wider text-muted">GEOCODER</li>
+          {extraHits.map((h) => (
+            <li key={h.id}>
+              <button
+                type="button"
+                onClick={() => pickPlace(h.name, h.lat, h.lon)}
+                className="w-full rounded-lg border border-border px-3 py-2 text-left text-sm hover:bg-raised"
+              >
+                <span className="font-medium">{h.name}</span>
+                <span className="mt-0.5 block font-mono text-[10px] text-subtle">{h.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {picked && area ? (
+        <div className="mt-3">
+          <ImageryHuntCard lat={picked.lat} lon={picked.lon} label={picked.name} date={date} area={area} />
+        </div>
+      ) : null}
+
+      {nearDet.length ? (
+        <div className="mt-3">
+          <p className="font-mono text-[10px] tracking-wider text-muted">NEARBY DET FLAGS</p>
+          <ul className="mt-1 space-y-1">
+            {nearDet.map(({ h, km }) => (
+              <li key={h.id}>
+                <button
+                  type="button"
+                  className="w-full rounded-lg border border-border px-3 py-2 text-left text-xs hover:bg-raised"
+                  onClick={() => {
+                    onOpenDetect?.(h);
+                    setRightTab("tiles");
+                  }}
+                >
+                  <span className="font-medium text-fg">{h.title}</span>
+                  <span className="mt-0.5 block font-mono text-[10px] text-subtle">
+                    {km.toFixed(1)} km · {DETECT_KLASS[h.klass]?.label ?? h.klass}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function FlaggedTilesPanel({
   detections,
   detecting,
   onOpen,
+  firms = [],
+  news = null,
+  gdelt = [],
+  customReports = [],
 }: {
   detections: DetectHit[];
   detecting: boolean;
   onOpen: (hit: DetectHit) => void;
+  firms?: import("@/lib/types").ThermalEvent[];
+  news?: NewsFeed | null;
+  gdelt?: import("@/lib/types").GdeltEvent[];
+  customReports?: OsintReport[];
 }) {
   const lastSweepAt = useAppStore((s) => s.lastSweepAt);
   const focusedDetectId = useAppStore((s) => s.focusedDetectId);
@@ -945,6 +1337,11 @@ function FlaggedTilesPanel({
   const listOrder = useAppStore((s) => s.listOrder);
   const setListOrder = useAppStore((s) => s.setListOrder);
   const setFocusedDetect = useAppStore((s) => s.setFocusedDetect);
+  const toggleLayer = useAppStore((s) => s.toggleLayer);
+  const layers = useAppStore((s) => s.layers);
+  const date = useAppStore((s) => s.date);
+  const setRightTab = useAppStore((s) => s.setRightTab);
+
   const flags = detectToFlags(detections);
   const byId = new Map(detections.map((h) => [h.id, h]));
   const focusedBox = boxes.find((b) => b.id === focusedBoxId) ?? null;
@@ -965,6 +1362,11 @@ function FlaggedTilesPanel({
   }
   if (listOrder === "oldest") rows = [...rows].reverse();
 
+  const focusedHit = focusedDetectId ? byId.get(focusedDetectId) ?? null : null;
+  const area = focusedHit
+    ? packTileArea({ hit: focusedHit, firms, news, gdelt, customReports })
+    : null;
+
   useEffect(() => {
     if (!focusedDetectId) return;
     const el = document.getElementById(`tile-row-${focusedDetectId}`);
@@ -975,8 +1377,7 @@ function FlaggedTilesPanel({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="space-y-1.5 px-3 pt-2">
         <p className="text-[11px] leading-snug text-subtle">
-          Flagged imagery tiles from DET. List refreshes as each sweep lands. Click a tile box on the map or a row here to zoom in.
-          Observation only — not identification.
+          DET flags pads that might be something. Click to zoom — confirm cues pack nearby FIRMS, headlines, and archive, then open Copernicus for the latest clear pass. You write the post.
         </p>
         <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] tracking-wide text-muted">
           <span className={cn(detecting && "text-accent")}>{detecting ? "Sweep running…" : "Sweep idle"}</span>
@@ -995,8 +1396,47 @@ function FlaggedTilesPanel({
             </>
           ) : null}
           <OrderToggle order={listOrder} onChange={setListOrder} />
+          <button
+            type="button"
+            className="rounded-md border border-border px-1.5 py-0.5 text-[10px] text-muted hover:text-fg"
+            onClick={() => setRightTab("find")}
+          >
+            Paste a claim → Find
+          </button>
         </div>
       </div>
+
+      {focusedHit && area ? (
+        <div className="mx-3 mt-2 shrink-0">
+          <div className="mb-2">
+            <p className="text-sm font-medium leading-snug">{focusedHit.title}</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-muted">
+              {DETECT_KLASS[focusedHit.klass]?.label ?? focusedHit.klass} · c{focusedHit.confidence}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">{focusedHit.explain || focusedHit.body}</p>
+            <button
+              type="button"
+              className="mt-1 text-[10px] text-muted hover:text-fg"
+              onClick={() => setFocusedDetect(null)}
+            >
+              Clear focus
+            </button>
+          </div>
+          <ImageryHuntCard
+            lat={focusedHit.lat}
+            lon={focusedHit.lon}
+            label={area.placeLabel}
+            date={focusedHit.date || date}
+            area={area}
+            onFlyFirms={() => {
+              if (!layers.firms) toggleLayer("firms");
+              if (!layers.news) toggleLayer("news");
+              onOpen(focusedHit);
+            }}
+          />
+        </div>
+      ) : null}
+
       <ul className="mt-2 flex-1 overflow-y-auto px-3 pb-3">
         {rows.length === 0 ? (
           <li className="rounded-xl border border-border bg-surface/40 p-3 text-sm text-muted">
@@ -1004,7 +1444,7 @@ function FlaggedTilesPanel({
               ? "Waiting for the first flagged tiles from this sweep…"
               : focusedBox
                 ? `No flagged tiles inside ${focusedBox.name} yet. Turn DET on or wait for the next cycle.`
-                : "No flagged tiles yet. Keep DET on — the desk re-sweeps about every 75 seconds."}
+                : "No flagged tiles yet. Keep DET on — the desk re-sweeps about every 75 seconds. Or open Find and paste a claim."}
           </li>
         ) : (
           rows.map(({ flag, hit }) => {

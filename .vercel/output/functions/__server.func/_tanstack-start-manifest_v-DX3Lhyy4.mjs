@@ -1,4 +1,4 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-BZl0-BTP.js
+//#region node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-DX3Lhyy4.js
 var tsrStartManifest = () => ({ routes: {
 	__root__: {
 		filePath: "/workspace/src/routes/__root.tsx",
@@ -12,7 +12,7 @@ var tsrStartManifest = () => ({ routes: {
 			"/api/auth/$"
 		],
 		preloads: [
-			"/assets/index-BZoU4OdS.js",
+			"/assets/index-D1TPuaii.js",
 			"/assets/react-D7ojKiBR.js",
 			"/assets/createClientRpc-C7Wv0nPF.js",
 			"/assets/preload-helper-DTjXlW-f.js",
@@ -21,7 +21,7 @@ var tsrStartManifest = () => ({ routes: {
 		scripts: [{ attrs: {
 			type: "module",
 			async: !0,
-			src: "/assets/index-BZoU4OdS.js"
+			src: "/assets/index-D1TPuaii.js"
 		} }]
 	},
 	"/": {
@@ -29,42 +29,42 @@ var tsrStartManifest = () => ({ routes: {
 		children: void 0,
 		css: ["/assets/routes-qKHLBFx9.css"],
 		preloads: [
-			"/assets/routes-IIeUM4Ad.js",
-			"/assets/control-desk-BKQzvWwm.js",
-			"/assets/button-CCvVchPv.js",
-			"/assets/satellite-B2k3xEqS.js",
+			"/assets/routes-lqpMtKCd.js",
+			"/assets/control-desk-MEMsVMwx.js",
+			"/assets/button-CygaGCTG.js",
+			"/assets/satellite-BZ_xpyH6.js",
 			"/assets/utils-DufSo3Fz.js"
 		]
 	},
 	"/ethics": {
 		filePath: "/workspace/src/routes/ethics.tsx",
 		children: void 0,
-		preloads: ["/assets/ethics-WiHIpqHL.js", "/assets/doc-page-DkT-rJ9R.js"]
+		preloads: ["/assets/ethics-DkIhDN84.js", "/assets/doc-page-BydxyKO8.js"]
 	},
 	"/flyer": {
 		filePath: "/workspace/src/routes/flyer.tsx",
 		children: void 0,
 		preloads: [
-			"/assets/flyer-DHJ2mlE7.js",
-			"/assets/arrow-left-j3dCH-2w.js",
-			"/assets/button-CCvVchPv.js",
+			"/assets/flyer-DAG4wokM.js",
+			"/assets/arrow-left-CHxUjzaI.js",
+			"/assets/button-CygaGCTG.js",
 			"/assets/utils-DufSo3Fz.js"
 		]
 	},
 	"/login": {
 		filePath: "/workspace/src/routes/login.tsx",
 		children: void 0,
-		preloads: ["/assets/login-BRXJ3nzE.js", "/assets/control-desk-BKQzvWwm.js"]
+		preloads: ["/assets/login-Dtqt4Lvl.js", "/assets/control-desk-MEMsVMwx.js"]
 	},
 	"/methods": {
 		filePath: "/workspace/src/routes/methods.tsx",
 		children: void 0,
-		preloads: ["/assets/methods-BiAq5ymW.js", "/assets/doc-page-DkT-rJ9R.js"]
+		preloads: ["/assets/methods-BBnBTXAN.js", "/assets/doc-page-BydxyKO8.js"]
 	},
 	"/sop": {
 		filePath: "/workspace/src/routes/sop.tsx",
 		children: void 0,
-		preloads: ["/assets/sop-x-eSLfs7.js", "/assets/doc-page-DkT-rJ9R.js"]
+		preloads: ["/assets/sop-CBZ86Wpl.js", "/assets/doc-page-BydxyKO8.js"]
 	}
 } });
 //#endregion

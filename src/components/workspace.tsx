@@ -904,6 +904,9 @@ export function Workspace() {
     st.setGlobeOn(false);
     st.setFocusedDetect(hit.id);
     st.setRightTab("tiles");
+    // Imagery hunt: FIRMS + news so the zoomed pad shows nearby heat + wires for confirm cues.
+    if (!st.layers.firms) st.toggleLayer("firms");
+    if (!st.layers.news) st.toggleLayer("news");
     st.kickDesk();
     setDeskOpen(true);
     // Point slew only — ignore chip bbox so yard zoom is not aborted by a sweep cell.
@@ -928,7 +931,7 @@ export function Workspace() {
     } else if (id === "fuae") {
       setRightTab("fuae");
     } else if (id === "docs") {
-      setRightTab("queue");
+      setRightTab("find");
     } else if (rightTab === "brief") {
       setRightTab("news");
     }
@@ -967,6 +970,8 @@ export function Workspace() {
     detections: detectReport?.hits ?? [],
     detecting,
     onOpenDetect: openDetect,
+    firms,
+    gdelt,
     onOpenFlag: (f: Flag) => {
       useAppStore.getState().requestYardsZoom();
       useAppStore.getState().setLook("none");
@@ -1189,7 +1194,7 @@ export function Workspace() {
           <nav className="pointer-events-auto flex items-center gap-2">
             <SensorBar docsOpen={deskOpen} onDocs={() => {
               if (deskOpen) setDeskOpen(false);
-              else openDesk("queue");
+              else openDesk("find");
             }} />
             <div className="hud-panel hidden items-center gap-2 px-3 py-1.5 sm:flex">
               <ClockChip />
@@ -1199,7 +1204,7 @@ export function Workspace() {
                 type="button"
                 onClick={() => {
                   if (deskOpen) setDeskOpen(false);
-                  else openDesk("queue");
+                  else openDesk("find");
                 }}
                 className={cn(
                   "rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider hover:bg-raised",

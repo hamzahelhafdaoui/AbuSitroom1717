@@ -107,17 +107,19 @@ export function geocodePlace(location?: string | null, fallback?: string | null)
   return region;
 }
 
-export function imageryLinks(lat: number, lon: number) {
+export function imageryLinks(lat: number, lon: number, zoom = 14) {
   const la = lat.toFixed(5);
   const ln = lon.toFixed(5);
+  const z = Math.max(8, Math.min(18, Math.round(zoom)));
+  // Copernicus Browser + EO Browser land on the pin so you can pull the newest clear S2/Landsat yourself.
   return [
     {
       label: "Copernicus Browser",
-      href: `https://browser.dataspace.copernicus.eu/?zoom=14&lat=${la}&lng=${ln}&themeId=DEFAULT-THEME`,
+      href: `https://browser.dataspace.copernicus.eu/?zoom=${z}&lat=${la}&lng=${ln}&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS`,
     },
     {
       label: "Sentinel Hub EO Browser",
-      href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=14`,
+      href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A`,
     },
     {
       label: "Google Earth",

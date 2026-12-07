@@ -1,4 +1,4 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/osint-wXO3XaAY.js
+//#region node_modules/.nitro/vite/services/ssr/assets/osint-1HspWIeA.js
 var CATEGORY_META = {
 	"strike-damage": { label: "Strike / damage" },
 	"vehicle-buildup": { label: "Vehicles / cargo" },
@@ -436,17 +436,18 @@ function geocodePlace(location, fallback) {
 	}
 	return region;
 }
-function imageryLinks(lat, lon) {
+function imageryLinks(lat, lon, zoom = 14) {
 	const la = lat.toFixed(5);
 	const ln = lon.toFixed(5);
+	const z = Math.max(8, Math.min(18, Math.round(zoom)));
 	return [
 		{
 			label: "Copernicus Browser",
-			href: `https://browser.dataspace.copernicus.eu/?zoom=14&lat=${la}&lng=${ln}&themeId=DEFAULT-THEME`
+			href: `https://browser.dataspace.copernicus.eu/?zoom=${z}&lat=${la}&lng=${ln}&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS`
 		},
 		{
 			label: "Sentinel Hub EO Browser",
-			href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=14`
+			href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A`
 		},
 		{
 			label: "Google Earth",
@@ -873,4 +874,4 @@ function reportsToLog(reports) {
 	}));
 }
 //#endregion
-export { FACTION_META as a, imageryLinks as c, CONTROL_ZONES as i, reportsToLog as l, CONTROL_AS_OF as n, SEED_REPORTS as o, CONTROL_SOURCE as r, geocodePlace as s, CATEGORY_META as t };
+export { FACTION_META as a, geocodePlace as c, CONTROL_ZONES as i, imageryLinks as l, CONTROL_AS_OF as n, GAZETTEER as o, CONTROL_SOURCE as r, SEED_REPORTS as s, CATEGORY_META as t, reportsToLog as u };

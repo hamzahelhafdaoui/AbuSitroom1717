@@ -1,7 +1,7 @@
 import { r as createServerFn } from "./ssr.mjs";
-import { s as geocodePlace } from "./osint-wXO3XaAY.mjs";
-import { t as createSsrRpc } from "./createSsrRpc-B2Izd0c7.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/news-BAm3bgtv.js
+import { t as createServerRpc } from "./createServerRpc-CcvdN_gc.mjs";
+import { c as geocodePlace } from "./osint-1HspWIeA.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/news-B8TFx9_A.js
 var UA = "AbuHureirahSitroom/1.0 (civilian public-data archive; documentation only)";
 var TTL_MS = 3e5;
 /** Free RSS / search wires — no API keys. */
@@ -169,6 +169,13 @@ async function pullNews() {
 	});
 	return inflight;
 }
-var getNewsFeed = createServerFn({ method: "GET" }).handler(createSsrRpc("641b362bce8b1453776fc05806c0f955d716bb25c197fa42b79b4b00962af98e"));
+var getNewsFeed_createServerFn_handler = createServerRpc({
+	id: "641b362bce8b1453776fc05806c0f955d716bb25c197fa42b79b4b00962af98e",
+	name: "getNewsFeed",
+	filename: "src/lib/news.ts"
+}, (opts) => getNewsFeed.__executeServer(opts));
+var getNewsFeed = createServerFn({ method: "GET" }).handler(getNewsFeed_createServerFn_handler, async () => {
+	return pullNews();
+});
 //#endregion
-export { pullNews as n, getNewsFeed as t };
+export { getNewsFeed_createServerFn_handler };

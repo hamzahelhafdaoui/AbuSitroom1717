@@ -7,9 +7,9 @@
       "status": 200,
       "title": "Abu Hureirah Situation Room: Sudan Wing",
       "hasCanvas": false,
-      "bodyTextLen": 12663,
-      "bodyTextHash": "3499733ed567f2eb1971579cb5b32ec45266c02e03a5939265dc177d54b9d421",
-      "bodyTextPrefix": "—·S2 mosaic 2024 27°C · cloud 4% · optical usable AUTO CHANGE SC",
+      "bodyTextLen": 12664,
+      "bodyTextHash": "2c2e9dc737c3aaeeb020b8fd1ebe056938a1f64957feea7cb0a8241639fee3a3",
+      "bodyTextPrefix": "—·S2 mosaic 2024 24°C · cloud 11% · optical usable AUTO CHANGE S",
       "horizontalOverflow": false,
       "consoleErrors": [],
       "pageErrors": [],
@@ -21,8 +21,8 @@
       "status": 200,
       "title": "Abu Hureirah Situation Room: Sudan Wing",
       "hasCanvas": false,
-      "bodyTextLen": 2168,
-      "bodyTextHash": "e73285a558f327ba07a212b98b49a1cf80b21c0972f583cb8bdbc6697bc16991",
+      "bodyTextLen": 2173,
+      "bodyTextHash": "aefa2d1f07a0dd3fec7886ca0881da78ce796b00b80bc9a8653c40d5ee0d11b9",
       "bodyTextPrefix": "AUTO CHANGE SCAN N E S W UNCLASSIFIED // OSINT THEATER 13.500 30",
       "horizontalOverflow": false,
       "consoleErrors": [],
@@ -35,8 +35,7 @@
   "verdictFile": "/workspace/screenshots/app-builder-built.json",
   "divergesFromBaseline": true,
   "baselineReasons": [
-    "desktop: body text changed (5372 -> 12663 chars, hash mismatch)",
-    "mobile: canvas disappeared",
-    "mobile: body text replaced (similar length, page start changed)"
+    "desktop: body text changed (3816 -> 12664 chars, hash mismatch)",
+    "mobile: body text changed (604 -> 2173 chars, hash mismatch)"
   ]
 }
