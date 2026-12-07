@@ -51,7 +51,7 @@ export const LAYERS_OFF: Record<LayerKey, boolean> = {
   sites: false,
   firms: false,
   flights: false,
-  boxes: false,
+  boxes: true,
   gibs: false,
   thermalRaster: false,
   control: false,
@@ -75,9 +75,20 @@ export const LAYERS_OFF: Record<LayerKey, boolean> = {
 };
 
 /** Bump when the quiet-map default should replace a saved "everything on" layout once. */
-const LAYER_EPOCH = 3;
+const LAYER_EPOCH = 4;
 
-export type RightTab = "queue" | "reports" | "news" | "brief" | "feeds" | "log" | "audit" | "fuae" | "rsf";
+export type RightTab =
+  | "queue"
+  | "tiles"
+  | "reports"
+  | "news"
+  | "brief"
+  | "feeds"
+  | "log"
+  | "audit"
+  | "fuae"
+  | "rsf"
+  | "vista";
 
 export interface FlyTarget {
   lat: number;
@@ -112,6 +123,7 @@ interface AppState {
   selectedSiteId: string | null;
   selectedAlertId: string | null;
   focusedBoxId: string | null;
+  focusedDetectId: string | null;
   yardsZoom: boolean;
   partyFilter: Party | "all";
   kindFilter: string;
@@ -136,6 +148,8 @@ interface AppState {
   selectedReportId: string | null;
   addingReport: boolean;
   rightTab: RightTab;
+  /** Bumped when the map wants the DOCS rail open (box / tile click). */
+  deskKick: number;
   hudOn: boolean;
   detectOn: boolean;
   theaterId: TheaterId;
@@ -150,6 +164,7 @@ interface AppState {
   setSelectedSite: (id: string | null) => void;
   setSelectedAlert: (id: string | null) => void;
   setFocusedBox: (id: string | null) => void;
+  setFocusedDetect: (id: string | null) => void;
   requestYardsZoom: () => void;
   clearYardsZoom: () => void;
   setPartyFilter: (p: Party | "all") => void;
@@ -174,6 +189,7 @@ interface AppState {
   setSelectedReport: (id: string | null) => void;
   setAddingReport: (v: boolean) => void;
   setRightTab: (t: RightTab) => void;
+  kickDesk: () => void;
   setHudOn: (v: boolean) => void;
   setDetectOn: (v: boolean) => void;
   setTheater: (id: TheaterId) => void;
@@ -230,6 +246,7 @@ export const useAppStore = create<AppState>()(
       selectedSiteId: null,
       selectedAlertId: null,
       focusedBoxId: null,
+      focusedDetectId: null,
       yardsZoom: false,
       partyFilter: "all",
       kindFilter: "all",
@@ -254,6 +271,7 @@ export const useAppStore = create<AppState>()(
       selectedReportId: null,
       addingReport: false,
       rightTab: "queue",
+      deskKick: 0,
       hudOn: true,
       detectOn: true,
       look: "none",
@@ -270,9 +288,10 @@ export const useAppStore = create<AppState>()(
       listOrder: "newest",
       modelWeights: DEFAULT_WEIGHTS,
       chipSamples: [],
-      setSelectedSite: (id) => set({ selectedSiteId: id, focusedBoxId: null, selectedReportId: null }),
+      setSelectedSite: (id) => set({ selectedSiteId: id, focusedBoxId: null, focusedDetectId: null, selectedReportId: null }),
       setSelectedAlert: (id) => set({ selectedAlertId: id }),
-      setFocusedBox: (id) => set({ focusedBoxId: id, selectedSiteId: null, selectedAlertId: null }),
+      setFocusedBox: (id) => set({ focusedBoxId: id, focusedDetectId: null, selectedSiteId: null, selectedAlertId: null }),
+      setFocusedDetect: (id) => set({ focusedDetectId: id, focusedBoxId: null, selectedSiteId: null, selectedAlertId: null }),
       requestYardsZoom: () => set({ yardsZoom: true, imagery: "hires" }),
       clearYardsZoom: () => set({ yardsZoom: false }),
       setPartyFilter: (p) => set({ partyFilter: p }),
@@ -371,6 +390,7 @@ export const useAppStore = create<AppState>()(
         set({ selectedReportId: id, selectedSiteId: null, selectedAlertId: null, addingReport: false, rightTab: "reports" }),
       setAddingReport: (v) => set({ addingReport: v, selectedReportId: null, rightTab: "reports" }),
       setRightTab: (t) => set({ rightTab: t, addingReport: false }),
+      kickDesk: () => set((s) => ({ deskKick: s.deskKick + 1 })),
       setHudOn: (hudOn) => set({ hudOn }),
       setDetectOn: (detectOn) => set({ detectOn }),
       setLook: (look) => set((s) => ({ look, hudOn: look === "none" ? s.hudOn : true })),
@@ -427,14 +447,26 @@ export const useAppStore = create<AppState>()(
         }),
       setListOrder: (listOrder) => set({ listOrder }),
       trainModel: (features, klass, confirmed) =>
-        set((s) => ({
-          modelWeights: trainChip(s.modelWeights, features, klass, confirmed),
-          chipSamples: [
-            { features, klass, label: (confirmed ? 1 : 0) as 0 | 1, at: new Date().toISOString() },
-            ...s.chipSamples,
-          ].slice(0, 400),
-          audit: [audit("chip-train", klass, confirmed ? "confirm" : "reject"), ...s.audit].slice(0, 200),
-        })),
+        set((s) => {
+          // Confirm strengthens klass. Reject weakens klass and treats sample as none (label 0).
+          let modelWeights = trainChip(s.modelWeights, features, klass, confirmed);
+          if (!confirmed && klass !== "none") {
+            modelWeights = trainChip(modelWeights, features, "none", true);
+          }
+          return {
+            modelWeights,
+            chipSamples: [
+              {
+                features,
+                klass: confirmed ? klass : "none",
+                label: (confirmed ? 1 : 0) as 0 | 1,
+                at: new Date().toISOString(),
+              },
+              ...s.chipSamples,
+            ].slice(0, 400),
+            audit: [audit("chip-train", confirmed ? klass : "none", confirmed ? "confirm" : "reject"), ...s.audit].slice(0, 200),
+          };
+        }),
       setModelWeights: (modelWeights) => set({ modelWeights }),
     }),
     {

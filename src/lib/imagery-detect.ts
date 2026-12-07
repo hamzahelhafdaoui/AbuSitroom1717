@@ -1,6 +1,16 @@
 import { SITES } from "@/data/catalog";
 import { CONTROL_CITIES } from "@/lib/control";
 import { huntsFromKlass, isForeignLinked, matchHunts, type HuntId } from "@/lib/hunt";
+import {
+  corridorTags,
+  deskRegionLabel,
+  deskSweepCells,
+  inLibya,
+  rsfWatchPins,
+  type DeskMode,
+  type DeskSector,
+} from "@/lib/journalist-desk";
+import { IP_LANGUAGE, scoreIpPatterns, type IpFamily } from "@/lib/rsf-indicators";
 import { osmVerdictFor } from "@/lib/osm-ai";
 import { SEED_REPORTS } from "@/lib/osint";
 import { inBbox, nearest, padBbox } from "@/lib/geo";
@@ -101,6 +111,9 @@ export interface DetectHit {
     delta: number;
     meanL: number;
   };
+  /** RSF indicators-and-patterns families stacked on this hit (not ownership). */
+  ipFamilies?: IpFamily[];
+  ipCaution?: string;
 }
 
 export interface DetectReport {
@@ -414,8 +427,35 @@ export function fuseDetect(args: {
     if (seen.has(h.id)) return;
     seen.add(h.id);
     const { party, hunts: given, ...rest } = h;
-    const hunts = [...new Set([...(given?.length ? given : huntsFromKlass(rest.klass)), ...partyHunts(party ?? "unknown", rest.lat, rest.lon)])];
-    hits.push({ ...rest, hunts });
+    const hunts = [
+      ...new Set([
+        ...(given?.length ? given : huntsFromKlass(rest.klass)),
+        ...partyHunts(party ?? "unknown", rest.lat, rest.lon),
+        ...corridorTags(rest.lat, rest.lon),
+      ]),
+    ];
+    const region = deskRegionLabel(rest.lat, rest.lon);
+    const ip = scoreIpPatterns({
+      hunts,
+      klass: rest.klass,
+      families: rest.families,
+      hasWire: hunts.includes("wire") || rest.families.includes("reporting"),
+      hasFirms: hunts.includes("thrm") || rest.families.includes("thermal"),
+      hasAirMeet: hunts.includes("air") && (hunts.includes("cargo") || hunts.includes("chain")),
+      region,
+    });
+    // Auto desk never exceeds c2 — human Confirm is the only escalate path.
+    const confidence = Math.min(rest.confidence, ip.suggestedConfidence, 2) as Confidence;
+    hits.push({
+      ...rest,
+      hunts,
+      confidence,
+      ipFamilies: ip.families,
+      ipCaution: ip.caution,
+      body: rest.body.includes("Indicators-and-patterns")
+        ? rest.body
+        : `${rest.body} ${IP_LANGUAGE.ownership.split(".")[0]}.`,
+    });
   };
 
   const HUNT_KINDS = new Set(["airfield", "strip", "compound", "logistics", "port", "camp", "crossing", "well"]);
@@ -702,9 +742,10 @@ export function fuseDetect(args: {
                 : isEthChadSite({ admin1: r.country, admin2: r.place, lat: r.lat, lon: r.lon })
                   ? "irregular_pad"
                   : "reporting_cue";
-    const region = ethChadLabel(r.lat, r.lon);
-    const hunts: HuntId[] = ["wire", ...huntsFromKlass(klass)];
-    if (region) hunts.push("irreg");
+    const region = deskRegionLabel(r.lat, r.lon) ?? ethChadLabel(r.lat, r.lon);
+    const hunts: HuntId[] = ["wire", ...huntsFromKlass(klass), ...corridorTags(r.lat, r.lon)];
+    if (region === "Ethiopia" || region === "Chad") hunts.push("irreg");
+    if (r.category === "strike-damage") hunts.push("bda");
     const bbox = boxOf(r.lat, r.lon, 0.05);
     push({
       id: `det-rep-${r.id}`,
@@ -720,12 +761,90 @@ export function fuseDetect(args: {
       families: r.category === "strike-damage" ? ["damage", "reporting"] : r.category === "vehicle-buildup" ? ["vehicles", "reporting"] : ["reporting"],
       techniques: ["fusion", "xai", r.category === "strike-damage" ? "damage" : "obb"],
       explain: explain(["fusion", "xai"]),
-      hunts,
+      hunts: [...new Set(hunts)],
       party: r.party,
       cloud: "unknown",
       date,
       compareDate,
     });
+  }
+
+  // RSF watchlist pins — always queued for the autonomous desk (priors / seeds, not "we found a base").
+  for (const w of rsfWatchPins()) {
+    const nearFirms = firms.filter(
+      (f) =>
+        Math.abs(f.lat - w.lat) < 0.1 &&
+        Math.abs(f.lon - w.lon) < 0.1 &&
+        f.klass !== "agricultural",
+    );
+    const klass: DetectKlass =
+      w.why === "published-camp"
+        ? "camp_buildup"
+        : w.why === "sam-reporting" || w.why === "airfield"
+          ? "airfield_activity"
+          : w.why === "border-node"
+            ? "crossing_cue"
+            : w.why === "control-reporting"
+              ? "reporting_cue"
+              : "irregular_pad";
+    const hunts: HuntId[] = [
+      "rsf",
+      "wire",
+      ...huntsFromKlass(klass),
+      ...corridorTags(w.lat, w.lon),
+    ];
+    if (w.why === "rear-logistics" || w.why === "published-camp") hunts.push("chain", "camp");
+    if (nearFirms.length >= 1) hunts.push("thrm", "bda");
+    const region = deskRegionLabel(w.lat, w.lon);
+    const bbox = boxOf(w.lat, w.lon, 0.06);
+    push({
+      id: `det-rsf-${w.id}`,
+      klass: nearFirms.length >= 2 ? "possible_damage" : klass,
+      title: `RSF watch · ${w.name}`,
+      body: `${w.note} Seeded from public reporting (${w.sourceLabel}). Auto desk will chip this pin every cycle. Not occupancy. Not a weapons ID.${nearFirms.length ? ` ${nearFirms.length} non-ag FIRMS nearby — optical follow-up.` : ""}`,
+      lat: w.lat,
+      lon: w.lon,
+      ...bbox,
+      confidence: 2,
+      families: nearFirms.length ? ["reporting", "thermal", "morphology"] : ["reporting", "morphology"],
+      techniques: ["fusion", "chip", "xai", "weak"],
+      explain: explain(["fusion", "chip"]),
+      hunts: [...new Set(hunts)],
+      party: "rsf",
+      siteId: w.siteId,
+      cloud: "unknown",
+      date,
+      compareDate,
+    });
+    // Surround pads only on primary watch nodes — journalist look-around, not flood.
+    if (w.watch === "primary") {
+      for (const [dLat, dLon, suffix] of [
+        [0.07, 0.0, "N"],
+        [-0.07, 0.0, "S"],
+        [0.0, 0.07, "E"],
+        [0.0, -0.07, "W"],
+      ] as const) {
+        const lat = w.lat + dLat;
+        const lon = w.lon + dLon;
+        push({
+          id: `det-rsf-ring-${w.id}-${suffix}`,
+          klass: "camp_buildup",
+          title: `Build-up ring · ${w.name} · ${suffix}`,
+          body: `I&P look-around from published RSF-watch pin (${w.place}). Staging/tent/yard morphology near the reported node — not a claim that RSF holds this cell. Indicators-and-patterns only.`,
+          lat,
+          lon,
+          ...boxOf(lat, lon, 0.045),
+          confidence: 1,
+          families: ["morphology", "corridor"],
+          techniques: ["chip", "obb", "xai"],
+          explain: explain(["chip", "obb"]),
+          hunts: [...new Set<HuntId>(["rsf", "camp", "pad", "veh", ...corridorTags(lat, lon)])],
+          cloud: "unknown",
+          date,
+          compareDate,
+        });
+      }
+    }
   }
 
   let corridorCargo = 0;
@@ -1018,63 +1137,8 @@ function pool<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Promise<R[
   return Promise.all(workers).then(() => out);
 }
 
-type SweepMode = "urban" | "desert";
-
-interface SweepSector {
-  id: string;
-  name: string;
-  west: number;
-  south: number;
-  east: number;
-  north: number;
-  step: number;
-  mode: SweepMode;
-}
-
-/** Blank-tile hunt — not Twitter. Rotates so each cycle looks at a new slice of desert/city. */
-const SWEEP_SECTORS: SweepSector[] = [
-  { id: "fasher", name: "El Fasher ring", west: 24.9, south: 13.2, east: 25.7, north: 13.95, step: 0.11, mode: "urban" },
-  { id: "nyala", name: "Nyala ring", west: 24.65, south: 11.8, east: 25.25, north: 12.35, step: 0.1, mode: "urban" },
-  { id: "geneina", name: "Geneina–Adré", west: 21.7, south: 13.2, east: 22.7, north: 13.85, step: 0.12, mode: "urban" },
-  { id: "khartoum-out", name: "Khartoum outskirts", west: 32.15, south: 15.25, east: 32.9, north: 16.05, step: 0.1, mode: "urban" },
-  { id: "port-sudan", name: "Port Sudan yards", west: 36.75, south: 19.05, east: 37.45, north: 19.85, step: 0.12, mode: "urban" },
-  { id: "el-obeid", name: "El Obeid / Kordofan", west: 29.85, south: 12.85, east: 30.55, north: 13.45, step: 0.1, mode: "urban" },
-  { id: "kufra-south", name: "Kufra south tracks", west: 22.7, south: 21.4, east: 24.3, north: 24.35, step: 0.28, mode: "desert" },
-  { id: "se-libya-camp", name: "SE Libya camp box", west: 22.0, south: 21.7, east: 23.5, north: 22.9, step: 0.12, mode: "desert" },
-  { id: "blue-nile", name: "Blue Nile / Kurmuk", west: 33.85, south: 10.15, east: 34.55, north: 11.05, step: 0.1, mode: "desert" },
-  { id: "n-darfur-out", name: "N Darfur wadis", west: 24.3, south: 13.0, east: 26.5, north: 14.7, step: 0.22, mode: "desert" },
-  { id: "s-darfur-out", name: "S Darfur ring", west: 24.1, south: 11.35, east: 25.7, north: 12.7, step: 0.18, mode: "desert" },
-  { id: "w-kordofan", name: "W Kordofan tracks", west: 27.1, south: 11.1, east: 29.9, north: 13.3, step: 0.28, mode: "desert" },
-  { id: "asosa-menge", name: "Asosa / Menge", west: 34.15, south: 9.85, east: 34.95, north: 11.25, step: 0.12, mode: "desert" },
-  { id: "adre-amd", name: "Adré–Amdjarass", west: 21.35, south: 13.15, east: 22.7, north: 16.3, step: 0.22, mode: "desert" },
-  { id: "dongola", name: "Dongola north", west: 30.15, south: 18.7, east: 31.25, north: 19.7, step: 0.16, mode: "desert" },
-  { id: "white-nile", name: "Kosti / Rabak yards", west: 32.25, south: 12.85, east: 32.95, north: 13.55, step: 0.12, mode: "urban" },
-];
-
 function cellKey(lat: number, lon: number) {
   return `${lat.toFixed(3)}:${lon.toFixed(3)}`;
-}
-
-function sweepCells(known: { lat: number; lon: number }[]): { lat: number; lon: number; sector: SweepSector }[] {
-  const out: { lat: number; lon: number; sector: SweepSector }[] = [];
-  const seen = new Set<string>();
-  for (const sector of SWEEP_SECTORS) {
-    for (let lat = sector.south + sector.step / 2; lat < sector.north; lat += sector.step) {
-      for (let lon = sector.west + sector.step / 2; lon < sector.east; lon += sector.step) {
-        const k = cellKey(lat, lon);
-        if (seen.has(k)) continue;
-        const close = nearest(lat, lon, known, 7);
-        if (close) continue;
-        seen.add(k);
-        out.push({ lat, lon, sector });
-      }
-    }
-  }
-  const slot = Math.floor(Date.now() / 90_000);
-  return out
-    .map((c, i) => ({ c, k: (i * 17 + slot * 13) % 997 }))
-    .sort((a, b) => a.k - b.k)
-    .map((x) => x.c);
 }
 
 function classifyScan(
@@ -1082,45 +1146,92 @@ function classifyScan(
   sm: ChipStats,
   delta: number,
   cloud: CloudClass,
-  mode: SweepMode,
+  mode: DeskMode,
 ): { klass: DetectKlass; confidence: Confidence; why: string } | null {
   if (cloud === "cloudy") return null;
   if (sm.n < 80) return null;
   if (sm.exg > 0.11) return null;
   const weights = useAppStore.getState().modelWeights ?? DEFAULT_WEIGHTS;
   const pred = predictChip(featuresFromShape(shape, sm, delta), weights);
-  if (pred.klass !== "none" && pred.score > 0.15) {
+  if (pred.klass !== "none" && pred.score > 0.12) {
     const mapped = modelToKlass(pred.klass) as DetectKlass;
     if (mapped === "burn_scar" || pred.klass === "burn") {
       return {
         klass: "burn_scar",
         confidence: 2,
-        why: `Chip model (AfriMEOSINT priors + your reviews): burn/scorch cue. Δ ${delta.toFixed(3)} red ${sm.red.toFixed(3)}. Not a strike call.`,
+        why: `Chip model (AfriMEOSINT priors + your reviews): burn/scorch cue. Δ ${delta.toFixed(3)} red ${sm.red.toFixed(3)}. Optical scrape candidate — not a strike call.`,
       };
     }
     if (pred.klass === "wreck_air") {
       return {
         klass: "wreck_air",
         confidence: 2,
-        why: `Chip model: airframe/hangar damage cue. Confirm on Google/Esri. Not a destroyed-aircraft ID.`,
+        why: `Chip model: airframe/hangar scrape cue. Confirm on Google/Esri. Not a destroyed-aircraft ID.`,
       };
     }
     if (pred.klass === "wreck_bldg") {
       return {
         klass: "wreck_bldg",
         confidence: 2,
-        why: `Chip model: building scrape/rubble cue. Roofs and phenology also trigger this.`,
+        why: `Chip model: building scrape/roof-loss cue. Roofs and phenology also trigger this.`,
       };
     }
-    if (pred.klass === "camp" && mode === "desert" && shape.blobs >= 4) {
+    if (pred.klass === "camp" && (mode === "desert" || mode === "bda") && shape.blobs >= 3) {
       return {
         klass: "camp_buildup",
         confidence: 2,
-        why: `Chip model: camp/staging morphology (${shape.blobs} compact objects, low veg). Makeshift-base candidate for human review — not an RSF/SAF ID.`,
+        why: `Chip model: camp/staging morphology (${shape.blobs} compact objects, low veg). Makeshift-pad candidate for human review — not an RSF/SAF ID.`,
+      };
+    }
+    if (pred.klass === "veh" && shape.blobs >= 4) {
+      return {
+        klass: "vehicle_park",
+        confidence: 2,
+        why: `Chip model: vehicle-park / compact dark blobs. Type unresolvable at this grain.`,
+      };
+    }
+    if (pred.klass === "berm") {
+      return {
+        klass: "earthwork",
+        confidence: 2,
+        why: `Chip model: HV-linear berm / earthwork cue. Morphology only.`,
+      };
+    }
+    if (pred.klass === "cargo") {
+      return {
+        klass: "cargo_yard",
+        confidence: 2,
+        why: `Chip model: yard / cargo-typical apron clutter. Not a cargo-contents claim.`,
       };
     }
   }
-  if (mode === "urban") {
+
+  // BDA mode: bias toward scrape / burn / roof-loss when dated change is present.
+  if (mode === "bda") {
+    if (delta >= 0.12 && sm.red > 0.015) {
+      return {
+        klass: "burn_scar",
+        confidence: 2,
+        why: `BDA desk: dated Δ ${delta.toFixed(3)} + red scar. Scorch/scrape candidate — also phenology. Not a strike attribution.`,
+      };
+    }
+    if (delta >= 0.14 && shape.hv >= 0.45) {
+      return {
+        klass: "wreck_bldg",
+        confidence: 2,
+        why: `BDA desk: scrape geometry with dated change. Building-damage candidate for review.`,
+      };
+    }
+    if (shape.blobs >= 3 && shape.edge >= 0.08 && delta >= 0.1) {
+      return {
+        klass: "wreck_air",
+        confidence: 1,
+        why: `BDA desk: compact objects + edge change near air/hangar theaters. Hangar-scrape candidate — confirm on high-res.`,
+      };
+    }
+  }
+
+  if (mode === "urban" || mode === "bda") {
     if (delta >= 0.14 && sm.red > 0.02) {
       return {
         klass: "burn_scar",
@@ -1149,18 +1260,19 @@ function classifyScan(
         why: `Rectilinear edges with dated change. Berm/compound cue, not a fighting-position ID.`,
       };
     }
-    return null;
+    if (mode === "urban") return null;
   }
-  if (shape.blobs >= 8 && sm.exg < 0.07) {
+
+  if (shape.blobs >= 7 && sm.exg < 0.07) {
     return {
       klass: "camp_buildup",
       confidence: 2,
-      why: `${shape.blobs} compact objects on desert — camp/makeshift-base morphology (AfriMEOSINT SE Libya pattern). Human verify.`,
+      why: `${shape.blobs} compact objects on desert — camp/makeshift-pad morphology (SE Libya / Asosa-pattern prior). Human verify.`,
     };
   }
-  if (delta >= 0.13 && sm.exg < 0.08) {
+  if (delta >= 0.12 && sm.exg < 0.08) {
     return {
-      klass: delta >= 0.16 && sm.red > 0.02 ? "burn_scar" : "cargo_yard",
+      klass: delta >= 0.15 && sm.red > 0.02 ? "burn_scar" : "cargo_yard",
       confidence: 2,
       why: `Desert chip Δ ${delta.toFixed(3)}. New bright/scrape relative to compare date — phenology still possible.`,
     };
@@ -1172,14 +1284,14 @@ function classifyScan(
       why: `${shape.blobs} compact bright objects on low-vegetation ground — vehicle-park / staging morphology. Type unresolvable at this grain.`,
     };
   }
-  if (shape.hv >= 0.55 && shape.edge >= 0.09 && sm.exg < 0.07) {
+  if (shape.hv >= 0.52 && shape.edge >= 0.08 && sm.exg < 0.07) {
     return {
       klass: "earthwork",
       confidence: 2,
       why: `Linear HV ${shape.hv.toFixed(2)} · edge ${shape.edge.toFixed(2)} — possible bermed pad/compound.`,
     };
   }
-  if (shape.blobs >= 4 && shape.edge >= 0.08 && sm.exg < 0.07) {
+  if (shape.blobs >= 3 && shape.edge >= 0.07 && sm.exg < 0.07) {
     return {
       klass: "base_compound",
       confidence: 1,
@@ -1190,24 +1302,28 @@ function classifyScan(
 }
 
 async function scoreScanCell(
-  cell: { lat: number; lon: number; sector: SweepSector },
+  cell: { lat: number; lon: number; sector: DeskSector },
   date: string,
   compareDate: string,
 ): Promise<DetectHit | null> {
-  const bbox = boxOf(cell.lat, cell.lon, Math.min(cell.sector.step * 0.45, 0.05));
+  const bbox = boxOf(cell.lat, cell.lon, Math.min(cell.sector.step * 0.45, 0.045));
   const morph = await loadMorphChip(cell.lat, cell.lon, bbox);
   if (!morph.im) return null;
   const sm = stats(morph.im);
   const shape = morphScore(morph.im);
   const interesting =
     cell.sector.mode === "desert"
-      ? shape.blobs >= 3 || shape.hv >= 0.5 || shape.edge >= 0.1
-      : shape.blobs >= 6 || shape.hv >= 0.55 || shape.edge >= 0.12;
+      ? shape.blobs >= 3 || shape.hv >= 0.48 || shape.edge >= 0.09
+      : cell.sector.mode === "bda"
+        ? shape.blobs >= 3 || shape.hv >= 0.4 || shape.edge >= 0.08 || sm.red > 0.02
+        : shape.blobs >= 5 || shape.hv >= 0.5 || shape.edge >= 0.11;
   if (!interesting || sm.exg > 0.12) return null;
+
+  // Always pull dated pair for desert + BDA desks (change is the story).
   let delta = 0;
   let cloud: CloudClass = "clear";
   let datedLayer = "none";
-  if (cell.sector.mode === "desert") {
+  if (cell.sector.mode === "desert" || cell.sector.mode === "bda") {
     const after = await loadDatedChip(date, bbox);
     const before = await loadDatedChip(compareDate, bbox);
     const sa = stats(after.im);
@@ -1216,38 +1332,57 @@ async function scoreScanCell(
     delta = mad(sb, sa);
     datedLayer = after.layer;
   }
-  const labelLat = cell.lat;
-  const labelLon = cell.lon;
+
   const found = (() => {
     const raw = classifyScan(shape, sm, delta, cloud, cell.sector.mode);
     if (!raw) return null;
-    if (ethChadLabel(labelLat, labelLon) && (raw.klass === "base_compound" || raw.klass === "vehicle_park")) {
+    const region = deskRegionLabel(cell.lat, cell.lon) ?? ethChadLabel(cell.lat, cell.lon);
+    if (
+      (region === "Ethiopia" || region === "Chad" || region === "Libya") &&
+      (raw.klass === "base_compound" || raw.klass === "vehicle_park")
+    ) {
       return { ...raw, klass: "irregular_pad" as DetectKlass };
     }
     return raw;
   })();
   if (!found) return null;
-  const hunts = huntsFromKlass(found.klass);
-  if (ethChadLabel(cell.lat, cell.lon) && !hunts.includes("irreg")) hunts.push("irreg");
+
+  const hunts = [...new Set([...huntsFromKlass(found.klass), ...cell.sector.tags, ...corridorTags(cell.lat, cell.lon)])];
+  const region = deskRegionLabel(cell.lat, cell.lon);
+  if ((region === "Ethiopia" || region === "Chad") && !hunts.includes("irreg")) hunts.push("irreg");
+  if (inLibya(cell.lat, cell.lon) && !hunts.includes("chain")) hunts.push("chain");
+
   const meta = DETECT_KLASS[found.klass];
+  const bda = found.klass === "burn_scar" || found.klass === "wreck_air" || found.klass === "wreck_bldg" || found.klass === "possible_damage";
+  const ip = scoreIpPatterns({
+    hunts,
+    klass: found.klass,
+    families: bda ? ["morphology", "damage"] : ["morphology"],
+    hasAirMeet: hunts.includes("air") && hunts.includes("cargo"),
+    region,
+  });
+  const damageLine = bda ? ` ${IP_LANGUAGE.damage}` : "";
+  const kurmukLine = region === "Ethiopia" || region === "Blue Nile" ? ` ${IP_LANGUAGE.kurmuk}` : "";
   return {
     id: `det-scan-${cell.sector.id}-${cellKey(cell.lat, cell.lon).replace(":", "-")}`,
     klass: found.klass,
-    title: `Tile find · ${meta.short} · ${cell.sector.name}`,
-    body: `Blank-tile sweep of ${cell.sector.name} (not a Twitter pin). ${found.why} Observation only — not a base, weapons, or occupancy ID.`,
+    title: `Auto desk · ${meta.short} · ${cell.sector.name}`,
+    body: `Autonomous I&P hunt of ${cell.sector.name}${region ? ` (${region})` : ""} — not a Twitter pin. ${found.why} ${IP_LANGUAGE.ownership.split(".")[0]}. Human verify on Esri/Google.${damageLine}${kurmukLine}`,
     lat: cell.lat,
     lon: cell.lon,
     ...bbox,
-    confidence: found.confidence,
-    families: found.klass === "possible_damage" ? ["morphology", "damage"] : ["morphology"],
+    confidence: Math.min(found.confidence, ip.suggestedConfidence, 2) as Confidence,
+    families: bda ? ["morphology", "damage"] : ["morphology"],
     techniques: ["chip", "obb", "cd", "spectral", "xai"],
-    explain: `${found.why} Chip ${morph.layer}${datedLayer !== "none" ? ` · dated ${datedLayer}` : ""}.`,
+    explain: `${found.why} Chip ${morph.layer}${datedLayer !== "none" ? ` · dated ${datedLayer}` : ""}. I&P families: ${ip.families.join(", ") || "none yet"}.`,
     hunts,
     cloud,
     change: datedLayer === "none" || cloud === "cloudy" || cloud === "unknown" ? undefined : Math.round(delta * 1000) / 1000,
     date,
     compareDate,
     features: featuresFromShape(shape, sm, delta),
+    ipFamilies: ip.families,
+    ipCaution: ip.caution,
   };
 }
 
@@ -1256,8 +1391,8 @@ async function sweepTiles(args: {
   date: string;
   compareDate: string;
 }): Promise<{ tried: number; hits: DetectHit[] }> {
-  const cells = sweepCells(args.known).slice(0, 20);
-  const scored = await pool(cells, 6, (c) => scoreScanCell(c, args.date, args.compareDate));
+  const cells = deskSweepCells(args.known, 40);
+  const scored = await pool(cells, 8, (c) => scoreScanCell(c, args.date, args.compareDate));
   const hits = scored.filter((h): h is DetectHit => h != null);
   return { tried: cells.length, hits };
 }
@@ -1290,32 +1425,48 @@ export async function runDetect(args: {
     };
   }
   const rank = (h: DetectHit) =>
-    (h.id.startsWith("det-scan-") ? 20 : 0) +
-    (h.id.startsWith("det-rep-") ? 8 : 0) +
+    (h.id.startsWith("det-scan-") ? 22 : 0) +
+    (h.id.startsWith("det-rsf-") ? 18 : 0) +
+    (h.id.startsWith("det-rep-") ? 10 : 0) +
+    (h.id.startsWith("det-dmg-") || h.klass === "burn_scar" || h.klass === "wreck_air" || h.klass === "wreck_bldg" ? 12 : 0) +
     (h.hunts.includes("wire") ? 4 : 0) +
-    (h.hunts.includes("rsf") || h.hunts.includes("chain") ? 6 : 0) +
+    (h.hunts.includes("rsf") || h.hunts.includes("chain") ? 8 : 0) +
+    (h.hunts.includes("bda") ? 7 : 0) +
+    (h.hunts.includes("camp") || h.hunts.includes("irreg") ? 5 : 0) +
     (h.families.length * 3) +
     (h.hunts.length * 2) +
-    (h.klass === "possible_damage" ? 6 : 0) +
-    (h.klass === "irregular_pad" ? 6 : 0) +
+    (h.klass === "possible_damage" || h.klass === "camp_buildup" ? 8 : 0) +
+    (h.klass === "irregular_pad" ? 7 : 0) +
     (h.klass === "cargo_yard" || h.klass === "maritime" || h.klass === "vehicle_park" ? 5 : 0) +
     (h.klass === "earthwork" || h.klass === "pol_storage" ? 4 : 0) +
-    (h.klass === "airfield_activity" ? 2 : 0) +
+    (h.klass === "airfield_activity" ? 3 : 0) +
     (h.confidence);
   const known = [
     ...SITES.map((s) => ({ lat: s.lat, lon: s.lon })),
     ...SEED_REPORTS.map((r) => ({ lat: r.lat, lon: r.lon })),
+    ...rsfWatchPins().map((w) => ({ lat: w.lat, lon: w.lon })),
     ...fused.map((h) => ({ lat: h.lat, lon: h.lon })),
   ];
-  const pinTop = [...fused].sort((a, b) => rank(b) - rank(a)).slice(0, 18);
+  // Prefer RSF-watch, BDA, Ethiopia/Libya irregular pads for optical chipping.
+  const pinTop = [...fused].sort((a, b) => rank(b) - rank(a)).slice(0, 28);
   const [scoredPins, grid] = await Promise.all([
-    pool(pinTop, 4, (h) => scoreChip(h, args.date, args.compareDate)),
+    pool(pinTop, 6, (h) => scoreChip(h, args.date, args.compareDate)),
     sweepTiles({ known, date: args.date, compareDate: args.compareDate }),
   ]);
   const pinOk = scoredPins.filter((h) => h.cloud !== "unknown").length;
   const byId = new Map(scoredPins.map((h) => [h.id, h]));
   const pinHits = fused.map((h) => byId.get(h.id) ?? h);
-  const hits = [...grid.hits, ...pinHits];
+  const hits = [...grid.hits, ...pinHits].sort((a, b) => {
+    const ta = a.date ?? "";
+    const tb = b.date ?? "";
+    if (a.id.startsWith("det-scan-") !== b.id.startsWith("det-scan-")) {
+      return a.id.startsWith("det-scan-") ? -1 : 1;
+    }
+    if (ta !== tb) return tb.localeCompare(ta);
+    return rank(b) - rank(a);
+  });
+  const bdaN = hits.filter((h) => h.hunts.includes("bda") || h.klass === "burn_scar" || h.klass === "wreck_air" || h.klass === "wreck_bldg").length;
+  const campN = hits.filter((h) => h.klass === "camp_buildup" || h.klass === "camp_grid" || h.hunts.includes("camp")).length;
   return {
     hits,
     ranAt: new Date().toISOString(),
@@ -1323,6 +1474,6 @@ export async function runDetect(args: {
     opticalOk: pinOk + grid.hits.filter((h) => h.cloud !== "unknown").length,
     gridTried: grid.tried,
     gridHits: grid.hits.length,
-    note: `Imagery sweep (not Twitter): ${grid.tried} blank tiles this cycle, ${grid.hits.length} unknown morphology flags. ${pinOk}/${pinTop.length} known pins also chipped. 10–30 m public tiles — pads/yards/change cues, not IDs.`,
+    note: `RSF I&P desk (multi-sign, not ownership): ${grid.tried} blank tiles · ${grid.hits.length} new morphology · ${campN} camp/build-up cues · ${bdaN} BDA/scrape cues · ${pinOk}/${pinTop.length} watch pins chipped. Kurmuk / Ethiopia · Libya–Darfur · Blue Nile · Chad. Candidates only — Confirm/Reject trains the chip model.`,
   };
 }

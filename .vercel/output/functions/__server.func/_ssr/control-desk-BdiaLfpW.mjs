@@ -11,7 +11,7 @@ import { a as hasGateSessionMarker, t as GROK_PROVIDERS } from "./server-TFUce9f
 import { i as daysAgo } from "./utils-D5izKJMm.mjs";
 import { f as REGIONAL_EVENTS, g as gdeltFamily, h as WATCH_BOXES, l as GDELT_ARCHIVE, n as ALERTS, p as SITES, r as ARCHIVE_EVENTS, u as OBSERVATIONS } from "./warroom-data-BOQ284NZ.mjs";
 import { n as create, t as persist } from "../_libs/zustand.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/control-desk-DDGyq2Ko.js
+//#region node_modules/.nitro/vite/services/ssr/assets/control-desk-BdiaLfpW.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function siteName(id) {
@@ -421,7 +421,7 @@ var LAYERS_OFF = {
 	sites: false,
 	firms: false,
 	flights: false,
-	boxes: false,
+	boxes: true,
 	gibs: false,
 	thermalRaster: false,
 	control: false,
@@ -444,7 +444,7 @@ var LAYERS_OFF = {
 	conflict: false
 };
 /** Bump when the quiet-map default should replace a saved "everything on" layout once. */
-var LAYER_EPOCH = 3;
+var LAYER_EPOCH = 4;
 function stamp() {
 	return (/* @__PURE__ */ new Date()).toISOString();
 }
@@ -469,6 +469,7 @@ var useAppStore = create()(persist((set) => ({
 	selectedSiteId: null,
 	selectedAlertId: null,
 	focusedBoxId: null,
+	focusedDetectId: null,
 	yardsZoom: false,
 	partyFilter: "all",
 	kindFilter: "all",
@@ -493,6 +494,7 @@ var useAppStore = create()(persist((set) => ({
 	selectedReportId: null,
 	addingReport: false,
 	rightTab: "queue",
+	deskKick: 0,
 	hudOn: true,
 	detectOn: true,
 	look: "none",
@@ -512,11 +514,19 @@ var useAppStore = create()(persist((set) => ({
 	setSelectedSite: (id) => set({
 		selectedSiteId: id,
 		focusedBoxId: null,
+		focusedDetectId: null,
 		selectedReportId: null
 	}),
 	setSelectedAlert: (id) => set({ selectedAlertId: id }),
 	setFocusedBox: (id) => set({
 		focusedBoxId: id,
+		focusedDetectId: null,
+		selectedSiteId: null,
+		selectedAlertId: null
+	}),
+	setFocusedDetect: (id) => set({
+		focusedDetectId: id,
+		focusedBoxId: null,
 		selectedSiteId: null,
 		selectedAlertId: null
 	}),
@@ -629,6 +639,7 @@ var useAppStore = create()(persist((set) => ({
 		rightTab: t,
 		addingReport: false
 	}),
+	kickDesk: () => set((s) => ({ deskKick: s.deskKick + 1 })),
 	setHudOn: (hudOn) => set({ hudOn }),
 	setDetectOn: (detectOn) => set({ detectOn }),
 	setLook: (look) => set((s) => ({
@@ -678,16 +689,20 @@ var useAppStore = create()(persist((set) => ({
 		return { fuaeLog: [...map.values()].sort((a, b) => b.lastSeen.localeCompare(a.lastSeen)).slice(0, 200) };
 	}),
 	setListOrder: (listOrder) => set({ listOrder }),
-	trainModel: (features, klass, confirmed) => set((s) => ({
-		modelWeights: trainChip(s.modelWeights, features, klass, confirmed),
-		chipSamples: [{
-			features,
-			klass,
-			label: confirmed ? 1 : 0,
-			at: (/* @__PURE__ */ new Date()).toISOString()
-		}, ...s.chipSamples].slice(0, 400),
-		audit: [audit("chip-train", klass, confirmed ? "confirm" : "reject"), ...s.audit].slice(0, 200)
-	})),
+	trainModel: (features, klass, confirmed) => set((s) => {
+		let modelWeights = trainChip(s.modelWeights, features, klass, confirmed);
+		if (!confirmed && klass !== "none") modelWeights = trainChip(modelWeights, features, "none", true);
+		return {
+			modelWeights,
+			chipSamples: [{
+				features,
+				klass: confirmed ? klass : "none",
+				label: confirmed ? 1 : 0,
+				at: (/* @__PURE__ */ new Date()).toISOString()
+			}, ...s.chipSamples].slice(0, 400),
+			audit: [audit("chip-train", confirmed ? klass : "none", confirmed ? "confirm" : "reject"), ...s.audit].slice(0, 200)
+		};
+	}),
 	setModelWeights: (modelWeights) => set({ modelWeights })
 }), {
 	name: "ahsr-sudan-v2",

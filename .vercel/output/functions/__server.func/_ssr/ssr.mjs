@@ -134,7 +134,7 @@ var HEADERS = { TSS_SHELL: "X-TSS_SHELL" };
 * the dev styles URL for route-scoped CSS collection.
 */
 async function getStartManifest(matchedRoutes) {
-	const { tsrStartManifest } = await import("../_tanstack-start-manifest_v-ChDnVZdM.mjs");
+	const { tsrStartManifest } = await import("../_tanstack-start-manifest_v-BZl0-BTP.mjs");
 	const startManifest = tsrStartManifest();
 	let routes = startManifest.routes;
 	routes[rootRouteId];
@@ -156,11 +156,11 @@ async function getStartManifest(matchedRoutes) {
 var manifest = {
 	"01ac50a6b210d7c55e9b45dea72e796cba145e186591bdd88c0094df5a076b33": {
 		functionName: "getLiveBundle_createServerFn_handler",
-		importer: () => import("./live-CYy4_46_.mjs")
+		importer: () => import("./live-BOOI0ikG.mjs")
 	},
 	"04fa879f1446127c8795b4400dd1711eeb2c60c38332fdebd952c071084b2587": {
 		functionName: "getFirmsWindow_createServerFn_handler",
-		importer: () => import("./live-CYy4_46_.mjs")
+		importer: () => import("./live-BOOI0ikG.mjs")
 	},
 	"1f5d33602816122be63cf7759c11db5747202a5498921cc12b289e8c314b42dd": {
 		functionName: "generateAiBrief_createServerFn_handler",
@@ -184,7 +184,7 @@ var manifest = {
 	},
 	"534092db8484cb1d618e39dace1c97f0e51038567adcb1ce65879546b6fe22bd": {
 		functionName: "getTraffic_createServerFn_handler",
-		importer: () => import("./live-CYy4_46_.mjs")
+		importer: () => import("./live-BOOI0ikG.mjs")
 	},
 	"641b362bce8b1453776fc05806c0f955d716bb25c197fa42b79b4b00962af98e": {
 		functionName: "getNewsFeed_createServerFn_handler",
@@ -192,7 +192,7 @@ var manifest = {
 	},
 	"70bea842e6aa616cde8256913cb436a07a13477bd14e99474ef0dc34e08c4456": {
 		functionName: "getGevWorld_createServerFn_handler",
-		importer: () => import("./live-CYy4_46_.mjs")
+		importer: () => import("./live-BOOI0ikG.mjs")
 	},
 	"965211bce2b967de6cc0a0bc76fd95a2a6bb44d3de5585b8d0176515f97256f7": {
 		functionName: "deskRole_createServerFn_handler",
@@ -1625,7 +1625,7 @@ var getBaseManifest = getProdBaseManifest;
 var createEarlyHintsForRequest = createEarlyHintsCollector;
 async function loadEntries() {
 	const [routerEntry, startEntry, pluginAdapters] = await Promise.all([
-		import("./router-tg7aS3HG.mjs").then((n) => n.t),
+		import("./router-vm5MSuMz.mjs").then((n) => n.t),
 		import("./start-5Z2QO8AU.mjs"),
 		import("./empty-plugin-adapters-D9UWiqvJ.mjs")
 	]);

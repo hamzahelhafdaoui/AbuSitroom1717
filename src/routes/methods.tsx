@@ -104,27 +104,60 @@ function Methods() {
         DET boxes do not run on this layer. One scene is not a mosaic.
       </p>
 
-      <h2 id="colab">Train a better chip model on Google Colab</h2>
+      <h2 id="colab">Three training paths (do not collapse them)</h2>
       <p>
-        The sitroom’s auto-find is a weak-supervised linear classifier on seven chip stats
-        (blobs, HV edges, edge density, excess-green, red, bitemporal delta, mean luminance).
-        Confirm / Reject in the queue is the training step. That is not YOLO. To fit a stronger
-        model on the same blueprint classes, use Colab:
+        This sitroom has <strong>two live scoring loops</strong> and <strong>one Colab/YOLO loop</strong>.
+        Do not claim YOLO is running in the browser until ONNX is actually wired.
       </p>
-      <ol>
-        <li>In the imagery sweep panel, press <strong>Export labels</strong> (your Confirm/Reject chips) and <strong>Export weights</strong> (current priors).</li>
-        <li>Download <a href="/sudan-chip-train.ipynb">sudan-chip-train.ipynb</a> from this workbench.</li>
-        <li>Open <a href="https://colab.research.google.com/">Google Colab</a> → File → Upload notebook → the ipynb.</li>
-        <li>Runtime → Change runtime type → GPU (T4 is enough).</li>
-        <li>Upload <code>ahsr-chip-samples.json</code> when the notebook asks. It trains a multinomial logistic model on the seven features (and optionally pulls Sentinel-2 HLS chips around each lat/lon if you enable Path B).</li>
-        <li>The last cell writes <code>ahsr-chip-weights.json</code>. Download it.</li>
-        <li>Back in the sitroom, <strong>Import Colab JSON</strong>. The next sweep uses those weights. Confirm/Reject still updates them online.</li>
-      </ol>
+
+      <h3>Path 0 — always on (weak chip classifier)</h3>
       <p>
-        Blueprint classes: <code>camp</code>, <code>veh</code>, <code>berm</code>, <code>burn</code>,{" "}
-        <code>wreck_air</code>, <code>wreck_bldg</code>, <code>cargo</code>, <code>none</code>.
-        Label morphology, not weapons. A burn scar is a scar. A pad is a pad. Occupancy and cargo
-        remain human calls.
+        File: <code>src/lib/chip-model.ts</code>. Features in order:{" "}
+        <code>blobs, hv, edge, exg, red, delta, meanL</code>. Argmax over eight morphology classes:{" "}
+        <code>none camp veh berm burn wreck_air wreck_bldg cargo</code>. Confirm / Reject in the queue
+        calls <code>trainChip</code> (LR = 0.04) and persists weights + the last 400 samples in Zustand{" "}
+        <code>ahsr-sudan-v2</code>. Party (SAF/RSF) is never trained from a chip — only from public
+        reporting / the watchlist. Export <code>ahsr-chip-samples.json</code> and{" "}
+        <code>ahsr-chip-weights.json</code> from the Imagery sweep panel. Need ≥20 labeled chips
+        (50+ better, stratified) before Path A is worth running.
+      </p>
+
+      <h3>Path A — Colab logistic on the 7 features (fast, sits in the live app today)</h3>
+      <ol>
+        <li>Export labels from Imagery sweep → download <a href="/sudan-chip-train.ipynb">sudan-chip-train.ipynb</a>.</li>
+        <li>Open <a href="https://colab.research.google.com/">Google Colab</a> → Upload notebook. CPU is fine for Path A.</li>
+        <li><code>pip: scikit-learn numpy</code>. Upload <code>ahsr-chip-samples.json</code>.</li>
+        <li>label 0 → class <code>none</code>. If n &lt; 8, synthesize 40 samples/class from the published priors (PRIOR-FIT, not HITL) — do not crash.</li>
+        <li>Pipeline: StandardScaler + LogisticRegression(max_iter=800, solver=lbfgs, class_weight=balanced). 80/20 stratified if n≥40.</li>
+        <li>Unscale coef back to sitroom space; every one of the 8 classes must appear; blend 70% fitted + 30% priors.</li>
+        <li>Download <code>ahsr-chip-weights.json</code> → <strong>Import Colab JSON</strong> in the sitroom. Do not emit ONNX from Path A.</li>
+      </ol>
+
+      <h3>Path B — Mozilla.ai OSM-AI-helper Blueprint (real CV model)</h3>
+      <p>
+        Official notebooks:{" "}
+        <a href="https://colab.research.google.com/github/mozilla-ai/osm-ai-helper/blob/main/demo/create_dataset.ipynb" target="_blank" rel="noopener noreferrer">create_dataset</a>,{" "}
+        <a href="https://colab.research.google.com/github/mozilla-ai/osm-ai-helper/blob/main/demo/finetune_model.ipynb" target="_blank" rel="noopener noreferrer">finetune_model</a>,{" "}
+        <a href="https://colab.research.google.com/github/mozilla-ai/osm-ai-helper/blob/main/demo/run_inference_point.ipynb" target="_blank" rel="noopener noreferrer">run_inference_point</a>.
+        Train area and val area must not geographically overlap (preferred: Chad / South Sudan). Six OSM classes:{" "}
+        aerodrome, helipad, military_landuse, storage_tank, warehouse_yard, apron. Finetune YOLO11m → export{" "}
+        <code>best.onnx</code>. Store under <code>/public</code> or <code>models/</code>; document the 6 names;
+        do <em>not</em> pretend it runs in the sitroom until a worker/wasm path exists. Yellow “new” is a
+        mapping gap / morphology cue — not “we found a base.” We never auto-upload to OSM. Path B does
+        <em>not</em> supervise burn_scar, wreck_air, wreck_bldg, tent camp, convoy, RSF/SAF, weapons, or cargo contents.
+      </p>
+
+      <h3>Path C — optional Sentinel-2 HLS chips (offline CNN)</h3>
+      <p>
+        Only after Path A has real HITL samples with lat/lon. Pull NASA GIBS HLS_S30 tiles at z12–14.
+        Tiny CNN or frozen MobileNet, 8 morphology classes. May export ONNX, but the sitroom cannot load
+        ONNX until onnxruntime-web is wired (next — not fake). Public HLS / Mapbox / Esri browse only —
+        no Maxar / Airbus / Planet scrape.
+      </p>
+      <p>
+        After training: Path A JSON imports immediately. Live sweep keeps using chip-model + tile
+        heuristics until ONNX is wired. Detection click still inspects at yard scale on Esri/Google.
+        Confirm/Reject continues to write chipSamples so Path A can be retrained next week.
       </p>
 
       <h2>What was borrowed from the other workbenches</h2>
@@ -197,20 +230,78 @@ function Methods() {
         <li>High-res or ground media + multi-date satellite + reporting + movement chain.</li>
       </ol>
 
-      <h2>Automated finding (DET)</h2>
+      <h2 id="rsf-ip">RSF indicators-and-patterns (I&amp;P)</h2>
       <p>
-        The DET toggle runs a civilian chip pipeline adapted from the public playbook{" "}
+        The RSF desk is an <strong>indicators-and-patterns</strong> effort: use public satellite browse
+        to identify and monitor RSF facilities, supply routes, equipment movements, and possible
+        launch or support sites in Sudan and neighboring border areas — and to distinguish
+        RSF-linked activity from SAF positions, civilian logistics, and normal commercial traffic.
+        No single image proves ownership or intent. Confidence rises only when multiple signs
+        (vehicle morphology, security layouts, convoy movement, construction, repeated flight
+        activity, corroborating reporting) line up over time. Auto flags stay confidence 1–2 until
+        a human Confirm.
+      </p>
+      <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted">
+        <li>
+          <span className="text-fg">RSF sites inside Sudan</span> — non-SAF compounds near roads,
+          airports, warehouses, borders; newly occupied sites with berms/checkpoints; converted
+          yards/farms; technical/transport parks; rapid expansion; shuttles to airfields and fronts.
+        </li>
+        <li>
+          <span className="text-fg">Potential armories / storage</span> — secured warehouses, berms,
+          blast walls, container stacks, dispersed/revetted parking.{" "}
+          <em>Containers alone are not evidence of arms transfers</em> without military security,
+          escort, movement into a known RSF area, or a consistent link to armed-vehicle concentrations.
+        </li>
+        <li>
+          <span className="text-fg">Flights / air resupply</span> — key question: where do aircraft
+          arrive, what ground vehicles meet them, and where do those vehicles go afterward?
+        </li>
+        <li>
+          <span className="text-fg">Drones / EW cues</span> — open pads with light logistics,
+          antenna/generator clusters. Suspected jamming stays low–moderate without identifiable
+          gear or reliable reporting.
+        </li>
+        <li>
+          <span className="text-fg">Vehicle movements</span> — inventory surges and the chain:
+          arrival → staging → hub → RSF operational area. Log first-seen, count band, route, later
+          front movement.
+        </li>
+        <li>
+          <span className="text-fg">Damage</span> — prefer “damage consistent with an air or drone
+          strike” or “recent explosive damage of undetermined origin.” Do not attribute to SAF
+          solely from damage patterns.
+        </li>
+        <li>
+          <span className="text-fg">Kurmuk / Ethiopia</span> — unofficial compounds are{" "}
+          <em>not</em> automatically RSF-linked (ENDF, regional, militia, commercial, humanitarian
+          remain baselines) until movement into Sudan or corroboration.
+        </li>
+        <li>
+          <span className="text-fg">Libya–Sudan corridor</span> — map Libyan staging → desert
+          transit → Sudan entry → Darfur hub → RSF-controlled area.
+        </li>
+      </ol>
+
+      <h2>Automated finding (DET) — autonomous journalist desk</h2>
+      <p>
+        With <strong>DET</strong> on, the sitroom runs that I&amp;P checklist alone: it rotates
+        blank-tile hunts across Ethiopia (Asosa / Menge / Kurmuk / Blue Nile), SE Libya / Kufra,
+        Chad border (Adré–Amdjarass), Darfur, Kordofan, and Nile BDA theaters every ~75 seconds.
+        It always re-chips the RSF watchlist pins and look-around rings, fuses non-ag FIRMS with
+        scrape/burn morphology, and surfaces camp/build-up, unlisted-pad, yard, berm, and hangar/roof
+        damage <em>candidates</em>. Each hit carries stacked I&amp;P family tags. Party tags come from
+        public reporting / watchlist geography — never from a chip alone. Confirm / Reject is the
+        training step.
+      </p>
+      <p>
+        Pipeline adapted from the public playbook{" "}
         <a href="https://github.com/satellite-image-deep-learning/techniques" target="_blank" rel="noopener noreferrer">
           satellite-image-deep-learning/techniques
         </a>
-        — tiling, image-quality and cloud gates, co-registered bitemporal difference, RGB stand-ins for
-        NDVI/NBR, OSM weak labels, xView2-style damage <em>bins</em> (not classes), multimodal fusion
-        with FIRMS, ADS-B, AIS-typical shipping, news/GDELT wire cues, and a plain-language explanation
-        on every box. The hunt list is a GEOINT desk: BDA, cargo, air, sea, vehicle parks, compounds,
-        non-army pads, earthworks, POL, camps, crossings, desert tracks, foreign-linked nodes, OSM gaps.
-        We do not load YOLO,
-        mmrotate, U-Net, Prithvi, or Clay weights; those need a GPU and still would only produce
-        candidates. Default confidence is 1–2. A box is an observation, not an identification.
+        — tiling, cloud gates, bitemporal difference, RGB stand-ins for NDVI/NBR, OSM weak labels,
+        multimodal fusion with FIRMS / ADS-B / AIS / news / GDELT. YOLO/ONNX is Path B (Colab) and is
+        <em> not</em> claimed to run in the browser yet. Default confidence is 1–2.
       </p>
       <p>
         Resolution gate: HLS is ~30 m. Compact bright pixels are labelled unresolved objects, never

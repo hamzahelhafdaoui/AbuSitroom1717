@@ -36,6 +36,7 @@ export function StatusStrip({
   vesselsLive,
   osmMeta,
   osmN,
+  compact = false,
   className,
 }: {
   pins: number;
@@ -49,6 +50,8 @@ export function StatusStrip({
   vesselsLive: number;
   osmMeta: LiveMeta | null;
   osmN: number;
+  /** Thin health row — does not cover the satellite with a ticker wall. */
+  compact?: boolean;
   className?: string;
 }) {
   const chips = [
@@ -57,6 +60,29 @@ export function StatusStrip({
     feedChip("AIS", vesselsMeta, vesselsLive > 0),
     feedChip("OSM", osmMeta, osmN > 0),
   ];
+
+  if (compact) {
+    return (
+      <div
+        className={cn(
+          "pointer-events-auto flex w-fit max-w-full items-center gap-2 rounded-full border border-border bg-bg/75 px-2.5 py-1 font-mono text-[10px] tabular-nums text-muted backdrop-blur-sm",
+          className,
+        )}
+        role="status"
+        aria-label="Public feed health"
+        title={`${pins} pins · ${maritime} maritime · ${records} records`}
+      >
+        <span className="text-subtle">{pins}·{maritime}</span>
+        <span className="truncate text-thermal">{chips.map((c) => c.split(" · ")[0]).join(" · ")}</span>
+        <span
+          className="shrink-0 rounded-full border border-rsf/60 bg-rsf/20 px-1.5 py-0.5 tracking-wider text-fg"
+          title="Civilian documentation archive. No targeting, fire control, or strike planning."
+        >
+          DOCS
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div

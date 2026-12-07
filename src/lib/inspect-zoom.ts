@@ -2,28 +2,32 @@ import type { DetectHit, DetectKlass } from "@/lib/imagery-detect";
 import type { Flag } from "@/lib/flags";
 import type { FlyTarget } from "@/lib/store";
 
-/** Yard-scale inspect zoom by morphology. Theater zoom is too wide to verify a chip. */
+/**
+ * Yard-scale inspect zoom by morphology (z15–17). Theater zoom is too wide to
+ * verify a chip — even burn/thermal/maritime land on a yard-ish frame so the
+ * analyst can reject quickly. Corridor overview stays slightly wider.
+ */
 export const INSPECT_ZOOM: Record<DetectKlass, number> = {
   wreck_air: 17.0,
   wreck_bldg: 16.7,
-  camp_buildup: 15.7,
-  camp_grid: 15.5,
+  camp_buildup: 15.8,
+  camp_grid: 15.6,
   irregular_pad: 16.0,
   vehicle_park: 16.4,
   cargo_yard: 16.1,
   earthwork: 15.6,
-  pol_storage: 15.4,
+  pol_storage: 15.5,
   possible_damage: 16.0,
-  burn_scar: 14.6,
-  airfield_activity: 14.8,
-  base_compound: 15.2,
-  thermal_cluster: 12.8,
+  burn_scar: 15.4,
+  airfield_activity: 15.6,
+  base_compound: 15.4,
+  thermal_cluster: 15.2,
   unresolved_objects: 15.6,
-  osm_gap: 14.2,
-  crossing_cue: 15.0,
-  maritime: 12.2,
-  corridor_track: 13.4,
-  reporting_cue: 14.6,
+  osm_gap: 15.2,
+  crossing_cue: 15.4,
+  maritime: 15.0,
+  corridor_track: 15.0,
+  reporting_cue: 15.2,
 };
 
 export function inspectZoomForKlass(klass?: DetectKlass, type?: Flag["type"]) {

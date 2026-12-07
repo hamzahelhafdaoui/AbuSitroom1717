@@ -13,6 +13,7 @@ import { RSF_WATCH, WHY_LABEL, type RsfWatchSite } from "@/data/rsf-watch";
 import { VISTA_LEGEND } from "@/lib/vista-map";
 import type { Coincidence } from "@/lib/fusion";
 import { parseWeights, serializeWeights } from "@/lib/chip-model";
+import { IP_FAMILIES, IP_LANGUAGE } from "@/lib/rsf-indicators";
 import { downloadBlob } from "@/lib/utils";
 import { useAppStore } from "@/lib/store";
 import { inspectCam } from "@/lib/inspect-zoom";
@@ -117,8 +118,12 @@ export function FuaePanel({
   rows: FuaeRecord[];
   onOpen: (r: FuaeRecord) => void;
 }) {
+  const [order, setOrder] = useState<"newest" | "oldest">("newest");
   const air = rows.filter((r) => r.kind === "air");
   const sea = rows.filter((r) => r.kind === "sea");
+  const sorted = [...rows].sort((a, b) =>
+    order === "newest" ? b.lastSeen.localeCompare(a.lastSeen) : a.lastSeen.localeCompare(b.lastSeen),
+  );
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3">
       <div className="mb-1 flex items-baseline justify-between gap-2">
@@ -128,15 +133,24 @@ export function FuaePanel({
         </span>
       </div>
       <p className="text-[11px] leading-snug text-subtle">
-        UAE-linked ADS-B and documented UAE–Horn / Red Sea contacts. Route observation from public tracking — not a cargo, weapons, or transfer claim.
+        UAE→Africa flights and ships only. Newest first. Lane crawlers are logged once — not flooded. Route observation from public tracking — not a cargo, weapons, or transfer claim.
       </p>
+      <div className="mt-2">
+        <button
+          type="button"
+          onClick={() => setOrder((o) => (o === "newest" ? "oldest" : "newest"))}
+          className="h-7 rounded-full border border-border px-2.5 font-mono text-[11px] text-fg"
+        >
+          {order === "newest" ? "Newest first" : "Oldest first"}
+        </button>
+      </div>
       {rows.length === 0 ? (
         <p className="mt-6 text-center text-sm text-muted">
           No UAE→Africa contacts this cycle. ADS-B over the desert is a coverage gap, not a negative.
         </p>
       ) : null}
       <ul className="mt-3 space-y-1.5">
-        {rows.map((r) => (
+        {sorted.map((r) => (
           <li key={r.id}>
             <button
               type="button"
@@ -173,13 +187,26 @@ export function RsfWatchPanel({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3">
       <div className="mb-1 flex items-baseline justify-between gap-2">
-        <h2 className="text-xs font-medium uppercase tracking-wider text-subtle">RSF watchlist</h2>
+        <h2 className="text-xs font-medium uppercase tracking-wider text-subtle">RSF I&P desk</h2>
         <span className="font-mono text-[11px] tabular-nums text-muted">{RSF_WATCH.length} sites</span>
       </div>
       <p className="text-[11px] leading-snug text-subtle">
-        Public pins associated with RSF in open reporting or as rear/approach nodes (Libya, Chad, Ethiopia / Blue Nile, Darfur). Watch ≠ occupancy. Confirm on Esri / Google. Not a targeting list.
+        Indicators-and-patterns: facilities, supply routes, equipment movements, possible launch/support sites in Sudan and border areas. Distinguish RSF-linked activity from SAF, civilian logistics, and commercial traffic. Watch ≠ occupancy. Not a targeting list.
       </p>
-      <p className="mt-3 text-[10px] font-medium uppercase tracking-wider text-subtle">Primary</p>
+      <p className="mt-2 text-[10px] leading-snug text-subtle">{IP_LANGUAGE.ownership}</p>
+      <p className="mt-3 text-[10px] font-medium uppercase tracking-wider text-subtle">Checklist DET works</p>
+      <ul className="mt-1 space-y-1.5">
+        {IP_FAMILIES.map((f) => (
+          <li key={f.id} className="rounded-lg border border-border/70 bg-surface/40 px-2.5 py-1.5">
+            <span className="block text-[11px] text-fg">{f.title}</span>
+            <span className="block text-[10px] leading-snug text-subtle">{f.blurb}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[10px] leading-snug text-subtle">{IP_LANGUAGE.containers}</p>
+      <p className="mt-1 text-[10px] leading-snug text-subtle">{IP_LANGUAGE.kurmuk}</p>
+      <p className="mt-1 text-[10px] leading-snug text-subtle">{IP_LANGUAGE.damage}</p>
+      <p className="mt-3 text-[10px] font-medium uppercase tracking-wider text-subtle">Primary pins</p>
       <ul className="mt-1 space-y-1.5">
         {primary.map((w) => (
           <li key={w.id}>
@@ -810,6 +837,57 @@ export function AddReportForm({
   );
 }
 
+export function VistaPanel() {
+  const toggleLayer = useAppStore((s) => s.toggleLayer);
+  const layers = useAppStore((s) => s.layers);
+  const setImagery = useAppStore((s) => s.setImagery);
+  const setFlyTarget = useAppStore((s) => s.setFlyTarget);
+  const on = layers.vista === true;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3">
+      <div className="mb-1 flex items-baseline justify-between gap-2">
+        <h2 className="text-xs font-medium uppercase tracking-wider text-subtle">Vista control map</h2>
+        <button
+          type="button"
+          onClick={() => {
+            if (!on) toggleLayer("vista");
+            setImagery("dark");
+          }}
+          className={cn(
+            "rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-wider",
+            on ? "border-accent bg-accent text-accent-fg" : "border-border text-muted",
+          )}
+        >
+          {on ? "LAYER ON" : "SHOW ON MAP"}
+        </button>
+      </div>
+      <p className="text-[11px] leading-snug text-subtle">
+        Public Google My Map mid=1UXXzhOzKQrp4agyVlCSP6MMhCCj9zvY — every pin and control polygon, English labels. Fills only on the dark basemap. Pins/outlines stay on satellite. Third-party compiled control — not a live frontline, not occupancy.
+      </p>
+      <ul className="mt-3 space-y-1.5">
+        {VISTA_LEGEND.map((m) => (
+          <li key={m.faction} className="flex items-center gap-2 text-[11px] text-muted">
+            <span className="h-2.5 w-4 shrink-0 rounded-sm border" style={{ backgroundColor: `${m.color}55`, borderColor: m.color }} />
+            {m.label}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-[10px] font-medium uppercase tracking-wider text-subtle">Example — Geneina note</p>
+      <button
+        type="button"
+        className="mt-1 rounded-xl border border-border bg-surface/60 p-3 text-left text-[11px] leading-snug text-muted hover:bg-raised"
+        onClick={() => {
+          if (!on) toggleLayer("vista");
+          setFlyTarget(inspectCam({ lat: 13.45, lon: 22.44, zoom: 12.2, label: "Geneina · 15th Division HQ" }));
+        }}
+      >
+        <span className="block text-fg">15th Division HQ / Geneina</span>
+        HQ and whole city of Geneina fell to the militias on 4 Nov 2023 — published Vista note, for review.
+      </button>
+    </div>
+  );
+}
+
 export function ControlLegend({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
     <div className="hud-panel pointer-events-auto w-60 max-w-[78vw] p-2.5">
@@ -896,23 +974,29 @@ export function DetectPanel({
   coincidence?: Coincidence | null;
 }) {
   const [filter, setFilter] = useState<HuntId | "all">("all");
+  const [order, setOrder] = useState<"newest" | "oldest">("newest");
   const fileRef = useRef<HTMLInputElement>(null);
   const modelWeights = useAppStore((s) => s.modelWeights);
   const setModelWeights = useAppStore((s) => s.setModelWeights);
   const chipSamples = useAppStore((s) => s.chipSamples);
+  const requestYardsZoom = useAppStore((s) => s.requestYardsZoom);
+  const setLook = useAppStore((s) => s.setLook);
   const hits = report?.hits ?? [];
   const counts = Object.fromEntries(
     HUNTS.map((h) => [h.id, hits.filter((x) => x.hunts?.includes(h.id)).length]),
   ) as Record<HuntId, number>;
   const shown = hits.filter((h) => filter === "all" || h.hunts?.includes(filter));
   const ranked = [...shown].sort((a, b) => {
+    const ta = a.date ?? "";
+    const tb = b.date ?? "";
+    if (ta !== tb) return order === "newest" ? tb.localeCompare(ta) : ta.localeCompare(tb);
     const w = (h: DetectHit) =>
       (h.id.startsWith("det-scan-") ? 8 : 0) +
       (h.hunts?.includes("bda") ? 4 : 0) +
       (h.hunts?.includes("irreg") ? 3 : 0) +
       (h.hunts?.includes("cargo") || h.hunts?.includes("sea") ? 2 : 0) +
       h.confidence;
-    return w(b) - w(a);
+    return order === "newest" ? w(b) - w(a) : w(a) - w(b);
   });
   const scanN = hits.filter((h) => h.id.startsWith("det-scan-")).length;
   return (
@@ -925,9 +1009,18 @@ export function DetectPanel({
       </div>
       <p className="border-t border-border px-2.5 py-1.5 text-[10px] leading-snug text-subtle">
         {report?.note ??
-          "GEOINT desk — BDA, cargo, air, sea, vehicles, pads, berms, POL, camps, crossings. Candidates, not IDs."}
-        {" "}Click a row to slew to high-res at yard scale.
+          "RSF I&P desk: sites, storage, air meet, drone/EW cues, vehicle chains, BDA — Kurmuk / Ethiopia, Libya–Darfur, Blue Nile, Chad. Multi-sign only. Not IDs. Not occupancy."}
+        {" "}Click → Esri at yard scale. Confirm/Reject trains the chip model.
       </p>
+      <div className="flex flex-wrap gap-1 border-t border-border px-2.5 py-1.5">
+        <button
+          type="button"
+          onClick={() => setOrder((o) => (o === "newest" ? "oldest" : "newest"))}
+          className="h-6 rounded-full border border-border px-2 font-mono text-[10px] text-fg"
+        >
+          {order === "newest" ? "Newest first" : "Oldest first"}
+        </button>
+      </div>
       {coincidence ? (
         <div className="border-t border-border px-2.5 py-1.5">
           <div className="flex items-center justify-between font-mono text-[10px] tracking-wide">
@@ -979,7 +1072,11 @@ export function DetectPanel({
               <li key={h.id}>
                 <button
                   type="button"
-                  onClick={() => onOpen(h)}
+                  onClick={() => {
+                    requestYardsZoom();
+                    setLook("none");
+                    onOpen(h);
+                  }}
                   className="flex w-full items-start gap-2 px-2.5 py-1.5 text-left hover:bg-raised"
                 >
                   <span
@@ -993,7 +1090,13 @@ export function DetectPanel({
                       {meta.short} · c{Math.min(2, h.confidence)}
                       {h.change != null ? ` · Δ${h.change}` : ""}
                       {h.cloud !== "unknown" ? ` · ${h.cloud}` : ""}
+                      {h.ipFamilies?.length ? ` · I&P ${h.ipFamilies.join("+")}` : ""}
                     </span>
+                    {h.ipCaution ? (
+                      <span className="mt-0.5 line-clamp-2 block text-[9px] leading-snug text-muted">
+                        {h.ipCaution}
+                      </span>
+                    ) : null}
                   </span>
                 </button>
               </li>

@@ -1,6 +1,6 @@
 import { n as require_jsx_runtime } from "../_libs/radix-ui__react-context+react.mjs";
 import { t as DocPage } from "./doc-page-CHcT7Jif.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/methods-D_49H7pX.js
+//#region node_modules/.nitro/vite/services/ssr/assets/methods-kaTjKVN8.js
 var import_jsx_runtime = require_jsx_runtime();
 function Methods() {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DocPage, {
@@ -46,24 +46,46 @@ function Methods() {
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Sentinel-1 RTC browse (public Planetary Computer scene, not a commercial SAR stack) sits next to optical in the basemap row. It is there for cloud gaps over Darfur and Kordofan. A cloudy Sentinel-2 granule is a coverage gap, not a negative, and the cloud chip says so. S1 does not identify vehicles, does not prove a damage type, and speckle is not wreckage. DET boxes do not run on this layer. One scene is not a mosaic." }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 				id: "colab",
-				children: "Train a better chip model on Google Colab"
+				children: "Three training paths (do not collapse them)"
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "The sitroom’s auto-find is a weak-supervised linear classifier on seven chip stats (blobs, HV edges, edge density, excess-green, red, bitemporal delta, mean luminance). Confirm / Reject in the queue is the training step. That is not YOLO. To fit a stronger model on the same blueprint classes, use Colab:" }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
+				"This sitroom has ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "two live scoring loops" }),
+				" and ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "one Colab/YOLO loop" }),
+				". Do not claim YOLO is running in the browser until ONNX is actually wired."
+			] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { children: "Path 0 — always on (weak chip classifier)" }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
+				"File: ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "src/lib/chip-model.ts" }),
+				". Features in order:",
+				" ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "blobs, hv, edge, exg, red, delta, meanL" }),
+				". Argmax over eight morphology classes:",
+				" ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "none camp veh berm burn wreck_air wreck_bldg cargo" }),
+				". Confirm / Reject in the queue calls ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "trainChip" }),
+				" (LR = 0.04) and persists weights + the last 400 samples in Zustand",
+				" ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "ahsr-sudan-v2" }),
+				". Party (SAF/RSF) is never trained from a chip — only from public reporting / the watchlist. Export ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "ahsr-chip-samples.json" }),
+				" and",
+				" ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "ahsr-chip-weights.json" }),
+				" from the Imagery sweep panel. Need ≥20 labeled chips (50+ better, stratified) before Path A is worth running."
+			] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { children: "Path A — Colab logistic on the 7 features (fast, sits in the live app today)" }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("ol", { children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
-					"In the imagery sweep panel, press ",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Export labels" }),
-					" (your Confirm/Reject chips) and ",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Export weights" }),
-					" (current priors)."
-				] }),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
-					"Download ",
+					"Export labels from Imagery sweep → download ",
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
 						href: "/sudan-chip-train.ipynb",
 						children: "sudan-chip-train.ipynb"
 					}),
-					" from this workbench."
+					"."
 				] }),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
 					"Open ",
@@ -71,45 +93,73 @@ function Methods() {
 						href: "https://colab.research.google.com/",
 						children: "Google Colab"
 					}),
-					" → File → Upload notebook → the ipynb."
+					" → Upload notebook. CPU is fine for Path A."
 				] }),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Runtime → Change runtime type → GPU (T4 is enough)." }),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
-					"Upload ",
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "pip: scikit-learn numpy" }),
+					". Upload ",
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "ahsr-chip-samples.json" }),
-					" when the notebook asks. It trains a multinomial logistic model on the seven features (and optionally pulls Sentinel-2 HLS chips around each lat/lon if you enable Path B)."
+					"."
 				] }),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
-					"The last cell writes ",
+					"label 0 → class ",
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "none" }),
+					". If n < 8, synthesize 40 samples/class from the published priors (PRIOR-FIT, not HITL) — do not crash."
+				] }),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Pipeline: StandardScaler + LogisticRegression(max_iter=800, solver=lbfgs, class_weight=balanced). 80/20 stratified if n≥40." }),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "Unscale coef back to sitroom space; every one of the 8 classes must appear; blend 70% fitted + 30% priors." }),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
+					"Download ",
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "ahsr-chip-weights.json" }),
-					". Download it."
-				] }),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
-					"Back in the sitroom, ",
+					" → ",
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Import Colab JSON" }),
-					". The next sweep uses those weights. Confirm/Reject still updates them online."
+					" in the sitroom. Do not emit ONNX from Path A."
 				] })
 			] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { children: "Path B — Mozilla.ai OSM-AI-helper Blueprint (real CV model)" }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
-				"Blueprint classes: ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "camp" }),
-				", ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "veh" }),
-				", ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "berm" }),
-				", ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "burn" }),
+				"Official notebooks:",
+				" ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
+					href: "https://colab.research.google.com/github/mozilla-ai/osm-ai-helper/blob/main/demo/create_dataset.ipynb",
+					target: "_blank",
+					rel: "noopener noreferrer",
+					children: "create_dataset"
+				}),
 				",",
 				" ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "wreck_air" }),
-				", ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "wreck_bldg" }),
-				", ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "cargo" }),
-				", ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "none" }),
-				". Label morphology, not weapons. A burn scar is a scar. A pad is a pad. Occupancy and cargo remain human calls."
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
+					href: "https://colab.research.google.com/github/mozilla-ai/osm-ai-helper/blob/main/demo/finetune_model.ipynb",
+					target: "_blank",
+					rel: "noopener noreferrer",
+					children: "finetune_model"
+				}),
+				",",
+				" ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
+					href: "https://colab.research.google.com/github/mozilla-ai/osm-ai-helper/blob/main/demo/run_inference_point.ipynb",
+					target: "_blank",
+					rel: "noopener noreferrer",
+					children: "run_inference_point"
+				}),
+				". Train area and val area must not geographically overlap (preferred: Chad / South Sudan). Six OSM classes:",
+				" ",
+				"aerodrome, helipad, military_landuse, storage_tank, warehouse_yard, apron. Finetune YOLO11m → export",
+				" ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "best.onnx" }),
+				". Store under ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "/public" }),
+				" or ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("code", { children: "models/" }),
+				"; document the 6 names; do ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", { children: "not" }),
+				" pretend it runs in the sitroom until a worker/wasm path exists. Yellow “new” is a mapping gap / morphology cue — not “we found a base.” We never auto-upload to OSM. Path B does",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", { children: "not" }),
+				" supervise burn_scar, wreck_air, wreck_bldg, tent camp, convoy, RSF/SAF, weapons, or cargo contents."
 			] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { children: "Path C — optional Sentinel-2 HLS chips (offline CNN)" }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Only after Path A has real HITL samples with lat/lon. Pull NASA GIBS HLS_S30 tiles at z12–14. Tiny CNN or frozen MobileNet, 8 morphology classes. May export ONNX, but the sitroom cannot load ONNX until onnxruntime-web is wired (next — not fake). Public HLS / Mapbox / Esri browse only — no Maxar / Airbus / Planet scrape." }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "After training: Path A JSON imports immediately. Live sweep keeps using chip-model + tile heuristics until ONNX is wired. Detection click still inspects at yard scale on Esri/Google. Confirm/Reject continues to write chipSamples so Path A can be retrained next week." }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: "What was borrowed from the other workbenches" }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Public-code ideas only — not their brand, not their keys, not targeting:" }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("ul", { children: [
@@ -147,9 +197,74 @@ function Methods() {
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: "High-res or ground media + multi-date satellite + reporting + movement chain." })
 				]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: "Automated finding (DET)" }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+				id: "rsf-ip",
+				children: "RSF indicators-and-patterns (I&P)"
+			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
-				"The DET toggle runs a civilian chip pipeline adapted from the public playbook",
+				"The RSF desk is an ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "indicators-and-patterns" }),
+				" effort: use public satellite browse to identify and monitor RSF facilities, supply routes, equipment movements, and possible launch or support sites in Sudan and neighboring border areas — and to distinguish RSF-linked activity from SAF positions, civilian logistics, and normal commercial traffic. No single image proves ownership or intent. Confidence rises only when multiple signs (vehicle morphology, security layouts, convoy movement, construction, repeated flight activity, corroborating reporting) line up over time. Auto flags stay confidence 1–2 until a human Confirm."
+			] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("ol", {
+				className: "list-decimal space-y-2 pl-5 text-sm leading-relaxed text-muted",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-fg",
+						children: "RSF sites inside Sudan"
+					}), " — non-SAF compounds near roads, airports, warehouses, borders; newly occupied sites with berms/checkpoints; converted yards/farms; technical/transport parks; rapid expansion; shuttles to airfields and fronts."] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-fg",
+							children: "Potential armories / storage"
+						}),
+						" — secured warehouses, berms, blast walls, container stacks, dispersed/revetted parking.",
+						" ",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", { children: "Containers alone are not evidence of arms transfers" }),
+						" without military security, escort, movement into a known RSF area, or a consistent link to armed-vehicle concentrations."
+					] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-fg",
+						children: "Flights / air resupply"
+					}), " — key question: where do aircraft arrive, what ground vehicles meet them, and where do those vehicles go afterward?"] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-fg",
+						children: "Drones / EW cues"
+					}), " — open pads with light logistics, antenna/generator clusters. Suspected jamming stays low–moderate without identifiable gear or reliable reporting."] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-fg",
+						children: "Vehicle movements"
+					}), " — inventory surges and the chain: arrival → staging → hub → RSF operational area. Log first-seen, count band, route, later front movement."] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-fg",
+						children: "Damage"
+					}), " — prefer “damage consistent with an air or drone strike” or “recent explosive damage of undetermined origin.” Do not attribute to SAF solely from damage patterns."] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-fg",
+							children: "Kurmuk / Ethiopia"
+						}),
+						" — unofficial compounds are",
+						" ",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", { children: "not" }),
+						" automatically RSF-linked (ENDF, regional, militia, commercial, humanitarian remain baselines) until movement into Sudan or corroboration."
+					] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-fg",
+						children: "Libya–Sudan corridor"
+					}), " — map Libyan staging → desert transit → Sudan entry → Darfur hub → RSF-controlled area."] })
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: "Automated finding (DET) — autonomous journalist desk" }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
+				"With ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "DET" }),
+				" on, the sitroom runs that I&P checklist alone: it rotates blank-tile hunts across Ethiopia (Asosa / Menge / Kurmuk / Blue Nile), SE Libya / Kufra, Chad border (Adré–Amdjarass), Darfur, Kordofan, and Nile BDA theaters every ~75 seconds. It always re-chips the RSF watchlist pins and look-around rings, fuses non-ag FIRMS with scrape/burn morphology, and surfaces camp/build-up, unlisted-pad, yard, berm, and hangar/roof damage ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", { children: "candidates" }),
+				". Each hit carries stacked I&P family tags. Party tags come from public reporting / watchlist geography — never from a chip alone. Confirm / Reject is the training step."
+			] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
+				"Pipeline adapted from the public playbook",
 				" ",
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
 					href: "https://github.com/satellite-image-deep-learning/techniques",
@@ -157,9 +272,9 @@ function Methods() {
 					rel: "noopener noreferrer",
 					children: "satellite-image-deep-learning/techniques"
 				}),
-				"— tiling, image-quality and cloud gates, co-registered bitemporal difference, RGB stand-ins for NDVI/NBR, OSM weak labels, xView2-style damage ",
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", { children: "bins" }),
-				" (not classes), multimodal fusion with FIRMS, ADS-B, AIS-typical shipping, news/GDELT wire cues, and a plain-language explanation on every box. The hunt list is a GEOINT desk: BDA, cargo, air, sea, vehicle parks, compounds, non-army pads, earthworks, POL, camps, crossings, desert tracks, foreign-linked nodes, OSM gaps. We do not load YOLO, mmrotate, U-Net, Prithvi, or Clay weights; those need a GPU and still would only produce candidates. Default confidence is 1–2. A box is an observation, not an identification."
+				"— tiling, cloud gates, bitemporal difference, RGB stand-ins for NDVI/NBR, OSM weak labels, multimodal fusion with FIRMS / ADS-B / AIS / news / GDELT. YOLO/ONNX is Path B (Colab) and is",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", { children: " not" }),
+				" claimed to run in the browser yet. Default confidence is 1–2."
 			] }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Resolution gate: HLS is ~30 m. Compact bright pixels are labelled unresolved objects, never a vehicle or aircraft census. High-res Esri is morphology only and is not a dated scene. Sentinel-1 is available as a separate cloud-gap layer and is not used for vehicle census or DET boxes. Freight smear on OSM roads is “possible moving vehicles · not a count.” Agricultural FIRMS is negative evidence. Confirm / reject / needs-imagery is the active-learning loop. Auto boxes stay confidence 1 or 2 until a human confirms." }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { children: "Reproducibility" }),

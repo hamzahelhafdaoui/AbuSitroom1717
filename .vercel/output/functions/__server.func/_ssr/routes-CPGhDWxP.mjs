@@ -16,11 +16,12 @@ import { t as createRequestCache } from "./request-cache-DFna8z3y.mjs";
 import { a as CITATIONS, c as FLIGHTS, d as OSM_SEED, h as WATCH_BOXES, i as CHANNEL_TONE, l as GDELT_ARCHIVE, m as VESSEL_SEED, n as ALERTS, o as FEED_CHANNELS, p as SITES, s as FEED_SEED, u as OBSERVATIONS } from "./warroom-data-BOQ284NZ.mjs";
 import { a as laneVessels, i as deadReckonVessel, o as mergeFlights, r as deadReckon, t as SEA_LANES } from "./traffic-B-VBTKMO.mjs";
 import { n as create } from "../_libs/zustand.mjs";
-import { a as featuresFromShape, c as parseWeights, d as useAppStore, i as DEFAULT_WEIGHTS, l as predictChip, n as ControlDesk, o as ingestLive, p as useVisibleBoxes, r as ControlDeskLoader, s as modelToKlass, u as serializeWeights } from "./control-desk-DDGyq2Ko.mjs";
+import { a as featuresFromShape, c as parseWeights, d as useAppStore, i as DEFAULT_WEIGHTS, l as predictChip, n as ControlDesk, o as ingestLive, p as useVisibleBoxes, r as ControlDeskLoader, s as modelToKlass, u as serializeWeights } from "./control-desk-BdiaLfpW.mjs";
 import { r as scanInput } from "./satellite-analysis-CBblDv6Y.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-OD9MOGox.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-CPGhDWxP.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
+/** Covering box for Sudan + corridors used by the keyed area API. */
 var getFirmsWindow = createServerFn({ method: "GET" }).inputValidator((data) => {
 	return { window: data?.window === "48h" || data?.window === "7d" ? data.window : "24h" };
 }).handler(createSsrRpc("04fa879f1446127c8795b4400dd1711eeb2c60c38332fdebd952c071084b2587"));
@@ -582,7 +583,8 @@ function huntsFromKlass(klass) {
 		case "camp_buildup": return [
 			"camp",
 			"pad",
-			"veh"
+			"veh",
+			"irreg"
 		];
 		default: return ["pad"];
 	}
@@ -590,6 +592,1074 @@ function huntsFromKlass(klass) {
 var FX_RE = /uae|emirati|dhafra|minhad|jebel ali|fujairah|assab|berbera|bosaso|kufra|al khadim|dp world/i;
 function isForeignLinked(s) {
 	return FX_RE.test(`${s.name} ${s.notes} ${s.admin2}`);
+}
+/** RSF-associated watchlist from public reporting + archive pins. Occupancy not claimed. */
+var RSF_WATCH = [
+	{
+		id: "rw-hsnn",
+		siteId: "hsnn",
+		name: "Nyala Airport",
+		lat: 12.0535,
+		lon: 24.9562,
+		place: "South Darfur",
+		why: "airfield",
+		note: "Open reporting treats Nyala as an RSF-associated air hub. Apron change and nearby published SAM reporting are the watch, not occupancy from this desk.",
+		sourceLabel: "archive + @AfriMEOSINT",
+		lastSeen: "2026-09-08",
+		watch: "primary"
+	},
+	{
+		id: "rw-nyala-sam",
+		siteId: "nyala-sam",
+		name: "Nyala Airport — published SAM site",
+		lat: 12.061,
+		lon: 24.962,
+		place: "South Darfur",
+		why: "sam-reporting",
+		note: "@AfriMEOSINT (Apr 2025) described TELs and C2-typical vehicles near Nyala Airport, later named as FK-2000-typical SHORAD. Pin is the published location. Not a weapons identification from this desk.",
+		sourceLabel: "@AfriMEOSINT (X)",
+		sourceUrl: "https://x.com/AfriMEOSINT/status/1912460578028745036",
+		lastSeen: "2025-04-16",
+		watch: "primary"
+	},
+	{
+		id: "rw-hsfs",
+		siteId: "hsfs",
+		name: "El Fasher Airport",
+		lat: 13.6148,
+		lon: 25.3246,
+		place: "North Darfur",
+		why: "control-reporting",
+		note: "Late-2025 open reporting described a change of control in El Fasher. Watch the airfield, Saudi Hospital, and Zamzam as civilian-harm / logistics nodes.",
+		sourceLabel: "archive",
+		lastSeen: "2026-09-06",
+		watch: "primary"
+	},
+	{
+		id: "rw-hsgn",
+		siteId: "hsgn",
+		name: "El Geneina Airport",
+		lat: 13.4817,
+		lon: 22.4657,
+		place: "West Darfur",
+		why: "airfield",
+		note: "West Darfur strip on the Adré corridor. Vehicle parks here are logged, not typed.",
+		sourceLabel: "archive",
+		lastSeen: "2026-09-03",
+		watch: "primary"
+	},
+	{
+		id: "rw-se-libya",
+		siteId: "se-libya-camp",
+		name: "SE Libya desert camp (approx.)",
+		lat: 22.35,
+		lon: 23.05,
+		place: "Kufra approaches, Libya",
+		why: "published-camp",
+		note: "@AfriMEOSINT (Jun 2026 stills, posted 13 Sep): ~300 technicals, fuel/water trailers, container trucks described as staged before a Kordofan push. Coordinates approximate. RSF-linked in that reporting — movement into Sudan not shown here.",
+		sourceLabel: "@AfriMEOSINT (X)",
+		sourceUrl: "https://x.com/AfriMEOSINT/status/2098986948584980880",
+		lastSeen: "2026-06-01",
+		watch: "primary"
+	},
+	{
+		id: "rw-subul",
+		siteId: "subul-salam",
+		name: "Subul al-Salam compound (Kufra)",
+		lat: 24.22,
+		lon: 23.28,
+		place: "Kufra, Libya",
+		why: "rear-logistics",
+		note: "LNA-mapped battalion compound. @AfriMEOSINT logged technicals/trailers massing Aug–8 Sep plus two new structures. Not an RSF identification. Change is the observation on the Libya–Darfur approach.",
+		sourceLabel: "@AfriMEOSINT (X)",
+		sourceUrl: "https://x.com/AfriMEOSINT/status/2098588375158497766",
+		lastSeen: "2026-09-08",
+		watch: "approach"
+	},
+	{
+		id: "rw-kufra",
+		siteId: "kufra-afld",
+		name: "Kufra / Al Jawf Airport",
+		lat: 24.1787,
+		lon: 23.314,
+		place: "Libya",
+		why: "rear-logistics",
+		note: "8 Sep stills: ~3 IL-76TD-typical + ATR-72-typical on the apron. Cargo traffic is a watch, type ≠ payload.",
+		sourceLabel: "@AfriMEOSINT (X)",
+		sourceUrl: "https://x.com/AfriMEOSINT/status/2098546872570851768",
+		lastSeen: "2026-09-08",
+		watch: "approach"
+	},
+	{
+		id: "rw-amdjarass",
+		siteId: "amdjarass",
+		name: "Amdjarass airstrip (Chad)",
+		lat: 15.97096,
+		lon: 22.77059,
+		place: "Ennedi-Est, Chad",
+		why: "rear-logistics",
+		note: "Open reporting names Amdjarass in RSF-rear / UAE-linked logistics stories. Pin is the public strip.",
+		sourceLabel: "archive",
+		lastSeen: "2026-09-01",
+		watch: "approach"
+	},
+	{
+		id: "rw-adre",
+		siteId: "adre",
+		name: "Adré humanitarian hub (Chad)",
+		lat: 13.526,
+		lon: 22.198,
+		place: "Ouaddaï, Chad",
+		why: "border-node",
+		note: "Humanitarian baseline first. Staging on the Geneina approach is logged separately from the camp.",
+		sourceLabel: "archive",
+		lastSeen: "2026-09-01",
+		watch: "approach"
+	},
+	{
+		id: "rw-haso",
+		siteId: "haso",
+		name: "Asosa Airport (HASO)",
+		lat: 10.0186,
+		lon: 34.586,
+		place: "Benishangul-Gumuz, Ethiopia",
+		why: "rear-logistics",
+		note: "Blue Nile approach. Sentinel-2 sequence 20 Aug–7 Sep: ~4 IL-76TD-typical on the apron. Open reporting links some rotations to Al Ain. Airbridge is a hypothesis until a chain into Sudan is shown.",
+		sourceLabel: "@AfriMEOSINT (X)",
+		sourceUrl: "https://x.com/AfriMEOSINT/status/2098462642910220459",
+		lastSeen: "2026-09-07",
+		watch: "primary"
+	},
+	{
+		id: "rw-asosa-endf",
+		siteId: "asosa-endf",
+		name: "Asosa outskirts compound",
+		lat: 10.05,
+		lon: 34.55,
+		place: "Ethiopia / Blue Nile approach",
+		why: "published-camp",
+		note: "Planet/Airbus posts: technicals, car-carriers, tents, fuel tanks. Default actor undetermined Ethiopian or other local until a movement chain is shown.",
+		sourceLabel: "archive OSINT",
+		lastSeen: "2026-05-21",
+		watch: "primary"
+	},
+	{
+		id: "rw-menge",
+		siteId: "menge",
+		name: "Menge approaches",
+		lat: 10.65,
+		lon: 34.77,
+		place: "Ethiopia / Blue Nile",
+		why: "border-node",
+		note: "Rural strip east of Asosa on the Kurmuk corridor. Berms/tents logged as change — not an army ID.",
+		sourceLabel: "archive",
+		lastSeen: "2026-08-20",
+		watch: "approach"
+	},
+	{
+		id: "rw-kurmuk",
+		name: "Kurmuk approaches",
+		lat: 10.55,
+		lon: 34.28,
+		place: "Blue Nile State",
+		why: "border-node",
+		note: "Eastern front town. Telegram control-map updates in 2026 described RSF/SPLM-N pressure. Watch pads on both sides of the line.",
+		sourceLabel: "archive reporting",
+		lastSeen: "2026-03-23",
+		watch: "primary"
+	}
+];
+var WHY_LABEL = {
+	"control-reporting": "Control reporting",
+	"rear-logistics": "Rear / logistics",
+	"published-camp": "Published camp",
+	"sam-reporting": "Published SAM cue",
+	airfield: "Airfield",
+	"border-node": "Border node"
+};
+function rsfWatchResolved() {
+	return RSF_WATCH.map((w) => {
+		const site = w.siteId ? SITES.find((s) => s.id === w.siteId) : void 0;
+		return {
+			...w,
+			lat: site?.lat ?? w.lat,
+			lon: site?.lon ?? w.lon
+		};
+	});
+}
+/**
+* Autonomous OSINT-journalist hunt desk.
+* Seeds blank-tile sweeps and fusion leads the way a military-OSINT reporter
+* would work a night: rear pads, desert camps, strike/scrape cues, corridor chains.
+* Observation language only. Not fire-control. HITL required on every auto flag.
+*/
+/**
+* Priority AOIs a Sudan-corridor desk actually works.
+* Includes Ethiopia (Blue Nile approach), SE Libya / Kufra, Chad border,
+* Darfur, Kordofan, and known BDA theaters.
+*/
+var DESK_SECTORS = [
+	{
+		id: "khartoum-bda",
+		name: "Khartoum / Omdurman BDA",
+		west: 32.2,
+		south: 15.35,
+		east: 32.75,
+		north: 15.85,
+		step: .08,
+		mode: "bda",
+		weight: 5,
+		tags: ["bda", "saf"]
+	},
+	{
+		id: "fasher-bda",
+		name: "El Fasher BDA ring",
+		west: 25.15,
+		south: 13.45,
+		east: 25.55,
+		north: 13.8,
+		step: .07,
+		mode: "bda",
+		weight: 5,
+		tags: [
+			"bda",
+			"rsf",
+			"camp"
+		]
+	},
+	{
+		id: "nyala-bda",
+		name: "Nyala BDA / apron",
+		west: 24.85,
+		south: 11.95,
+		east: 25.15,
+		north: 12.2,
+		step: .06,
+		mode: "bda",
+		weight: 5,
+		tags: [
+			"bda",
+			"rsf",
+			"air"
+		]
+	},
+	{
+		id: "geneina-bda",
+		name: "Geneina scrape ring",
+		west: 22.3,
+		south: 13.35,
+		east: 22.6,
+		north: 13.6,
+		step: .07,
+		mode: "bda",
+		weight: 4,
+		tags: ["bda", "rsf"]
+	},
+	{
+		id: "wad-madani-bda",
+		name: "Wad Madani belt",
+		west: 33.35,
+		south: 14.25,
+		east: 33.65,
+		north: 14.55,
+		step: .08,
+		mode: "bda",
+		weight: 3,
+		tags: ["bda"]
+	},
+	{
+		id: "se-libya-camp",
+		name: "SE Libya published camp box",
+		west: 22.5,
+		south: 21.9,
+		east: 23.6,
+		north: 22.8,
+		step: .09,
+		mode: "desert",
+		weight: 6,
+		tags: [
+			"camp",
+			"rsf",
+			"chain",
+			"veh"
+		]
+	},
+	{
+		id: "kufra-apron",
+		name: "Kufra / Al Jawf apron",
+		west: 23.05,
+		south: 23.95,
+		east: 23.55,
+		north: 24.4,
+		step: .08,
+		mode: "desert",
+		weight: 5,
+		tags: [
+			"air",
+			"cargo",
+			"chain",
+			"fx"
+		]
+	},
+	{
+		id: "kufra-south",
+		name: "Kufra→Darfur tracks",
+		west: 22.6,
+		south: 21.2,
+		east: 24.5,
+		north: 23.9,
+		step: .22,
+		mode: "desert",
+		weight: 4,
+		tags: [
+			"track",
+			"chain",
+			"rsf"
+		]
+	},
+	{
+		id: "subul-salam",
+		name: "Subul al-Salam approaches",
+		west: 23.05,
+		south: 24,
+		east: 23.5,
+		north: 24.4,
+		step: .08,
+		mode: "desert",
+		weight: 4,
+		tags: [
+			"pad",
+			"veh",
+			"chain"
+		]
+	},
+	{
+		id: "asosa-apron",
+		name: "Asosa apron / IL-76 watch",
+		west: 34.4,
+		south: 9.85,
+		east: 34.75,
+		north: 10.2,
+		step: .07,
+		mode: "desert",
+		weight: 6,
+		tags: [
+			"air",
+			"cargo",
+			"chain",
+			"irreg"
+		]
+	},
+	{
+		id: "asosa-outskirts",
+		name: "Asosa outskirts compounds",
+		west: 34.35,
+		south: 9.9,
+		east: 34.8,
+		north: 10.35,
+		step: .08,
+		mode: "desert",
+		weight: 5,
+		tags: [
+			"camp",
+			"veh",
+			"irreg",
+			"pad"
+		]
+	},
+	{
+		id: "menge-corridor",
+		name: "Menge / Kurmuk approaches",
+		west: 34.4,
+		south: 10.3,
+		east: 35,
+		north: 10.9,
+		step: .1,
+		mode: "desert",
+		weight: 5,
+		tags: [
+			"pad",
+			"irreg",
+			"chain",
+			"xing"
+		]
+	},
+	{
+		id: "kurmuk-town",
+		name: "Kurmuk unofficial-compound hunt",
+		west: 34.15,
+		south: 10.4,
+		east: 34.45,
+		north: 10.7,
+		step: .06,
+		mode: "desert",
+		weight: 6,
+		tags: [
+			"irreg",
+			"pad",
+			"xing",
+			"chain",
+			"veh"
+		]
+	},
+	{
+		id: "blue-nile",
+		name: "Blue Nile / Kurmuk Sudan side",
+		west: 33.9,
+		south: 10.2,
+		east: 34.5,
+		north: 11,
+		step: .09,
+		mode: "desert",
+		weight: 5,
+		tags: [
+			"rsf",
+			"pad",
+			"camp",
+			"xing"
+		]
+	},
+	{
+		id: "bahir-dar",
+		name: "Bahir Dar shelter belt",
+		west: 37.25,
+		south: 11.45,
+		east: 37.55,
+		north: 11.75,
+		step: .08,
+		mode: "urban",
+		weight: 3,
+		tags: ["camp", "irreg"]
+	},
+	{
+		id: "adre-amd",
+		name: "Adré–Amdjarass corridor",
+		west: 21.3,
+		south: 13.2,
+		east: 22.75,
+		north: 16.2,
+		step: .2,
+		mode: "desert",
+		weight: 4,
+		tags: [
+			"xing",
+			"chain",
+			"fx",
+			"camp"
+		]
+	},
+	{
+		id: "amdjarass",
+		name: "Amdjarass strip ring",
+		west: 22.55,
+		south: 15.8,
+		east: 22.95,
+		north: 16.15,
+		step: .07,
+		mode: "desert",
+		weight: 4,
+		tags: [
+			"air",
+			"fx",
+			"chain"
+		]
+	},
+	{
+		id: "goz-beida",
+		name: "Goz Beida approaches",
+		west: 21.2,
+		south: 12.05,
+		east: 21.7,
+		north: 12.45,
+		step: .08,
+		mode: "desert",
+		weight: 3,
+		tags: ["camp", "xing"]
+	},
+	{
+		id: "n-darfur-out",
+		name: "N Darfur wadis / pads",
+		west: 24.2,
+		south: 13,
+		east: 26.4,
+		north: 14.6,
+		step: .18,
+		mode: "desert",
+		weight: 4,
+		tags: [
+			"rsf",
+			"camp",
+			"veh",
+			"berm"
+		]
+	},
+	{
+		id: "s-darfur-out",
+		name: "S Darfur ring",
+		west: 24,
+		south: 11.3,
+		east: 25.8,
+		north: 12.6,
+		step: .16,
+		mode: "desert",
+		weight: 4,
+		tags: [
+			"rsf",
+			"camp",
+			"veh"
+		]
+	},
+	{
+		id: "w-kordofan",
+		name: "W Kordofan tracks",
+		west: 27,
+		south: 11,
+		east: 30,
+		north: 13.4,
+		step: .25,
+		mode: "desert",
+		weight: 3,
+		tags: [
+			"rsf",
+			"track",
+			"veh"
+		]
+	},
+	{
+		id: "el-obeid",
+		name: "El Obeid / Kordofan hub",
+		west: 29.9,
+		south: 12.9,
+		east: 30.5,
+		north: 13.4,
+		step: .09,
+		mode: "urban",
+		weight: 3,
+		tags: [
+			"pad",
+			"cargo",
+			"rsf"
+		]
+	},
+	{
+		id: "babanusa",
+		name: "Babanusa approaches",
+		west: 27.9,
+		south: 11.1,
+		east: 28.5,
+		north: 11.55,
+		step: .09,
+		mode: "desert",
+		weight: 3,
+		tags: [
+			"rsf",
+			"track",
+			"pad"
+		]
+	},
+	{
+		id: "port-sudan",
+		name: "Port Sudan yards",
+		west: 36.8,
+		south: 19.1,
+		east: 37.4,
+		north: 19.8,
+		step: .1,
+		mode: "urban",
+		weight: 3,
+		tags: [
+			"cargo",
+			"sea",
+			"saf"
+		]
+	},
+	{
+		id: "dongola",
+		name: "Dongola north pads",
+		west: 30.2,
+		south: 18.75,
+		east: 31.2,
+		north: 19.65,
+		step: .14,
+		mode: "desert",
+		weight: 2,
+		tags: ["pad", "saf"]
+	},
+	{
+		id: "white-nile",
+		name: "Kosti / Rabak yards",
+		west: 32.3,
+		south: 12.9,
+		east: 32.9,
+		north: 13.5,
+		step: .1,
+		mode: "urban",
+		weight: 2,
+		tags: ["camp", "cargo"]
+	},
+	{
+		id: "wadi-seidna",
+		name: "Wadi Sayyidna hangars",
+		west: 32.45,
+		south: 15.7,
+		east: 32.65,
+		north: 15.9,
+		step: .05,
+		mode: "bda",
+		weight: 4,
+		tags: [
+			"bda",
+			"air",
+			"saf"
+		]
+	}
+];
+function cellKey$1(lat, lon) {
+	return `${lat.toFixed(3)}:${lon.toFixed(3)}`;
+}
+/** Rotate through priority cells so each DET cycle looks at a fresh slice. */
+function deskSweepCells(known, budget = 36) {
+	const out = [];
+	const seen = /* @__PURE__ */ new Set();
+	for (const sector of DESK_SECTORS) for (let lat = sector.south + sector.step / 2; lat < sector.north; lat += sector.step) for (let lon = sector.west + sector.step / 2; lon < sector.east; lon += sector.step) {
+		const k = cellKey$1(lat, lon);
+		if (seen.has(k)) continue;
+		if (nearest(lat, lon, known, 5)) continue;
+		seen.add(k);
+		out.push({
+			lat,
+			lon,
+			sector
+		});
+	}
+	const slot = Math.floor(Date.now() / 75e3);
+	return out.map((c, i) => ({
+		c,
+		k: (i * 19 + slot * 31) % 1009 - c.sector.weight * 40
+	})).sort((a, b) => a.k - b.k).map((x) => x.c).slice(0, budget);
+}
+/** Geographic corridor tags for a lat/lon — public-reporting context, not ownership. */
+function corridorTags(lat, lon) {
+	const tags = /* @__PURE__ */ new Set();
+	for (const s of DESK_SECTORS) if (lon >= s.west && lon <= s.east && lat >= s.south && lat <= s.north) for (const t of s.tags) tags.add(t);
+	const watch = nearest(lat, lon, RSF_WATCH.map((w) => ({
+		...w,
+		lat: w.lat,
+		lon: w.lon
+	})), 35);
+	if (watch) {
+		tags.add("rsf");
+		tags.add("wire");
+		if (watch.item.why === "published-camp" || watch.item.why === "rear-logistics") {
+			tags.add("camp");
+			tags.add("chain");
+		}
+		if (watch.item.why === "sam-reporting" || watch.item.why === "airfield") tags.add("air");
+		if (watch.item.why === "border-node") tags.add("xing");
+	}
+	return [...tags];
+}
+function rsfWatchPins() {
+	return RSF_WATCH;
+}
+function inLibya(lat, lon) {
+	return lon >= 9 && lon <= 25.5 && lat >= 19.5 && lat <= 33;
+}
+function deskRegionLabel(lat, lon) {
+	if (lon >= 34.1 && lon <= 42.5 && lat >= 8.5 && lat <= 14.9) return "Ethiopia";
+	if (lon >= 13.5 && lon <= 24 && lat >= 11 && lat <= 23.5) return "Chad";
+	if (inLibya(lat, lon)) return "Libya";
+	if (lon >= 21.5 && lon <= 27.5 && lat >= 11 && lat <= 15.5) return "Darfur";
+	if (lon >= 27 && lon <= 32 && lat >= 10.5 && lat <= 14.5) return "Kordofan";
+	if (lon >= 33.5 && lon <= 35.2 && lat >= 9.8 && lat <= 11.5) return "Blue Nile";
+	return null;
+}
+/**
+* Checklist a military-OSINT journalist works. DET maps morphology + feeds onto these.
+* Containers alone are never arms transfers. Unofficial Kurmuk compounds are not
+* automatically RSF. Damage is “consistent with air/drone strike” unless attributed.
+*/
+var IP_INDICATORS = [
+	{
+		id: "non-saf-compound",
+		family: "site",
+		short: "Non-SAF compound",
+		look: "Compound outside formal SAF garrisons near roads, airports, warehouses, industrial zones, border crossings, or former paramilitary facilities.",
+		maxAlone: 1,
+		hunts: [
+			"pad",
+			"rsf",
+			"irreg"
+		]
+	},
+	{
+		id: "new-occupy",
+		family: "site",
+		short: "New occupation cues",
+		look: "Vehicle buildup, defensive berms, checkpoints, guard posts, trenching, revetments, or perimeter change at a previously quiet site.",
+		maxAlone: 2,
+		hunts: [
+			"berm",
+			"veh",
+			"pad",
+			"rsf"
+		]
+	},
+	{
+		id: "converted-yard",
+		family: "site",
+		short: "Converted facility",
+		look: "Warehouse, farm, commercial yard, or abandoned facility showing military-use morphology (security, parking grids, tents).",
+		maxAlone: 1,
+		hunts: [
+			"pad",
+			"cargo",
+			"camp",
+			"rsf"
+		]
+	},
+	{
+		id: "technical-park",
+		family: "site",
+		short: "Technicals / transport park",
+		look: "High concentration of pickup/technical-typical, APC-typical, fuel tankers, cargo trucks. Type unresolvable at 10–30 m — log morphology bands.",
+		maxAlone: 2,
+		hunts: ["veh", "rsf"]
+	},
+	{
+		id: "rapid-expand",
+		family: "site",
+		short: "Rapid expansion",
+		look: "Parking, tent camps, storage, or defensive works expanding over days/weeks on bitemporal chips.",
+		maxAlone: 2,
+		hunts: [
+			"camp",
+			"berm",
+			"pad",
+			"rsf"
+		]
+	},
+	{
+		id: "shuttle-link",
+		family: "site",
+		short: "Site shuttle",
+		look: "Repeated vehicle movement between suspected RSF sites and airfields, border routes, ports, depots, or urban front lines.",
+		maxAlone: 2,
+		hunts: [
+			"chain",
+			"veh",
+			"rsf"
+		]
+	},
+	{
+		id: "secured-warehouse",
+		family: "armory",
+		short: "Secured warehouse",
+		look: "Large enclosed warehouse with new berms, blast walls, restricted access — potential weapons/ammo/fuel/drone-equipment storage. Context required.",
+		maxAlone: 1,
+		hunts: [
+			"pol",
+			"pad",
+			"berm",
+			"rsf"
+		]
+	},
+	{
+		id: "container-stack",
+		family: "armory",
+		short: "Container / shed stack",
+		look: "Container stacks, covered storage, new sheds, unusual truck traffic. Containers alone ≠ arms — need military security, escort, or RSF-area link.",
+		maxAlone: 1,
+		hunts: [
+			"cargo",
+			"pol",
+			"rsf"
+		]
+	},
+	{
+		id: "dispersed-storage",
+		family: "armory",
+		short: "Dispersed / revetted storage",
+		look: "Trenches, hardened shelters, revetted parking, dispersed lots that may reduce airstrike vulnerability.",
+		maxAlone: 2,
+		hunts: [
+			"berm",
+			"pol",
+			"bda",
+			"rsf"
+		]
+	},
+	{
+		id: "cargo-air-meet",
+		family: "air",
+		short: "Aircraft → trucks",
+		look: "Cargo-typical airframe at civilian/secondary field; trucks, forklifts, fuel, security soon after. Key Q: where do vehicles go next?",
+		maxAlone: 2,
+		hunts: [
+			"air",
+			"cargo",
+			"chain",
+			"rsf"
+		]
+	},
+	{
+		id: "strip-improve",
+		family: "air",
+		short: "Strip improvement",
+		look: "Sudden runway/taxiway/parking/fuel/access-road work at remote or nonstandard strips.",
+		maxAlone: 2,
+		hunts: [
+			"air",
+			"pad",
+			"chain"
+		]
+	},
+	{
+		id: "dirt-strip",
+		family: "air",
+		short: "Dirt / improvised strip",
+		look: "Cleared ground long enough for fixed-wing near RSF-held areas, supply corridors, or isolated hubs.",
+		maxAlone: 1,
+		hunts: [
+			"air",
+			"irreg",
+			"chain"
+		]
+	},
+	{
+		id: "drone-pad",
+		family: "drone",
+		short: "Possible drone pad",
+		look: "Open compound/farm/strip with temporary shelters, generators, antenna masts, small support convoys — mobile recon/strike-drone team pattern. Low confidence without corroboration.",
+		maxAlone: 1,
+		hunts: [
+			"air",
+			"pad",
+			"rsf"
+		]
+	},
+	{
+		id: "ew-mast",
+		family: "drone",
+		short: "Antenna / EW cue",
+		look: "New mast arrays, directional antennas, generator vehicles near high-value sites. Any jammer call stays low–moderate until identifiable gear or reporting corroborates.",
+		maxAlone: 1,
+		hunts: [
+			"pad",
+			"thrm",
+			"rsf"
+		]
+	},
+	{
+		id: "veh-surge",
+		family: "veh",
+		short: "Vehicle inventory surge",
+		look: "Sudden rise in technicals/APC-typical/military trucks/fuel/recovery vs local baseline. Record first-seen, count band, route, later front movement.",
+		maxAlone: 2,
+		hunts: [
+			"veh",
+			"rsf",
+			"chain"
+		]
+	},
+	{
+		id: "movement-chain",
+		family: "veh",
+		short: "Movement chain",
+		look: "Import/arrival → staging → storage/logistics hub → RSF operational area. Chain incomplete until each hop is observed.",
+		maxAlone: 2,
+		hunts: [
+			"chain",
+			"veh",
+			"cargo",
+			"rsf"
+		]
+	},
+	{
+		id: "strike-damage",
+		family: "bda",
+		short: "Explosive damage",
+		look: "Craters, roof loss, burn scars, destroyed vehicles, debris. Prefer: “damage consistent with an air or drone strike” unless timing + claims + reporting attribute it.",
+		maxAlone: 2,
+		hunts: ["bda", "rsf"]
+	},
+	{
+		id: "post-strike-adapt",
+		family: "bda",
+		short: "Post-strike adaptation",
+		look: "Dispersal into cover/revetments, rapid repair, relocation of logistics, continued traffic after damage.",
+		maxAlone: 2,
+		hunts: [
+			"bda",
+			"berm",
+			"veh",
+			"rsf"
+		]
+	},
+	{
+		id: "kurmuk-unofficial",
+		family: "kurmuk",
+		short: "Kurmuk unofficial compound",
+		look: "New/expanded compound outside known ENDF/local security near Kurmuk. Could be Ethiopian federal/regional/militia/commercial/humanitarian — RSF link tentative until movement into Sudan or corroboration.",
+		maxAlone: 1,
+		hunts: [
+			"irreg",
+			"pad",
+			"xing",
+			"chain"
+		]
+	},
+	{
+		id: "kurmuk-westbound",
+		family: "kurmuk",
+		short: "Cargo west to Sudan",
+		look: "Cargo arriving at Ethiopia border-area site then moving west toward Sudan; airstrip/cleared launch areas; antenna/generator/mobile C2.",
+		maxAlone: 2,
+		hunts: [
+			"chain",
+			"cargo",
+			"irreg",
+			"xing"
+		]
+	},
+	{
+		id: "libya-entry",
+		family: "libya",
+		short: "Libya→Sudan entry",
+		look: "Border tracks, wells, fuel stops, airstrips, logistics settlements; recurrent truck columns with technicals toward Darfur.",
+		maxAlone: 2,
+		hunts: [
+			"track",
+			"chain",
+			"veh",
+			"rsf",
+			"fx"
+		]
+	},
+	{
+		id: "libya-chain",
+		family: "libya",
+		short: "Full Libya chain",
+		look: "Libyan origin/staging → desert transit → Sudan entry → Darfur logistics hub → RSF-controlled area.",
+		maxAlone: 2,
+		hunts: [
+			"chain",
+			"track",
+			"rsf",
+			"fx",
+			"cargo"
+		]
+	}
+];
+Object.fromEntries(IP_INDICATORS.map((i) => [i.id, i]));
+var IP_FAMILIES = [
+	{
+		id: "site",
+		title: "1 · RSF sites inside Sudan",
+		blurb: "Non-SAF compounds, converted yards, technical parks, rapid expansion, shuttles to airfields/borders."
+	},
+	{
+		id: "armory",
+		title: "1b · Potential armories / storage",
+		blurb: "Secured warehouses, container stacks, dispersed/revetted storage. Containers alone are not arms transfers."
+	},
+	{
+		id: "air",
+		title: "2 · Flights / possible air resupply",
+		blurb: "Where do aircraft arrive, what ground vehicles meet them, and where do those vehicles go afterward?"
+	},
+	{
+		id: "drone",
+		title: "3 · Drones / launch / EW cues",
+		blurb: "Open pads with light logistics; antenna/generator clusters. Jammer calls stay low–moderate without corroboration."
+	},
+	{
+		id: "veh",
+		title: "4 · Armored & military vehicle movements",
+		blurb: "Inventory surges and the chain: arrival → staging → hub → operational area."
+	},
+	{
+		id: "bda",
+		title: "5 · Damage to suspected RSF sites",
+		blurb: "Explosive damage language without SAF attribution unless timing + claims + reporting support it."
+	},
+	{
+		id: "kurmuk",
+		title: "Cross-border · Kurmuk / Ethiopia",
+		blurb: "Unofficial compounds near Kurmuk are not automatically RSF-linked."
+	},
+	{
+		id: "libya",
+		title: "Cross-border · Libya–Sudan corridor",
+		blurb: "Map the desert logistics chain into Darfur — fighters, vehicles, supplies."
+	}
+];
+/** Attribution phrases — never “we found their base” / kill-chain. */
+var IP_LANGUAGE = {
+	ownership: "Indicators-and-patterns only. No single image proves RSF ownership or intent. Distinguish from SAF garrisons, civilian logistics, and commercial traffic.",
+	containers: "Containers/boxes/cargo are potential military logistics only with context (military security, escort, movement into a known RSF area, or consistent link to armed-vehicle concentrations). Containers alone are not evidence of arms transfers.",
+	kurmuk: "An unofficial compound near Kurmuk is not automatically RSF-linked. It could be Ethiopian federal, regional, local militia, commercial, humanitarian, or other activity. Treat RSF attribution as tentative unless direct movement links, matching vehicles, or reliable reporting corroborate.",
+	damage: "Prefer “damage consistent with an air or drone strike” or “recent explosive damage of undetermined origin.” Do not attribute to SAF solely from damage patterns.",
+	drone: "Avoid treating ordinary vehicles or communications gear as proof of drone activity without corroboration. Suspected jamming stays low–moderate confidence until identifiable equipment or reliable reporting.",
+	chain: "Movement chain: import/arrival → staging → storage/logistics hub → RSF operational area. Incomplete until each hop is observed."
+};
+/** Klass → primary I&P families (morphology cue, not ownership). */
+var KLASS_FAMILIES = {
+	camp_buildup: ["site", "veh"],
+	camp_grid: ["site"],
+	vehicle_park: ["veh", "site"],
+	cargo_yard: ["armory", "veh"],
+	pol_storage: ["armory"],
+	airfield_activity: ["air"],
+	irregular_pad: ["site"],
+	base_compound: ["site"],
+	possible_damage: ["bda"],
+	burn_scar: ["bda"],
+	wreck_air: ["bda", "air"],
+	wreck_bldg: ["bda"],
+	maritime: ["veh"],
+	earthwork: ["site", "armory"],
+	corridor_track: ["libya", "veh"],
+	crossing_cue: ["kurmuk", "libya"],
+	thermal_cluster: ["drone"]
+};
+/**
+* Stack I&P families present on a hit. An indicator fires only when ≥2 of its
+* hunt tags match (or 1 match + klass/family hint). Region gates Kurmuk/Libya.
+* Confidence may rise only with multiple signs. Auto flags still cap at 2.
+*/
+function scoreIpPatterns(input) {
+	const region = (input.region ?? "").toLowerCase();
+	const ethRegion = /ethiopia|blue nile|kurmuk|asosa|menge/.test(region);
+	const libyaRegion = /libya|darfur|kufra|chad/.test(region);
+	const klassFams = new Set(KLASS_FAMILIES[input.klass ?? ""] ?? []);
+	for (const f of input.families ?? []) {
+		if (f === "damage") klassFams.add("bda");
+		if (f === "vehicles") klassFams.add("veh");
+		if (f === "flight") klassFams.add("air");
+		if (f === "thermal") klassFams.add("drone");
+		if (f === "morphology") klassFams.add("site");
+	}
+	if (input.hasAirMeet) klassFams.add("air");
+	const filtered = IP_INDICATORS.filter((ind) => {
+		if (ind.family === "kurmuk" && !ethRegion) return false;
+		if (ind.family === "libya" && !libyaRegion) return false;
+		const overlap = ind.hunts.filter((h) => input.hunts.includes(h)).length;
+		if (overlap >= 2) return true;
+		if (overlap >= 1 && klassFams.has(ind.family)) return true;
+		return false;
+	});
+	const fams = [...new Set(filtered.map((i) => i.family))];
+	let suggested = 1;
+	if (fams.length >= 2) suggested = 2;
+	if (fams.length >= 3 && (input.hasWire || input.hasFirms || input.hasAirMeet)) suggested = 2;
+	const caution = fams.includes("kurmuk") ? IP_LANGUAGE.kurmuk : fams.includes("bda") ? IP_LANGUAGE.damage : fams.includes("drone") ? IP_LANGUAGE.drone : fams.includes("armory") ? IP_LANGUAGE.containers : fams.includes("veh") || fams.includes("libya") || fams.includes("air") ? IP_LANGUAGE.chain : IP_LANGUAGE.ownership;
+	return {
+		indicators: filtered.slice(0, 6),
+		families: fams,
+		suggestedConfidence: suggested,
+		caution
+	};
 }
 /**
 * Client-side loop adapted from hamzahelhafdaoui/osm-ai-helper
@@ -1080,10 +2150,29 @@ function fuseDetect(args) {
 		if (seen.has(h.id)) return;
 		seen.add(h.id);
 		const { party, hunts: given, ...rest } = h;
-		const hunts = [.../* @__PURE__ */ new Set([...given?.length ? given : huntsFromKlass(rest.klass), ...partyHunts(party ?? "unknown", rest.lat, rest.lon)])];
+		const hunts = [.../* @__PURE__ */ new Set([
+			...given?.length ? given : huntsFromKlass(rest.klass),
+			...partyHunts(party ?? "unknown", rest.lat, rest.lon),
+			...corridorTags(rest.lat, rest.lon)
+		])];
+		const region = deskRegionLabel(rest.lat, rest.lon);
+		const ip = scoreIpPatterns({
+			hunts,
+			klass: rest.klass,
+			families: rest.families,
+			hasWire: hunts.includes("wire") || rest.families.includes("reporting"),
+			hasFirms: hunts.includes("thrm") || rest.families.includes("thermal"),
+			hasAirMeet: hunts.includes("air") && (hunts.includes("cargo") || hunts.includes("chain")),
+			region
+		});
+		const confidence = Math.min(rest.confidence, ip.suggestedConfidence, 2);
 		hits.push({
 			...rest,
-			hunts
+			hunts,
+			confidence,
+			ipFamilies: ip.families,
+			ipCaution: ip.caution,
+			body: rest.body.includes("Indicators-and-patterns") ? rest.body : `${rest.body} ${IP_LANGUAGE.ownership.split(".")[0]}.`
 		});
 	};
 	const HUNT_KINDS = /* @__PURE__ */ new Set([
@@ -1351,9 +2440,14 @@ function fuseDetect(args) {
 			lat: r.lat,
 			lon: r.lon
 		}) ? "irregular_pad" : "reporting_cue";
-		const region = ethChadLabel(r.lat, r.lon);
-		const hunts = ["wire", ...huntsFromKlass(klass)];
-		if (region) hunts.push("irreg");
+		const region = deskRegionLabel(r.lat, r.lon) ?? ethChadLabel(r.lat, r.lon);
+		const hunts = [
+			"wire",
+			...huntsFromKlass(klass),
+			...corridorTags(r.lat, r.lon)
+		];
+		if (region === "Ethiopia" || region === "Chad") hunts.push("irreg");
+		if (r.category === "strike-damage") hunts.push("bda");
 		const bbox = boxOf(r.lat, r.lon, .05);
 		push({
 			id: `det-rep-${r.id}`,
@@ -1371,12 +2465,106 @@ function fuseDetect(args) {
 				r.category === "strike-damage" ? "damage" : "obb"
 			],
 			explain: explain(["fusion", "xai"]),
-			hunts,
+			hunts: [...new Set(hunts)],
 			party: r.party,
 			cloud: "unknown",
 			date,
 			compareDate
 		});
+	}
+	for (const w of rsfWatchPins()) {
+		const nearFirms = firms.filter((f) => Math.abs(f.lat - w.lat) < .1 && Math.abs(f.lon - w.lon) < .1 && f.klass !== "agricultural");
+		const klass = w.why === "published-camp" ? "camp_buildup" : w.why === "sam-reporting" || w.why === "airfield" ? "airfield_activity" : w.why === "border-node" ? "crossing_cue" : w.why === "control-reporting" ? "reporting_cue" : "irregular_pad";
+		const hunts = [
+			"rsf",
+			"wire",
+			...huntsFromKlass(klass),
+			...corridorTags(w.lat, w.lon)
+		];
+		if (w.why === "rear-logistics" || w.why === "published-camp") hunts.push("chain", "camp");
+		if (nearFirms.length >= 1) hunts.push("thrm", "bda");
+		deskRegionLabel(w.lat, w.lon);
+		const bbox = boxOf(w.lat, w.lon, .06);
+		push({
+			id: `det-rsf-${w.id}`,
+			klass: nearFirms.length >= 2 ? "possible_damage" : klass,
+			title: `RSF watch · ${w.name}`,
+			body: `${w.note} Seeded from public reporting (${w.sourceLabel}). Auto desk will chip this pin every cycle. Not occupancy. Not a weapons ID.${nearFirms.length ? ` ${nearFirms.length} non-ag FIRMS nearby — optical follow-up.` : ""}`,
+			lat: w.lat,
+			lon: w.lon,
+			...bbox,
+			confidence: 2,
+			families: nearFirms.length ? [
+				"reporting",
+				"thermal",
+				"morphology"
+			] : ["reporting", "morphology"],
+			techniques: [
+				"fusion",
+				"chip",
+				"xai",
+				"weak"
+			],
+			explain: explain(["fusion", "chip"]),
+			hunts: [...new Set(hunts)],
+			party: "rsf",
+			siteId: w.siteId,
+			cloud: "unknown",
+			date,
+			compareDate
+		});
+		if (w.watch === "primary") for (const [dLat, dLon, suffix] of [
+			[
+				.07,
+				0,
+				"N"
+			],
+			[
+				-.07,
+				0,
+				"S"
+			],
+			[
+				0,
+				.07,
+				"E"
+			],
+			[
+				0,
+				-.07,
+				"W"
+			]
+		]) {
+			const lat = w.lat + dLat;
+			const lon = w.lon + dLon;
+			push({
+				id: `det-rsf-ring-${w.id}-${suffix}`,
+				klass: "camp_buildup",
+				title: `Build-up ring · ${w.name} · ${suffix}`,
+				body: `I&P look-around from published RSF-watch pin (${w.place}). Staging/tent/yard morphology near the reported node — not a claim that RSF holds this cell. Indicators-and-patterns only.`,
+				lat,
+				lon,
+				...boxOf(lat, lon, .045),
+				confidence: 1,
+				families: ["morphology", "corridor"],
+				techniques: [
+					"chip",
+					"obb",
+					"xai"
+				],
+				explain: explain(["chip", "obb"]),
+				hunts: [.../* @__PURE__ */ new Set([
+					"rsf",
+					"camp",
+					"pad",
+					"veh",
+					...corridorTags(lat, lon)
+				])],
+				cloud: "unknown",
+				date,
+				compareDate
+			});
+		}
 	}
 	let corridorCargo = 0;
 	for (const f of flights) {
@@ -1674,191 +2862,8 @@ function pool(items, n, fn) {
 	});
 	return Promise.all(workers).then(() => out);
 }
-/** Blank-tile hunt — not Twitter. Rotates so each cycle looks at a new slice of desert/city. */
-var SWEEP_SECTORS = [
-	{
-		id: "fasher",
-		name: "El Fasher ring",
-		west: 24.9,
-		south: 13.2,
-		east: 25.7,
-		north: 13.95,
-		step: .11,
-		mode: "urban"
-	},
-	{
-		id: "nyala",
-		name: "Nyala ring",
-		west: 24.65,
-		south: 11.8,
-		east: 25.25,
-		north: 12.35,
-		step: .1,
-		mode: "urban"
-	},
-	{
-		id: "geneina",
-		name: "Geneina–Adré",
-		west: 21.7,
-		south: 13.2,
-		east: 22.7,
-		north: 13.85,
-		step: .12,
-		mode: "urban"
-	},
-	{
-		id: "khartoum-out",
-		name: "Khartoum outskirts",
-		west: 32.15,
-		south: 15.25,
-		east: 32.9,
-		north: 16.05,
-		step: .1,
-		mode: "urban"
-	},
-	{
-		id: "port-sudan",
-		name: "Port Sudan yards",
-		west: 36.75,
-		south: 19.05,
-		east: 37.45,
-		north: 19.85,
-		step: .12,
-		mode: "urban"
-	},
-	{
-		id: "el-obeid",
-		name: "El Obeid / Kordofan",
-		west: 29.85,
-		south: 12.85,
-		east: 30.55,
-		north: 13.45,
-		step: .1,
-		mode: "urban"
-	},
-	{
-		id: "kufra-south",
-		name: "Kufra south tracks",
-		west: 22.7,
-		south: 21.4,
-		east: 24.3,
-		north: 24.35,
-		step: .28,
-		mode: "desert"
-	},
-	{
-		id: "se-libya-camp",
-		name: "SE Libya camp box",
-		west: 22,
-		south: 21.7,
-		east: 23.5,
-		north: 22.9,
-		step: .12,
-		mode: "desert"
-	},
-	{
-		id: "blue-nile",
-		name: "Blue Nile / Kurmuk",
-		west: 33.85,
-		south: 10.15,
-		east: 34.55,
-		north: 11.05,
-		step: .1,
-		mode: "desert"
-	},
-	{
-		id: "n-darfur-out",
-		name: "N Darfur wadis",
-		west: 24.3,
-		south: 13,
-		east: 26.5,
-		north: 14.7,
-		step: .22,
-		mode: "desert"
-	},
-	{
-		id: "s-darfur-out",
-		name: "S Darfur ring",
-		west: 24.1,
-		south: 11.35,
-		east: 25.7,
-		north: 12.7,
-		step: .18,
-		mode: "desert"
-	},
-	{
-		id: "w-kordofan",
-		name: "W Kordofan tracks",
-		west: 27.1,
-		south: 11.1,
-		east: 29.9,
-		north: 13.3,
-		step: .28,
-		mode: "desert"
-	},
-	{
-		id: "asosa-menge",
-		name: "Asosa / Menge",
-		west: 34.15,
-		south: 9.85,
-		east: 34.95,
-		north: 11.25,
-		step: .12,
-		mode: "desert"
-	},
-	{
-		id: "adre-amd",
-		name: "Adré–Amdjarass",
-		west: 21.35,
-		south: 13.15,
-		east: 22.7,
-		north: 16.3,
-		step: .22,
-		mode: "desert"
-	},
-	{
-		id: "dongola",
-		name: "Dongola north",
-		west: 30.15,
-		south: 18.7,
-		east: 31.25,
-		north: 19.7,
-		step: .16,
-		mode: "desert"
-	},
-	{
-		id: "white-nile",
-		name: "Kosti / Rabak yards",
-		west: 32.25,
-		south: 12.85,
-		east: 32.95,
-		north: 13.55,
-		step: .12,
-		mode: "urban"
-	}
-];
 function cellKey(lat, lon) {
 	return `${lat.toFixed(3)}:${lon.toFixed(3)}`;
-}
-function sweepCells(known) {
-	const out = [];
-	const seen = /* @__PURE__ */ new Set();
-	for (const sector of SWEEP_SECTORS) for (let lat = sector.south + sector.step / 2; lat < sector.north; lat += sector.step) for (let lon = sector.west + sector.step / 2; lon < sector.east; lon += sector.step) {
-		const k = cellKey(lat, lon);
-		if (seen.has(k)) continue;
-		if (nearest(lat, lon, known, 7)) continue;
-		seen.add(k);
-		out.push({
-			lat,
-			lon,
-			sector
-		});
-	}
-	const slot = Math.floor(Date.now() / 9e4);
-	return out.map((c, i) => ({
-		c,
-		k: (i * 17 + slot * 13) % 997
-	})).sort((a, b) => a.k - b.k).map((x) => x.c);
 }
 function classifyScan(shape, sm, delta, cloud, mode) {
 	if (cloud === "cloudy") return null;
@@ -1866,29 +2871,61 @@ function classifyScan(shape, sm, delta, cloud, mode) {
 	if (sm.exg > .11) return null;
 	const weights = useAppStore.getState().modelWeights ?? DEFAULT_WEIGHTS;
 	const pred = predictChip(featuresFromShape(shape, sm, delta), weights);
-	if (pred.klass !== "none" && pred.score > .15) {
+	if (pred.klass !== "none" && pred.score > .12) {
 		if (modelToKlass(pred.klass) === "burn_scar" || pred.klass === "burn") return {
 			klass: "burn_scar",
 			confidence: 2,
-			why: `Chip model (AfriMEOSINT priors + your reviews): burn/scorch cue. Δ ${delta.toFixed(3)} red ${sm.red.toFixed(3)}. Not a strike call.`
+			why: `Chip model (AfriMEOSINT priors + your reviews): burn/scorch cue. Δ ${delta.toFixed(3)} red ${sm.red.toFixed(3)}. Optical scrape candidate — not a strike call.`
 		};
 		if (pred.klass === "wreck_air") return {
 			klass: "wreck_air",
 			confidence: 2,
-			why: `Chip model: airframe/hangar damage cue. Confirm on Google/Esri. Not a destroyed-aircraft ID.`
+			why: `Chip model: airframe/hangar scrape cue. Confirm on Google/Esri. Not a destroyed-aircraft ID.`
 		};
 		if (pred.klass === "wreck_bldg") return {
 			klass: "wreck_bldg",
 			confidence: 2,
-			why: `Chip model: building scrape/rubble cue. Roofs and phenology also trigger this.`
+			why: `Chip model: building scrape/roof-loss cue. Roofs and phenology also trigger this.`
 		};
-		if (pred.klass === "camp" && mode === "desert" && shape.blobs >= 4) return {
+		if (pred.klass === "camp" && (mode === "desert" || mode === "bda") && shape.blobs >= 3) return {
 			klass: "camp_buildup",
 			confidence: 2,
-			why: `Chip model: camp/staging morphology (${shape.blobs} compact objects, low veg). Makeshift-base candidate for human review — not an RSF/SAF ID.`
+			why: `Chip model: camp/staging morphology (${shape.blobs} compact objects, low veg). Makeshift-pad candidate for human review — not an RSF/SAF ID.`
+		};
+		if (pred.klass === "veh" && shape.blobs >= 4) return {
+			klass: "vehicle_park",
+			confidence: 2,
+			why: `Chip model: vehicle-park / compact dark blobs. Type unresolvable at this grain.`
+		};
+		if (pred.klass === "berm") return {
+			klass: "earthwork",
+			confidence: 2,
+			why: `Chip model: HV-linear berm / earthwork cue. Morphology only.`
+		};
+		if (pred.klass === "cargo") return {
+			klass: "cargo_yard",
+			confidence: 2,
+			why: `Chip model: yard / cargo-typical apron clutter. Not a cargo-contents claim.`
 		};
 	}
-	if (mode === "urban") {
+	if (mode === "bda") {
+		if (delta >= .12 && sm.red > .015) return {
+			klass: "burn_scar",
+			confidence: 2,
+			why: `BDA desk: dated Δ ${delta.toFixed(3)} + red scar. Scorch/scrape candidate — also phenology. Not a strike attribution.`
+		};
+		if (delta >= .14 && shape.hv >= .45) return {
+			klass: "wreck_bldg",
+			confidence: 2,
+			why: `BDA desk: scrape geometry with dated change. Building-damage candidate for review.`
+		};
+		if (shape.blobs >= 3 && shape.edge >= .08 && delta >= .1) return {
+			klass: "wreck_air",
+			confidence: 1,
+			why: `BDA desk: compact objects + edge change near air/hangar theaters. Hangar-scrape candidate — confirm on high-res.`
+		};
+	}
+	if (mode === "urban" || mode === "bda") {
 		if (delta >= .14 && sm.red > .02) return {
 			klass: "burn_scar",
 			confidence: 2,
@@ -1909,15 +2946,15 @@ function classifyScan(shape, sm, delta, cloud, mode) {
 			confidence: 2,
 			why: `Rectilinear edges with dated change. Berm/compound cue, not a fighting-position ID.`
 		};
-		return null;
+		if (mode === "urban") return null;
 	}
-	if (shape.blobs >= 8 && sm.exg < .07) return {
+	if (shape.blobs >= 7 && sm.exg < .07) return {
 		klass: "camp_buildup",
 		confidence: 2,
-		why: `${shape.blobs} compact objects on desert — camp/makeshift-base morphology (AfriMEOSINT SE Libya pattern). Human verify.`
+		why: `${shape.blobs} compact objects on desert — camp/makeshift-pad morphology (SE Libya / Asosa-pattern prior). Human verify.`
 	};
-	if (delta >= .13 && sm.exg < .08) return {
-		klass: delta >= .16 && sm.red > .02 ? "burn_scar" : "cargo_yard",
+	if (delta >= .12 && sm.exg < .08) return {
+		klass: delta >= .15 && sm.red > .02 ? "burn_scar" : "cargo_yard",
 		confidence: 2,
 		why: `Desert chip Δ ${delta.toFixed(3)}. New bright/scrape relative to compare date — phenology still possible.`
 	};
@@ -1926,12 +2963,12 @@ function classifyScan(shape, sm, delta, cloud, mode) {
 		confidence: 2,
 		why: `${shape.blobs} compact bright objects on low-vegetation ground — vehicle-park / staging morphology. Type unresolvable at this grain.`
 	};
-	if (shape.hv >= .55 && shape.edge >= .09 && sm.exg < .07) return {
+	if (shape.hv >= .52 && shape.edge >= .08 && sm.exg < .07) return {
 		klass: "earthwork",
 		confidence: 2,
 		why: `Linear HV ${shape.hv.toFixed(2)} · edge ${shape.edge.toFixed(2)} — possible bermed pad/compound.`
 	};
-	if (shape.blobs >= 4 && shape.edge >= .08 && sm.exg < .07) return {
+	if (shape.blobs >= 3 && shape.edge >= .07 && sm.exg < .07) return {
 		klass: "base_compound",
 		confidence: 1,
 		why: `${shape.blobs} compact objects · edge ${shape.edge.toFixed(2)} — unlisted pad/yard cue.`
@@ -1939,16 +2976,16 @@ function classifyScan(shape, sm, delta, cloud, mode) {
 	return null;
 }
 async function scoreScanCell(cell, date, compareDate) {
-	const bbox = boxOf(cell.lat, cell.lon, Math.min(cell.sector.step * .45, .05));
+	const bbox = boxOf(cell.lat, cell.lon, Math.min(cell.sector.step * .45, .045));
 	const morph = await loadMorphChip(cell.lat, cell.lon, bbox);
 	if (!morph.im) return null;
 	const sm = stats(morph.im);
 	const shape = morphScore(morph.im);
-	if (!(cell.sector.mode === "desert" ? shape.blobs >= 3 || shape.hv >= .5 || shape.edge >= .1 : shape.blobs >= 6 || shape.hv >= .55 || shape.edge >= .12) || sm.exg > .12) return null;
+	if (!(cell.sector.mode === "desert" ? shape.blobs >= 3 || shape.hv >= .48 || shape.edge >= .09 : cell.sector.mode === "bda" ? shape.blobs >= 3 || shape.hv >= .4 || shape.edge >= .08 || sm.red > .02 : shape.blobs >= 5 || shape.hv >= .5 || shape.edge >= .11) || sm.exg > .12) return null;
 	let delta = 0;
 	let cloud = "clear";
 	let datedLayer = "none";
-	if (cell.sector.mode === "desert") {
+	if (cell.sector.mode === "desert" || cell.sector.mode === "bda") {
 		const after = await loadDatedChip(date, bbox);
 		const before = await loadDatedChip(compareDate, bbox);
 		const sa = stats(after.im);
@@ -1957,31 +2994,46 @@ async function scoreScanCell(cell, date, compareDate) {
 		delta = mad(sb, sa);
 		datedLayer = after.layer;
 	}
-	const labelLat = cell.lat;
-	const labelLon = cell.lon;
 	const found = (() => {
 		const raw = classifyScan(shape, sm, delta, cloud, cell.sector.mode);
 		if (!raw) return null;
-		if (ethChadLabel(labelLat, labelLon) && (raw.klass === "base_compound" || raw.klass === "vehicle_park")) return {
+		const region = deskRegionLabel(cell.lat, cell.lon) ?? ethChadLabel(cell.lat, cell.lon);
+		if ((region === "Ethiopia" || region === "Chad" || region === "Libya") && (raw.klass === "base_compound" || raw.klass === "vehicle_park")) return {
 			...raw,
 			klass: "irregular_pad"
 		};
 		return raw;
 	})();
 	if (!found) return null;
-	const hunts = huntsFromKlass(found.klass);
-	if (ethChadLabel(cell.lat, cell.lon) && !hunts.includes("irreg")) hunts.push("irreg");
+	const hunts = [.../* @__PURE__ */ new Set([
+		...huntsFromKlass(found.klass),
+		...cell.sector.tags,
+		...corridorTags(cell.lat, cell.lon)
+	])];
+	const region = deskRegionLabel(cell.lat, cell.lon);
+	if ((region === "Ethiopia" || region === "Chad") && !hunts.includes("irreg")) hunts.push("irreg");
+	if (inLibya(cell.lat, cell.lon) && !hunts.includes("chain")) hunts.push("chain");
 	const meta = DETECT_KLASS[found.klass];
+	const bda = found.klass === "burn_scar" || found.klass === "wreck_air" || found.klass === "wreck_bldg" || found.klass === "possible_damage";
+	const ip = scoreIpPatterns({
+		hunts,
+		klass: found.klass,
+		families: bda ? ["morphology", "damage"] : ["morphology"],
+		hasAirMeet: hunts.includes("air") && hunts.includes("cargo"),
+		region
+	});
+	const damageLine = bda ? ` ${IP_LANGUAGE.damage}` : "";
+	const kurmukLine = region === "Ethiopia" || region === "Blue Nile" ? ` ${IP_LANGUAGE.kurmuk}` : "";
 	return {
 		id: `det-scan-${cell.sector.id}-${cellKey(cell.lat, cell.lon).replace(":", "-")}`,
 		klass: found.klass,
-		title: `Tile find · ${meta.short} · ${cell.sector.name}`,
-		body: `Blank-tile sweep of ${cell.sector.name} (not a Twitter pin). ${found.why} Observation only — not a base, weapons, or occupancy ID.`,
+		title: `Auto desk · ${meta.short} · ${cell.sector.name}`,
+		body: `Autonomous I&P hunt of ${cell.sector.name}${region ? ` (${region})` : ""} — not a Twitter pin. ${found.why} ${IP_LANGUAGE.ownership.split(".")[0]}. Human verify on Esri/Google.${damageLine}${kurmukLine}`,
 		lat: cell.lat,
 		lon: cell.lon,
 		...bbox,
-		confidence: found.confidence,
-		families: found.klass === "possible_damage" ? ["morphology", "damage"] : ["morphology"],
+		confidence: Math.min(found.confidence, ip.suggestedConfidence, 2),
+		families: bda ? ["morphology", "damage"] : ["morphology"],
 		techniques: [
 			"chip",
 			"obb",
@@ -1989,18 +3041,20 @@ async function scoreScanCell(cell, date, compareDate) {
 			"spectral",
 			"xai"
 		],
-		explain: `${found.why} Chip ${morph.layer}${datedLayer !== "none" ? ` · dated ${datedLayer}` : ""}.`,
+		explain: `${found.why} Chip ${morph.layer}${datedLayer !== "none" ? ` · dated ${datedLayer}` : ""}. I&P families: ${ip.families.join(", ") || "none yet"}.`,
 		hunts,
 		cloud,
 		change: datedLayer === "none" || cloud === "cloudy" || cloud === "unknown" ? void 0 : Math.round(delta * 1e3) / 1e3,
 		date,
 		compareDate,
-		features: featuresFromShape(shape, sm, delta)
+		features: featuresFromShape(shape, sm, delta),
+		ipFamilies: ip.families,
+		ipCaution: ip.caution
 	};
 }
 async function sweepTiles(args) {
-	const cells = sweepCells(args.known).slice(0, 20);
-	const hits = (await pool(cells, 6, (c) => scoreScanCell(c, args.date, args.compareDate))).filter((h) => h != null);
+	const cells = deskSweepCells(args.known, 40);
+	const hits = (await pool(cells, 8, (c) => scoreScanCell(c, args.date, args.compareDate))).filter((h) => h != null);
 	return {
 		tried: cells.length,
 		hits
@@ -2020,7 +3074,7 @@ async function runDetect(args) {
 		...empty,
 		note: "Fusion-only this pass. Tile sweep runs when DET stays on."
 	};
-	const rank = (h) => (h.id.startsWith("det-scan-") ? 20 : 0) + (h.id.startsWith("det-rep-") ? 8 : 0) + (h.hunts.includes("wire") ? 4 : 0) + (h.hunts.includes("rsf") || h.hunts.includes("chain") ? 6 : 0) + h.families.length * 3 + h.hunts.length * 2 + (h.klass === "possible_damage" ? 6 : 0) + (h.klass === "irregular_pad" ? 6 : 0) + (h.klass === "cargo_yard" || h.klass === "maritime" || h.klass === "vehicle_park" ? 5 : 0) + (h.klass === "earthwork" || h.klass === "pol_storage" ? 4 : 0) + (h.klass === "airfield_activity" ? 2 : 0) + h.confidence;
+	const rank = (h) => (h.id.startsWith("det-scan-") ? 22 : 0) + (h.id.startsWith("det-rsf-") ? 18 : 0) + (h.id.startsWith("det-rep-") ? 10 : 0) + (h.id.startsWith("det-dmg-") || h.klass === "burn_scar" || h.klass === "wreck_air" || h.klass === "wreck_bldg" ? 12 : 0) + (h.hunts.includes("wire") ? 4 : 0) + (h.hunts.includes("rsf") || h.hunts.includes("chain") ? 8 : 0) + (h.hunts.includes("bda") ? 7 : 0) + (h.hunts.includes("camp") || h.hunts.includes("irreg") ? 5 : 0) + h.families.length * 3 + h.hunts.length * 2 + (h.klass === "possible_damage" || h.klass === "camp_buildup" ? 8 : 0) + (h.klass === "irregular_pad" ? 7 : 0) + (h.klass === "cargo_yard" || h.klass === "maritime" || h.klass === "vehicle_park" ? 5 : 0) + (h.klass === "earthwork" || h.klass === "pol_storage" ? 4 : 0) + (h.klass === "airfield_activity" ? 3 : 0) + h.confidence;
 	const known = [
 		...SITES.map((s) => ({
 			lat: s.lat,
@@ -2030,13 +3084,17 @@ async function runDetect(args) {
 			lat: r.lat,
 			lon: r.lon
 		})),
+		...rsfWatchPins().map((w) => ({
+			lat: w.lat,
+			lon: w.lon
+		})),
 		...fused.map((h) => ({
 			lat: h.lat,
 			lon: h.lon
 		}))
 	];
-	const pinTop = [...fused].sort((a, b) => rank(b) - rank(a)).slice(0, 18);
-	const [scoredPins, grid] = await Promise.all([pool(pinTop, 4, (h) => scoreChip(h, args.date, args.compareDate)), sweepTiles({
+	const pinTop = [...fused].sort((a, b) => rank(b) - rank(a)).slice(0, 28);
+	const [scoredPins, grid] = await Promise.all([pool(pinTop, 6, (h) => scoreChip(h, args.date, args.compareDate)), sweepTiles({
 		known,
 		date: args.date,
 		compareDate: args.compareDate
@@ -2044,14 +3102,23 @@ async function runDetect(args) {
 	const pinOk = scoredPins.filter((h) => h.cloud !== "unknown").length;
 	const byId = new Map(scoredPins.map((h) => [h.id, h]));
 	const pinHits = fused.map((h) => byId.get(h.id) ?? h);
+	const hits = [...grid.hits, ...pinHits].sort((a, b) => {
+		const ta = a.date ?? "";
+		const tb = b.date ?? "";
+		if (a.id.startsWith("det-scan-") !== b.id.startsWith("det-scan-")) return a.id.startsWith("det-scan-") ? -1 : 1;
+		if (ta !== tb) return tb.localeCompare(ta);
+		return rank(b) - rank(a);
+	});
+	const bdaN = hits.filter((h) => h.hunts.includes("bda") || h.klass === "burn_scar" || h.klass === "wreck_air" || h.klass === "wreck_bldg").length;
+	const campN = hits.filter((h) => h.klass === "camp_buildup" || h.klass === "camp_grid" || h.hunts.includes("camp")).length;
 	return {
-		hits: [...grid.hits, ...pinHits],
+		hits,
 		ranAt: (/* @__PURE__ */ new Date()).toISOString(),
 		opticalTried: pinTop.length + grid.tried,
 		opticalOk: pinOk + grid.hits.filter((h) => h.cloud !== "unknown").length,
 		gridTried: grid.tried,
 		gridHits: grid.hits.length,
-		note: `Imagery sweep (not Twitter): ${grid.tried} blank tiles this cycle, ${grid.hits.length} unknown morphology flags. ${pinOk}/${pinTop.length} known pins also chipped. 10–30 m public tiles — pads/yards/change cues, not IDs.`
+		note: `RSF I&P desk (multi-sign, not ownership): ${grid.tried} blank tiles · ${grid.hits.length} new morphology · ${campN} camp/build-up cues · ${bdaN} BDA/scrape cues · ${pinOk}/${pinTop.length} watch pins chipped. Kurmuk / Ethiopia · Libya–Darfur · Blue Nile · Chad. Candidates only — Confirm/Reject trains the chip model.`
 	};
 }
 /** Theater-relevant tape: Brent, gold, wheat. Not a trading terminal. */
@@ -2540,28 +3607,32 @@ var CORRIDORS$1 = [
 		]
 	}
 ];
-/** Yard-scale inspect zoom by morphology. Theater zoom is too wide to verify a chip. */
+/**
+* Yard-scale inspect zoom by morphology (z15–17). Theater zoom is too wide to
+* verify a chip — even burn/thermal/maritime land on a yard-ish frame so the
+* analyst can reject quickly. Corridor overview stays slightly wider.
+*/
 var INSPECT_ZOOM = {
 	wreck_air: 17,
 	wreck_bldg: 16.7,
-	camp_buildup: 15.7,
-	camp_grid: 15.5,
+	camp_buildup: 15.8,
+	camp_grid: 15.6,
 	irregular_pad: 16,
 	vehicle_park: 16.4,
 	cargo_yard: 16.1,
 	earthwork: 15.6,
-	pol_storage: 15.4,
+	pol_storage: 15.5,
 	possible_damage: 16,
-	burn_scar: 14.6,
-	airfield_activity: 14.8,
-	base_compound: 15.2,
-	thermal_cluster: 12.8,
+	burn_scar: 15.4,
+	airfield_activity: 15.6,
+	base_compound: 15.4,
+	thermal_cluster: 15.2,
 	unresolved_objects: 15.6,
-	osm_gap: 14.2,
-	crossing_cue: 15,
-	maritime: 12.2,
-	corridor_track: 13.4,
-	reporting_cue: 14.6
+	osm_gap: 15.2,
+	crossing_cue: 15.4,
+	maritime: 15,
+	corridor_track: 15,
+	reporting_cue: 15.2
 };
 function inspectZoomForKlass(klass, type) {
 	if (klass && INSPECT_ZOOM[klass] != null) return INSPECT_ZOOM[klass];
@@ -3552,200 +4623,6 @@ var VISTA_LEGEND = [
 		color: "#5a5a5a"
 	}
 ];
-/** RSF-associated watchlist from public reporting + archive pins. Occupancy not claimed. */
-var RSF_WATCH = [
-	{
-		id: "rw-hsnn",
-		siteId: "hsnn",
-		name: "Nyala Airport",
-		lat: 12.0535,
-		lon: 24.9562,
-		place: "South Darfur",
-		why: "airfield",
-		note: "Open reporting treats Nyala as an RSF-associated air hub. Apron change and nearby published SAM reporting are the watch, not occupancy from this desk.",
-		sourceLabel: "archive + @AfriMEOSINT",
-		lastSeen: "2026-09-08",
-		watch: "primary"
-	},
-	{
-		id: "rw-nyala-sam",
-		siteId: "nyala-sam",
-		name: "Nyala Airport — published SAM site",
-		lat: 12.061,
-		lon: 24.962,
-		place: "South Darfur",
-		why: "sam-reporting",
-		note: "@AfriMEOSINT (Apr 2025) described TELs and C2-typical vehicles near Nyala Airport, later named as FK-2000-typical SHORAD. Pin is the published location. Not a weapons identification from this desk.",
-		sourceLabel: "@AfriMEOSINT (X)",
-		sourceUrl: "https://x.com/AfriMEOSINT/status/1912460578028745036",
-		lastSeen: "2025-04-16",
-		watch: "primary"
-	},
-	{
-		id: "rw-hsfs",
-		siteId: "hsfs",
-		name: "El Fasher Airport",
-		lat: 13.6148,
-		lon: 25.3246,
-		place: "North Darfur",
-		why: "control-reporting",
-		note: "Late-2025 open reporting described a change of control in El Fasher. Watch the airfield, Saudi Hospital, and Zamzam as civilian-harm / logistics nodes.",
-		sourceLabel: "archive",
-		lastSeen: "2026-09-06",
-		watch: "primary"
-	},
-	{
-		id: "rw-hsgn",
-		siteId: "hsgn",
-		name: "El Geneina Airport",
-		lat: 13.4817,
-		lon: 22.4657,
-		place: "West Darfur",
-		why: "airfield",
-		note: "West Darfur strip on the Adré corridor. Vehicle parks here are logged, not typed.",
-		sourceLabel: "archive",
-		lastSeen: "2026-09-03",
-		watch: "primary"
-	},
-	{
-		id: "rw-se-libya",
-		siteId: "se-libya-camp",
-		name: "SE Libya desert camp (approx.)",
-		lat: 22.35,
-		lon: 23.05,
-		place: "Kufra approaches, Libya",
-		why: "published-camp",
-		note: "@AfriMEOSINT (Jun 2026 stills, posted 13 Sep): ~300 technicals, fuel/water trailers, container trucks described as staged before a Kordofan push. Coordinates approximate. RSF-linked in that reporting — movement into Sudan not shown here.",
-		sourceLabel: "@AfriMEOSINT (X)",
-		sourceUrl: "https://x.com/AfriMEOSINT/status/2098986948584980880",
-		lastSeen: "2026-06-01",
-		watch: "primary"
-	},
-	{
-		id: "rw-subul",
-		siteId: "subul-salam",
-		name: "Subul al-Salam compound (Kufra)",
-		lat: 24.22,
-		lon: 23.28,
-		place: "Kufra, Libya",
-		why: "rear-logistics",
-		note: "LNA-mapped battalion compound. @AfriMEOSINT logged technicals/trailers massing Aug–8 Sep plus two new structures. Not an RSF identification. Change is the observation on the Libya–Darfur approach.",
-		sourceLabel: "@AfriMEOSINT (X)",
-		sourceUrl: "https://x.com/AfriMEOSINT/status/2098588375158497766",
-		lastSeen: "2026-09-08",
-		watch: "approach"
-	},
-	{
-		id: "rw-kufra",
-		siteId: "kufra-afld",
-		name: "Kufra / Al Jawf Airport",
-		lat: 24.1787,
-		lon: 23.314,
-		place: "Libya",
-		why: "rear-logistics",
-		note: "8 Sep stills: ~3 IL-76TD-typical + ATR-72-typical on the apron. Cargo traffic is a watch, type ≠ payload.",
-		sourceLabel: "@AfriMEOSINT (X)",
-		sourceUrl: "https://x.com/AfriMEOSINT/status/2098546872570851768",
-		lastSeen: "2026-09-08",
-		watch: "approach"
-	},
-	{
-		id: "rw-amdjarass",
-		siteId: "amdjarass",
-		name: "Amdjarass airstrip (Chad)",
-		lat: 15.97096,
-		lon: 22.77059,
-		place: "Ennedi-Est, Chad",
-		why: "rear-logistics",
-		note: "Open reporting names Amdjarass in RSF-rear / UAE-linked logistics stories. Pin is the public strip.",
-		sourceLabel: "archive",
-		lastSeen: "2026-09-01",
-		watch: "approach"
-	},
-	{
-		id: "rw-adre",
-		siteId: "adre",
-		name: "Adré humanitarian hub (Chad)",
-		lat: 13.526,
-		lon: 22.198,
-		place: "Ouaddaï, Chad",
-		why: "border-node",
-		note: "Humanitarian baseline first. Staging on the Geneina approach is logged separately from the camp.",
-		sourceLabel: "archive",
-		lastSeen: "2026-09-01",
-		watch: "approach"
-	},
-	{
-		id: "rw-haso",
-		siteId: "haso",
-		name: "Asosa Airport (HASO)",
-		lat: 10.0186,
-		lon: 34.586,
-		place: "Benishangul-Gumuz, Ethiopia",
-		why: "rear-logistics",
-		note: "Blue Nile approach. Sentinel-2 sequence 20 Aug–7 Sep: ~4 IL-76TD-typical on the apron. Open reporting links some rotations to Al Ain. Airbridge is a hypothesis until a chain into Sudan is shown.",
-		sourceLabel: "@AfriMEOSINT (X)",
-		sourceUrl: "https://x.com/AfriMEOSINT/status/2098462642910220459",
-		lastSeen: "2026-09-07",
-		watch: "primary"
-	},
-	{
-		id: "rw-asosa-endf",
-		siteId: "asosa-endf",
-		name: "Asosa outskirts compound",
-		lat: 10.05,
-		lon: 34.55,
-		place: "Ethiopia / Blue Nile approach",
-		why: "published-camp",
-		note: "Planet/Airbus posts: technicals, car-carriers, tents, fuel tanks. Default actor undetermined Ethiopian or other local until a movement chain is shown.",
-		sourceLabel: "archive OSINT",
-		lastSeen: "2026-05-21",
-		watch: "primary"
-	},
-	{
-		id: "rw-menge",
-		siteId: "menge",
-		name: "Menge approaches",
-		lat: 10.65,
-		lon: 34.77,
-		place: "Ethiopia / Blue Nile",
-		why: "border-node",
-		note: "Rural strip east of Asosa on the Kurmuk corridor. Berms/tents logged as change — not an army ID.",
-		sourceLabel: "archive",
-		lastSeen: "2026-08-20",
-		watch: "approach"
-	},
-	{
-		id: "rw-kurmuk",
-		name: "Kurmuk approaches",
-		lat: 10.55,
-		lon: 34.28,
-		place: "Blue Nile State",
-		why: "border-node",
-		note: "Eastern front town. Telegram control-map updates in 2026 described RSF/SPLM-N pressure. Watch pads on both sides of the line.",
-		sourceLabel: "archive reporting",
-		lastSeen: "2026-03-23",
-		watch: "primary"
-	}
-];
-var WHY_LABEL = {
-	"control-reporting": "Control reporting",
-	"rear-logistics": "Rear / logistics",
-	"published-camp": "Published camp",
-	"sam-reporting": "Published SAM cue",
-	airfield: "Airfield",
-	"border-node": "Border node"
-};
-function rsfWatchResolved() {
-	return RSF_WATCH.map((w) => {
-		const site = w.siteId ? SITES.find((s) => s.id === w.siteId) : void 0;
-		return {
-			...w,
-			lat: site?.lat ?? w.lat,
-			lon: site?.lon ?? w.lon
-		};
-	});
-}
 function spyEase(t) {
 	return t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 }
@@ -4583,6 +5460,41 @@ function canvasIcon(draw, size = 64) {
 	draw(ctx, size);
 	return ctx.getImageData(0, 0, size, size);
 }
+/** Draw the flame into a canvas, then register as PNG Image (WebGL-safe on iOS). */
+function fireIconImage() {
+	const size = 64;
+	const c = document.createElement("canvas");
+	c.width = size;
+	c.height = size;
+	const ctx = c.getContext("2d");
+	ctx.translate(size / 2, 34);
+	ctx.beginPath();
+	ctx.moveTo(0, -22);
+	ctx.bezierCurveTo(10, -14, 16, -2, 12, 10);
+	ctx.bezierCurveTo(8, 18, 3, 20, 0, 20);
+	ctx.bezierCurveTo(-3, 20, -8, 18, -12, 10);
+	ctx.bezierCurveTo(-16, -2, -10, -14, 0, -22);
+	ctx.closePath();
+	ctx.fillStyle = "#ff9f1a";
+	ctx.fill();
+	ctx.strokeStyle = "#07090b";
+	ctx.lineWidth = 2.4;
+	ctx.stroke();
+	ctx.beginPath();
+	ctx.moveTo(0, -6);
+	ctx.bezierCurveTo(5, 0, 5, 8, 0, 12);
+	ctx.bezierCurveTo(-5, 8, -5, 0, 0, -6);
+	ctx.closePath();
+	ctx.fillStyle = "#ffe6a8";
+	ctx.fill();
+	try {
+		const img = new Image();
+		img.decoding = "sync";
+		img.src = c.toDataURL("image/png");
+		if (img.complete && img.naturalWidth > 0) return img;
+	} catch {}
+	return ctx.getImageData(0, 0, size, size);
+}
 function addContactIcons(map) {
 	const plane = (fill) => canvasIcon((ctx, s) => {
 		ctx.translate(s / 2, s / 2);
@@ -4615,6 +5527,33 @@ function addContactIcons(map) {
 		ctx.lineWidth = 2.4;
 		ctx.stroke();
 	}), { pixelRatio: 2 });
+	if (!map.hasImage("fire-icon")) {
+		const icon = fireIconImage();
+		const attach = () => {
+			if (map.hasImage("fire-icon")) return;
+			try {
+				map.addImage("fire-icon", icon, { pixelRatio: 2 });
+			} catch {
+				map.addImage("fire-icon", canvasIcon((ctx, s) => {
+					ctx.translate(s / 2, s / 2 + 2);
+					ctx.beginPath();
+					ctx.moveTo(0, -22);
+					ctx.bezierCurveTo(10, -14, 16, -2, 12, 10);
+					ctx.bezierCurveTo(8, 18, 3, 20, 0, 20);
+					ctx.bezierCurveTo(-3, 20, -8, 18, -12, 10);
+					ctx.bezierCurveTo(-16, -2, -10, -14, 0, -22);
+					ctx.closePath();
+					ctx.fillStyle = "#ff9f1a";
+					ctx.fill();
+					ctx.strokeStyle = "#07090b";
+					ctx.lineWidth = 2.4;
+					ctx.stroke();
+				}), { pixelRatio: 2 });
+			}
+		};
+		if (icon instanceof HTMLImageElement && !(icon.complete && icon.naturalWidth > 0)) icon.onload = attach;
+		else attach();
+	}
 }
 function baseStyle(date, imagery) {
 	return {
@@ -4934,10 +5873,17 @@ function slewFromProps(p, lat, lon, fallbackZoom = 15.4) {
 	const klass = typeof p?.klassId === "string" ? p.klassId : void 0;
 	const date = typeof p?.date === "string" ? p.date : void 0;
 	const title = typeof p?.title === "string" ? p.title : typeof p?.name === "string" ? p.name : void 0;
-	useAppStore.getState().setFlyTarget(inspectCam({
+	const id = typeof p?.id === "string" ? p.id : null;
+	const st = useAppStore.getState();
+	st.requestYardsZoom();
+	st.setLook("none");
+	if (id) st.setFocusedDetect(id);
+	st.setRightTab("tiles");
+	st.kickDesk();
+	st.setFlyTarget(inspectCam({
 		lat,
 		lon,
-		zoom: klass ? inspectZoomForKlass(klass) : fallbackZoom,
+		zoom: Math.max(15, klass ? inspectZoomForKlass(klass) : fallbackZoom),
 		label: title,
 		date
 	}));
@@ -5133,8 +6079,17 @@ function StaticSatellite({ date, boxes, firms, flights, onPick }) {
 				onError: () => setSrc(snapshotUrl(date, bbox))
 			}),
 			firms.filter((f) => f.lon >= bbox.west && f.lon <= bbox.east).map((f) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-				className: "pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-thermal",
-				style: pin(f.lat, f.lon)
+				title: `FIRMS FRP ${f.frp}`,
+				className: "pointer-events-none absolute -translate-x-1/2 -translate-y-full text-thermal",
+				style: pin(f.lat, f.lon),
+				"aria-hidden": true,
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
+					viewBox: "0 0 24 24",
+					className: "size-3.5 drop-shadow",
+					fill: "currentColor",
+					"aria-hidden": true,
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M12 2c2.4 3.2 6 5.8 6 10.2A6 6 0 0 1 6 12.2C6 7.8 9.6 5.2 12 2Zm0 7.5c-.9 1.1-2 2-2 3.7a2 2 0 1 0 4 0c0-1.7-1.1-2.6-2-3.7Z" })
+				})
 			}, f.id)),
 			flights.filter((f) => f.lon >= bbox.west && f.lon <= bbox.east).map((f) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 				className: "pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-bg bg-fg",
@@ -5173,6 +6128,7 @@ function applyOverlayVis(map, layers, imagery, briefingOn, detectOn, s1On) {
 	setVis("boxes-line", layers.boxes === true);
 	setVis("firms-glow", layers.firms === true);
 	setVis("firms-core", layers.firms === true);
+	setVis("firms-icon", layers.firms === true);
 	setVis("flights", layers.flights === true);
 	setVis("flights-icon", layers.flights === true);
 	setVis("flight-trails", layers.flights === true);
@@ -5219,6 +6175,13 @@ function applyOverlayVis(map, layers, imagery, briefingOn, detectOn, s1On) {
 	setVis("launches", layers.launches === true);
 	setVis("freight-pts", layers.freight === true);
 	setVis("hazard-pts", true);
+	if (layers.firms === true) {
+		for (const id of [
+			"firms-glow",
+			"firms-core",
+			"firms-icon"
+		]) if (map.getLayer(id)) map.moveLayer(id);
+	}
 }
 function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], newsPoints = [], aiEvents = [], gdelt = [], osm = [], vessels = [], briefingOn = false, annotations = [], detections = [], fuae = [], quakes = [], sats = [], eonet = [], launches = [], s1Tiles = null }) {
 	const host = (0, import_react.useRef)(null);
@@ -5320,7 +6283,8 @@ function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], new
 					s.setDate(d.date);
 					const t = Date.parse(`${d.date}T12:00:00Z`) - 12096e5;
 					if (Number.isFinite(t)) s.setCompareDate(new Date(t).toISOString().slice(0, 10));
-					if (s.imagery === "dark" || s.imagery === "hires" || s.imagery === "gmaps" || s.imagery === "s2cloudless") s.setImagery("s2");
+					if ((d.zoom ?? 0) >= 15 || s.yardsZoom) return;
+					if (s.imagery === "dark" || s.imagery === "s2cloudless") s.setImagery("s2");
 				}, 700);
 			};
 			window.addEventListener("ahsr-slew-to", onSlewTo);
@@ -5395,34 +6359,76 @@ function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], new
 						acq: `${r.acqDate} ${r.acqTime}`
 					}))
 				});
+				const firmsVis = state.layers.firms ? "visible" : "none";
 				map.addLayer({
 					id: "firms-glow",
 					type: "circle",
 					source: "firms",
+					layout: { visibility: firmsVis },
 					paint: {
 						"circle-radius": [
 							"interpolate",
 							["linear"],
-							["get", "frp"],
-							0,
-							6,
-							40,
-							14
+							["zoom"],
+							3,
+							12,
+							7,
+							18,
+							12,
+							26
 						],
-						"circle-color": "#c4894a",
-						"circle-opacity": .28,
-						"circle-blur": .5
+						"circle-color": "#ff9f1a",
+						"circle-opacity": .45,
+						"circle-blur": .35
 					}
 				});
 				map.addLayer({
 					id: "firms-core",
 					type: "circle",
 					source: "firms",
+					layout: { visibility: firmsVis },
 					paint: {
-						"circle-radius": 3.5,
-						"circle-color": "#c4894a",
-						"circle-stroke-width": 1,
-						"circle-stroke-color": "#12110f"
+						"circle-radius": [
+							"interpolate",
+							["linear"],
+							["zoom"],
+							3,
+							4.5,
+							7,
+							6.5,
+							12,
+							9
+						],
+						"circle-color": "#ffb347",
+						"circle-stroke-width": 1.6,
+						"circle-stroke-color": "#07090b",
+						"circle-opacity": .95
+					}
+				});
+				map.addLayer({
+					id: "firms-icon",
+					type: "symbol",
+					source: "firms",
+					layout: {
+						visibility: firmsVis,
+						"icon-image": "fire-icon",
+						"icon-size": [
+							"interpolate",
+							["linear"],
+							["zoom"],
+							3,
+							.7,
+							6,
+							1,
+							10,
+							1.35,
+							14,
+							1.7
+						],
+						"icon-allow-overlap": true,
+						"icon-ignore-placement": true,
+						"icon-anchor": "bottom",
+						"icon-padding": 0
 					}
 				});
 				map.addSource("flights", {
@@ -6505,6 +7511,40 @@ function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], new
 			bindPopup("osint-reports", (p) => `<div style="max-width:260px;font:500 12px/1.4 'IBM Plex Sans',system-ui">${p.name}<div style="opacity:.75;font-size:11px;margin-top:4px">ARCHIVE POST · ingested published post — not an AHSR assessment</div><div style="font-weight:400;font-size:11px;margin-top:4px">${p.source ?? ""} · ${p.date ?? ""}${p.url ? `<br/><a href="${p.url}" target="_blank" rel="noreferrer">source</a>` : ""}</div><div style="opacity:.7;font-size:11px;margin-top:4px">AHSR has not independently confirmed this.</div></div>`);
 			bindPopup("freight-pts", (p) => `<div style="font:500 12px/1.35 'IBM Plex Sans',system-ui">${p.name}<div style="opacity:.7;font-size:11px">${p.note ?? "possible moving vehicles · not a count"}</div></div>`);
 			bindPopup("hazard-pts", (p) => `<div style="font:500 12px/1.35 'IBM Plex Sans',system-ui">${p.name}<div style="opacity:.7;font-size:11px">${p.note ?? ""}</div></div>`);
+			map.on("click", "boxes-fill", (e) => {
+				const id = e.features?.[0]?.properties?.id;
+				if (!id) return;
+				const st = useAppStore.getState();
+				st.setFocusedBox(id);
+				st.setRightTab("tiles");
+				st.kickDesk();
+			});
+			map.on("click", "boxes-line", (e) => {
+				const id = e.features?.[0]?.properties?.id;
+				if (!id) return;
+				const st = useAppStore.getState();
+				st.setFocusedBox(id);
+				st.setRightTab("tiles");
+				st.kickDesk();
+			});
+			map.on("mouseenter", "boxes-fill", () => {
+				if (map) map.getCanvas().style.cursor = "pointer";
+			});
+			map.on("mouseleave", "boxes-fill", () => {
+				if (map) map.getCanvas().style.cursor = "";
+			});
+			map.on("mouseenter", "detect-fill", () => {
+				if (map) map.getCanvas().style.cursor = "pointer";
+			});
+			map.on("mouseleave", "detect-fill", () => {
+				if (map) map.getCanvas().style.cursor = "";
+			});
+			map.on("mouseenter", "detect-pts", () => {
+				if (map) map.getCanvas().style.cursor = "pointer";
+			});
+			map.on("mouseleave", "detect-pts", () => {
+				if (map) map.getCanvas().style.cursor = "";
+			});
 			map.on("click", "detect-fill", (e) => {
 				const f = e.features?.[0];
 				if (!f) return;
@@ -6605,16 +7645,25 @@ function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], new
 					label: String(p?.name ?? "vessel")
 				}));
 			});
-			map.on("click", "firms-core", (e) => {
+			const openFirmsPopup = (e) => {
 				const p = e.features?.[0]?.properties;
 				if (!map) return;
 				hoverPopup.current?.remove();
 				hoverPopup.current = new Popup({
 					closeButton: true,
-					offset: 10,
+					offset: 14,
 					className: "sr-popup"
 				}).setLngLat(e.lngLat).setHTML(`<div style="font:500 12px/1.35 'IBM Plex Sans',system-ui">FIRMS · not a strike pin<div style="opacity:.75;font-size:11px;font-weight:400">FRP ${p?.frp ?? "—"} · ${p?.daynight === "N" ? "night" : "day"} · ${p?.satellite ?? ""} · conf ${p?.confidence ?? "—"}<br/>class ${p?.klass ?? "unknown"} · ${p?.acq ?? ""}<br/>Thermal anomaly only. Combat-related stays possible until optical follow-up.</div></div>`).addTo(map);
-			});
+			};
+			for (const layer of ["firms-icon", "firms-core"]) {
+				map.on("mouseenter", layer, () => {
+					if (map) map.getCanvas().style.cursor = "pointer";
+				});
+				map.on("mouseleave", layer, () => {
+					if (map) map.getCanvas().style.cursor = "";
+				});
+				map.on("click", layer, openFirmsPopup);
+			}
 			map.on("click", "conflict", (e) => {
 				const p = e.features?.[0]?.properties;
 				if (!map) return;
@@ -7118,11 +8167,24 @@ function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], new
 		if (!map || !focusedBoxId) return;
 		const box = boxes.find((b) => b.id === focusedBoxId);
 		if (!box) return;
+		if (Math.max(box.east - box.west, box.north - box.south) > .35) {
+			const lat = (box.south + box.north) / 2;
+			const lon = (box.west + box.east) / 2;
+			useAppStore.getState().requestYardsZoom();
+			useAppStore.getState().setLook("none");
+			useAppStore.getState().setFlyTarget(inspectCam({
+				lat,
+				lon,
+				zoom: 15.2,
+				label: box.name ?? "watch box"
+			}));
+			return;
+		}
 		map.fitBounds([[box.west, box.south], [box.east, box.north]], {
 			padding: 48,
 			duration: 1400,
-			maxZoom: 11.8,
-			pitch: 12,
+			maxZoom: 15.4,
+			pitch: 22,
 			essential: true
 		});
 	}, [focusedBoxId, boxes]);
@@ -7853,7 +8915,7 @@ function detectToFlags(hits) {
 	for (const h of hits) {
 		if (h.id.startsWith("det-rep-")) continue;
 		const scan = h.id.startsWith("det-scan-");
-		if (!(scan || h.hunts.includes("irreg") || h.hunts.includes("rsf") || h.hunts.includes("chain") || h.hunts.includes("fx") || h.hunts.includes("veh") || h.confidence >= 2 && (h.klass === "cargo_yard" || h.klass === "vehicle_park" || h.klass === "maritime" || h.klass === "irregular_pad" || h.klass === "possible_damage" || h.klass === "airfield_activity" || h.klass === "camp_buildup" || h.klass === "burn_scar" || h.klass === "wreck_air" || h.klass === "wreck_bldg"))) continue;
+		if (!(scan || h.hunts.includes("irreg") || h.hunts.includes("rsf") || h.hunts.includes("chain") || h.hunts.includes("fx") || h.hunts.includes("veh") || h.hunts.includes("track") || h.hunts.includes("xing") || h.hunts.includes("berm") || h.hunts.includes("pad") || (h.ipFamilies?.length ?? 0) >= 2 || h.confidence >= 2 && (h.klass === "cargo_yard" || h.klass === "vehicle_park" || h.klass === "maritime" || h.klass === "irregular_pad" || h.klass === "possible_damage" || h.klass === "airfield_activity" || h.klass === "camp_buildup" || h.klass === "burn_scar" || h.klass === "wreck_air" || h.klass === "wreck_bldg"))) continue;
 		out.push({
 			id: `flag-${h.id}`,
 			title: h.title,
@@ -8111,8 +9173,10 @@ function NewsPanel({ data, loading }) {
 	});
 }
 function FuaePanel({ rows, onOpen }) {
+	const [order, setOrder] = (0, import_react.useState)("newest");
 	const air = rows.filter((r) => r.kind === "air");
 	const sea = rows.filter((r) => r.kind === "sea");
+	const sorted = [...rows].sort((a, b) => order === "newest" ? b.lastSeen.localeCompare(a.lastSeen) : a.lastSeen.localeCompare(b.lastSeen));
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "flex min-h-0 flex-1 flex-col overflow-y-auto p-3",
 		children: [
@@ -8133,7 +9197,16 @@ function FuaePanel({ rows, onOpen }) {
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				className: "text-[11px] leading-snug text-subtle",
-				children: "UAE-linked ADS-B and documented UAE–Horn / Red Sea contacts. Route observation from public tracking — not a cargo, weapons, or transfer claim."
+				children: "UAE→Africa flights and ships only. Newest first. Lane crawlers are logged once — not flooded. Route observation from public tracking — not a cargo, weapons, or transfer claim."
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "mt-2",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					onClick: () => setOrder((o) => o === "newest" ? "oldest" : "newest"),
+					className: "h-7 rounded-full border border-border px-2.5 font-mono text-[11px] text-fg",
+					children: order === "newest" ? "Newest first" : "Oldest first"
+				})
 			}),
 			rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				className: "mt-6 text-center text-sm text-muted",
@@ -8141,7 +9214,7 @@ function FuaePanel({ rows, onOpen }) {
 			}) : null,
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
 				className: "mt-3 space-y-1.5",
-				children: rows.map((r) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+				children: sorted.map((r) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 					type: "button",
 					onClick: () => onOpen(r),
 					className: "flex w-full flex-col gap-1 rounded-xl border border-border bg-surface/60 p-3 text-left hover:bg-raised",
@@ -8188,7 +9261,7 @@ function RsfWatchPanel({ onOpen }) {
 				className: "mb-1 flex items-baseline justify-between gap-2",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 					className: "text-xs font-medium uppercase tracking-wider text-subtle",
-					children: "RSF watchlist"
+					children: "RSF I&P desk"
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 					className: "font-mono text-[11px] tabular-nums text-muted",
 					children: [RSF_WATCH.length, " sites"]
@@ -8196,11 +9269,44 @@ function RsfWatchPanel({ onOpen }) {
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				className: "text-[11px] leading-snug text-subtle",
-				children: "Public pins associated with RSF in open reporting or as rear/approach nodes (Libya, Chad, Ethiopia / Blue Nile, Darfur). Watch ≠ occupancy. Confirm on Esri / Google. Not a targeting list."
+				children: "Indicators-and-patterns: facilities, supply routes, equipment movements, possible launch/support sites in Sudan and border areas. Distinguish RSF-linked activity from SAF, civilian logistics, and commercial traffic. Watch ≠ occupancy. Not a targeting list."
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mt-2 text-[10px] leading-snug text-subtle",
+				children: IP_LANGUAGE.ownership
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				className: "mt-3 text-[10px] font-medium uppercase tracking-wider text-subtle",
-				children: "Primary"
+				children: "Checklist DET works"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+				className: "mt-1 space-y-1.5",
+				children: IP_FAMILIES.map((f) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+					className: "rounded-lg border border-border/70 bg-surface/40 px-2.5 py-1.5",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "block text-[11px] text-fg",
+						children: f.title
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "block text-[10px] leading-snug text-subtle",
+						children: f.blurb
+					})]
+				}, f.id))
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mt-2 text-[10px] leading-snug text-subtle",
+				children: IP_LANGUAGE.containers
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mt-1 text-[10px] leading-snug text-subtle",
+				children: IP_LANGUAGE.kurmuk
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mt-1 text-[10px] leading-snug text-subtle",
+				children: IP_LANGUAGE.damage
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mt-3 text-[10px] font-medium uppercase tracking-wider text-subtle",
+				children: "Primary pins"
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
 				className: "mt-1 space-y-1.5",
@@ -9059,6 +10165,71 @@ function AddReportForm({ onAdd, onCancel }) {
 		]
 	});
 }
+function VistaPanel() {
+	const toggleLayer = useAppStore((s) => s.toggleLayer);
+	const layers = useAppStore((s) => s.layers);
+	const setImagery = useAppStore((s) => s.setImagery);
+	const setFlyTarget = useAppStore((s) => s.setFlyTarget);
+	const on = layers.vista === true;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "flex min-h-0 flex-1 flex-col overflow-y-auto p-3",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "mb-1 flex items-baseline justify-between gap-2",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+					className: "text-xs font-medium uppercase tracking-wider text-subtle",
+					children: "Vista control map"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					onClick: () => {
+						if (!on) toggleLayer("vista");
+						setImagery("dark");
+					},
+					className: cn("rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-wider", on ? "border-accent bg-accent text-accent-fg" : "border-border text-muted"),
+					children: on ? "LAYER ON" : "SHOW ON MAP"
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "text-[11px] leading-snug text-subtle",
+				children: "Public Google My Map mid=1UXXzhOzKQrp4agyVlCSP6MMhCCj9zvY — every pin and control polygon, English labels. Fills only on the dark basemap. Pins/outlines stay on satellite. Third-party compiled control — not a live frontline, not occupancy."
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+				className: "mt-3 space-y-1.5",
+				children: VISTA_LEGEND.map((m) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+					className: "flex items-center gap-2 text-[11px] text-muted",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "h-2.5 w-4 shrink-0 rounded-sm border",
+						style: {
+							backgroundColor: `${m.color}55`,
+							borderColor: m.color
+						}
+					}), m.label]
+				}, m.faction))
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mt-3 text-[10px] font-medium uppercase tracking-wider text-subtle",
+				children: "Example — Geneina note"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+				type: "button",
+				className: "mt-1 rounded-xl border border-border bg-surface/60 p-3 text-left text-[11px] leading-snug text-muted hover:bg-raised",
+				onClick: () => {
+					if (!on) toggleLayer("vista");
+					setFlyTarget(inspectCam({
+						lat: 13.45,
+						lon: 22.44,
+						zoom: 12.2,
+						label: "Geneina · 15th Division HQ"
+					}));
+				},
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "block text-fg",
+					children: "15th Division HQ / Geneina"
+				}), "HQ and whole city of Geneina fell to the militias on 4 Nov 2023 — published Vista note, for review."]
+			})
+		]
+	});
+}
 function ControlLegend({ open, onToggle }) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "hud-panel pointer-events-auto w-60 max-w-[78vw] p-2.5",
@@ -9160,16 +10331,22 @@ function ControlLegend({ open, onToggle }) {
 }
 function DetectPanel({ report, loading, onOpen, coincidence }) {
 	const [filter, setFilter] = (0, import_react.useState)("all");
+	const [order, setOrder] = (0, import_react.useState)("newest");
 	const fileRef = (0, import_react.useRef)(null);
 	const modelWeights = useAppStore((s) => s.modelWeights);
 	const setModelWeights = useAppStore((s) => s.setModelWeights);
 	const chipSamples = useAppStore((s) => s.chipSamples);
+	const requestYardsZoom = useAppStore((s) => s.requestYardsZoom);
+	const setLook = useAppStore((s) => s.setLook);
 	const hits = report?.hits ?? [];
 	const counts = Object.fromEntries(HUNTS.map((h) => [h.id, hits.filter((x) => x.hunts?.includes(h.id)).length]));
 	const shown = hits.filter((h) => filter === "all" || h.hunts?.includes(filter));
 	const ranked = [...shown].sort((a, b) => {
+		const ta = a.date ?? "";
+		const tb = b.date ?? "";
+		if (ta !== tb) return order === "newest" ? tb.localeCompare(ta) : ta.localeCompare(tb);
 		const w = (h) => (h.id.startsWith("det-scan-") ? 8 : 0) + (h.hunts?.includes("bda") ? 4 : 0) + (h.hunts?.includes("irreg") ? 3 : 0) + (h.hunts?.includes("cargo") || h.hunts?.includes("sea") ? 2 : 0) + h.confidence;
-		return w(b) - w(a);
+		return order === "newest" ? w(b) - w(a) : w(a) - w(b);
 	});
 	const scanN = hits.filter((h) => h.id.startsWith("det-scan-")).length;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -9188,10 +10365,19 @@ function DetectPanel({ report, loading, onOpen, coincidence }) {
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 				className: "border-t border-border px-2.5 py-1.5 text-[10px] leading-snug text-subtle",
 				children: [
-					report?.note ?? "GEOINT desk — BDA, cargo, air, sea, vehicles, pads, berms, POL, camps, crossings. Candidates, not IDs.",
+					report?.note ?? "RSF I&P desk: sites, storage, air meet, drone/EW cues, vehicle chains, BDA — Kurmuk / Ethiopia, Libya–Darfur, Blue Nile, Chad. Multi-sign only. Not IDs. Not occupancy.",
 					" ",
-					"Click a row to slew to high-res at yard scale."
+					"Click → Esri at yard scale. Confirm/Reject trains the chip model."
 				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "flex flex-wrap gap-1 border-t border-border px-2.5 py-1.5",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					onClick: () => setOrder((o) => o === "newest" ? "oldest" : "newest"),
+					className: "h-6 rounded-full border border-border px-2 font-mono text-[10px] text-fg",
+					children: order === "newest" ? "Newest first" : "Oldest first"
+				})
 			}),
 			coincidence ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "border-t border-border px-2.5 py-1.5",
@@ -9247,27 +10433,39 @@ function DetectPanel({ report, loading, onOpen, coincidence }) {
 					const meta = DETECT_KLASS[h.klass];
 					return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 						type: "button",
-						onClick: () => onOpen(h),
+						onClick: () => {
+							requestYardsZoom();
+							setLook("none");
+							onOpen(h);
+						},
 						className: "flex w-full items-start gap-2 px-2.5 py-1.5 text-left hover:bg-raised",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 							className: "mt-0.5 h-2.5 w-2.5 shrink-0 rounded-sm",
 							style: { background: meta.color }
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 							className: "min-w-0",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "block truncate text-[11px] text-fg",
-								children: h.title
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "font-mono text-[10px] text-subtle",
-								children: [
-									h.id.startsWith("det-scan-") ? "SCAN · " : "",
-									meta.short,
-									" · c",
-									Math.min(2, h.confidence),
-									h.change != null ? ` · Δ${h.change}` : "",
-									h.cloud !== "unknown" ? ` · ${h.cloud}` : ""
-								]
-							})]
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "block truncate text-[11px] text-fg",
+									children: h.title
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "font-mono text-[10px] text-subtle",
+									children: [
+										h.id.startsWith("det-scan-") ? "SCAN · " : "",
+										meta.short,
+										" · c",
+										Math.min(2, h.confidence),
+										h.change != null ? ` · Δ${h.change}` : "",
+										h.cloud !== "unknown" ? ` · ${h.cloud}` : "",
+										h.ipFamilies?.length ? ` · I&P ${h.ipFamilies.join("+")}` : ""
+									]
+								}),
+								h.ipCaution ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "mt-0.5 line-clamp-2 block text-[9px] leading-snug text-muted",
+									children: h.ipCaution
+								}) : null
+							]
 						})]
 					}) }, h.id);
 				})
@@ -9465,7 +10663,7 @@ function LeftRail(props) {
 						],
 						[
 							"rsfWatch",
-							"RSF watchlist",
+							"RSF I&P",
 							Shield
 						],
 						[
@@ -9776,6 +10974,8 @@ function LeftRail(props) {
 function RightRail(props) {
 	const { alerts, sites, selectedAlert, selectedSite, siteParty, siteObs, reviews, note, setNote, applyReview, setSelectedAlert, setSelectedSite, reviewFilter, setReviewFilter, overrideParty, flights, live, liveError, audit, force, news, newsLoading, brief, briefLoading, onRunBrief, sitrep, feeds, feedsMeta, briefingDoc, onOpenAnno, fuae, onOpenFuae } = props;
 	const detections = props.detections ?? [];
+	const detecting = props.detecting === true;
+	const onOpenDetect = props.onOpenDetect;
 	const onOpenFlag = props.onOpenFlag;
 	const selectedReportId = useAppStore((s) => s.selectedReportId);
 	const addingReport = useAppStore((s) => s.addingReport);
@@ -9974,10 +11174,12 @@ function RightRail(props) {
 		fuae: fuae ?? [],
 		onOpenFuae,
 		detections,
+		detecting,
+		onOpenDetect,
 		onOpenFlag
 	});
 }
-function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelectedAlert, setSelectedSite, news, newsLoading, brief, briefLoading, onRunBrief, sitrep, reports, onSelectReport, onAddReport, feeds, feedsMeta, briefingDoc, onOpenAnno, fuae, onOpenFuae, detections, onOpenFlag }) {
+function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelectedAlert, setSelectedSite, news, newsLoading, brief, briefLoading, onRunBrief, sitrep, reports, onSelectReport, onAddReport, feeds, feedsMeta, briefingDoc, onOpenAnno, fuae, onOpenFuae, detections, detecting, onOpenDetect, onOpenFlag }) {
 	const rightTab = useAppStore((s) => s.rightTab);
 	const setRightTab = useAppStore((s) => s.setRightTab);
 	const listOrder = useAppStore((s) => s.listOrder);
@@ -9986,9 +11188,10 @@ function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelecte
 	const trainModel = useAppStore((s) => s.trainModel);
 	const setImagery = useAppStore((s) => s.setImagery);
 	const [kind, setKind] = (0, import_react.useState)("all");
+	const tileFlags = detectToFlags(detections);
 	const flags = mergeFlags([
 		reportsToFlags(reports),
-		detectToFlags(detections),
+		tileFlags,
 		alertsToFlags(alerts)
 	], listOrder).filter((f) => {
 		if (kind !== "all" && f.kind !== kind) return false;
@@ -10001,8 +11204,10 @@ function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelecte
 			className: "flex flex-wrap items-center gap-1 px-3 pt-3",
 			children: [
 				["news", "News"],
+				["tiles", "Tiles"],
 				["fuae", "FUAE"],
 				["rsf", "RSF"],
+				["vista", "Vista"],
 				["log", "Log"],
 				["audit", "Audit"],
 				["queue", "Flags"],
@@ -10029,6 +11234,10 @@ function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelecte
 						className: "ml-1 font-mono tabular-nums text-[10px] opacity-80",
 						children: RSF_WATCH.length
 					}) : null,
+					id === "tiles" && tileFlags.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "ml-1 font-mono tabular-nums text-[10px] opacity-80",
+						children: tileFlags.length
+					}) : null,
 					id === "queue" && flags.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 						className: "ml-1 font-mono tabular-nums text-[10px] opacity-80",
 						children: flags.length
@@ -10038,6 +11247,10 @@ function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelecte
 		}), rightTab === "log" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChangeLogList, {}) : rightTab === "audit" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AuditLogPanel, {}) : rightTab === "news" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(NewsPanel, {
 			data: news,
 			loading: newsLoading
+		}) : rightTab === "tiles" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FlaggedTilesPanel, {
+			detections,
+			detecting: detecting === true,
+			onOpen: (hit) => onOpenDetect?.(hit)
 		}) : rightTab === "brief" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BriefPanel, {
 			data: brief,
 			loading: briefLoading,
@@ -10073,7 +11286,7 @@ function QueueOrLog({ alerts, reviews, reviewFilter, setReviewFilter, setSelecte
 				review: "unreviewed"
 			});
 			if (w.siteId) setSelectedSite(w.siteId);
-		} }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		} }) : rightTab === "vista" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VistaPanel, {}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "flex min-h-0 flex-1 flex-col",
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
@@ -10231,6 +11444,125 @@ function OrderToggle({ order, onChange }) {
 		className: "h-7 rounded-full border border-border px-2.5 font-mono text-[11px] text-fg",
 		title: "Toggle newest / oldest",
 		children: order === "newest" ? "Newest first" : "Oldest first"
+	});
+}
+function FlaggedTilesPanel({ detections, detecting, onOpen }) {
+	const lastSweepAt = useAppStore((s) => s.lastSweepAt);
+	const focusedDetectId = useAppStore((s) => s.focusedDetectId);
+	const focusedBoxId = useAppStore((s) => s.focusedBoxId);
+	const boxes = useVisibleBoxes();
+	const listOrder = useAppStore((s) => s.listOrder);
+	const setListOrder = useAppStore((s) => s.setListOrder);
+	const setFocusedDetect = useAppStore((s) => s.setFocusedDetect);
+	const flags = detectToFlags(detections);
+	const byId = new Map(detections.map((h) => [h.id, h]));
+	const focusedBox = boxes.find((b) => b.id === focusedBoxId) ?? null;
+	let rows = flags.map((f) => {
+		const hitId = f.id.startsWith("flag-") ? f.id.slice(5) : f.id;
+		return {
+			flag: f,
+			hit: byId.get(hitId)
+		};
+	}).filter((r) => Boolean(r.hit));
+	if (focusedBox) rows = rows.filter(({ hit }) => hit.lon >= focusedBox.west && hit.lon <= focusedBox.east && hit.lat >= focusedBox.south && hit.lat <= focusedBox.north);
+	if (listOrder === "oldest") rows = [...rows].reverse();
+	(0, import_react.useEffect)(() => {
+		if (!focusedDetectId) return;
+		document.getElementById(`tile-row-${focusedDetectId}`)?.scrollIntoView({
+			block: "nearest",
+			behavior: "smooth"
+		});
+	}, [focusedDetectId, rows.length]);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "flex min-h-0 flex-1 flex-col",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "space-y-1.5 px-3 pt-2",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "text-[11px] leading-snug text-subtle",
+				children: "Flagged imagery tiles from DET. List refreshes as each sweep lands. Click a tile box on the map or a row here to zoom in. Observation only — not identification."
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex flex-wrap items-center gap-2 font-mono text-[10px] tracking-wide text-muted",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: cn(detecting && "text-accent"),
+						children: detecting ? "Sweep running…" : "Sweep idle"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [rows.length, " flagged"] }),
+					lastSweepAt ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+						"Updated ",
+						lastSweepAt.slice(0, 16).replace("T", " "),
+						"Z"
+					] })] }) : null,
+					focusedBox ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "·" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "text-accent",
+						children: ["In ", focusedBox.name]
+					})] }) : null,
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(OrderToggle, {
+						order: listOrder,
+						onChange: setListOrder
+					})
+				]
+			})]
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+			className: "mt-2 flex-1 overflow-y-auto px-3 pb-3",
+			children: rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+				className: "rounded-xl border border-border bg-surface/40 p-3 text-sm text-muted",
+				children: detecting ? "Waiting for the first flagged tiles from this sweep…" : focusedBox ? `No flagged tiles inside ${focusedBox.name} yet. Turn DET on or wait for the next cycle.` : "No flagged tiles yet. Keep DET on — the desk re-sweeps about every 75 seconds."
+			}) : rows.map(({ flag, hit }) => {
+				const active = focusedDetectId === hit.id;
+				return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+					id: `tile-row-${hit.id}`,
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: () => {
+							setFocusedDetect(hit.id);
+							onOpen(hit);
+						},
+						className: cn("mb-1.5 w-full rounded-xl border p-3 text-left transition-colors", active ? "border-accent bg-accent/15" : "border-border bg-surface/60 hover:bg-raised"),
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "flex items-start justify-between gap-2",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "font-medium leading-snug",
+									children: flag.title
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "shrink-0 rounded-sm bg-raised px-1.5 py-0.5 font-mono text-[9px] tracking-wide text-fg",
+									children: hit.id.startsWith("det-scan-") ? "TILE" : "CHIP"
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "mt-1 line-clamp-2 text-xs leading-relaxed text-muted",
+								children: flag.body
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-subtle",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "font-mono tabular-nums",
+										children: hit.date
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: flag.sourceLabel }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "capitalize",
+										children: String(flag.type).replace("_", " ")
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["c", hit.confidence] }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "font-mono tabular-nums",
+										children: [
+											hit.lat.toFixed(3),
+											", ",
+											hit.lon.toFixed(3)
+										]
+									})
+								]
+							})
+						]
+					})
+				}, hit.id);
+			})
+		})]
 	});
 }
 function ChangeLogList() {
@@ -10766,6 +12098,8 @@ function SensorBar({ docsOpen, onDocs }) {
 	const setLook = useAppStore((s) => s.setLook);
 	const orbitOn = useAppStore((s) => s.orbitOn);
 	const setOrbitOn = useAppStore((s) => s.setOrbitOn);
+	const imagery = useAppStore((s) => s.imagery);
+	const washOk = imagery === "dark" || imagery === "osm";
 	(0, import_react.useEffect)(() => {
 		const onKey = (e) => {
 			if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -10812,7 +12146,7 @@ function SensorBar({ docsOpen, onDocs }) {
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 				type: "button",
-				title: "Auto-find: BDA, cargo, air, sea, vehicles, pads, berms, POL, camps, crossings, tracks, FX. Candidates — not IDs.",
+				title: "Autonomous OSINT desk: Ethiopia/Libya/Darfur/Blue Nile camps, pads, BDA scrape, yards. Candidates — not IDs. HITL required.",
 				onClick: () => setDetectOn(!detectOn),
 				className: cn("h-8 rounded-sm px-2 font-mono text-[10px] tracking-wider", detectOn ? "text-accent" : "text-muted hover:text-fg"),
 				children: "DET"
@@ -10824,17 +12158,17 @@ function SensorBar({ docsOpen, onDocs }) {
 				className: cn("h-8 rounded-sm px-2 font-mono text-[10px] tracking-wider", orbitOn ? "text-accent" : "text-muted hover:text-fg"),
 				children: "ORBIT"
 			}),
-			[
+			washOk ? [
 				"crt",
 				"nvg",
 				"flir"
 			].map((id) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 				type: "button",
-				title: `${id.toUpperCase()} sensor look`,
+				title: `${id.toUpperCase()} on dark/OSM only — never on satellite`,
 				onClick: () => setLook(look === id ? "none" : id),
 				className: cn("h-8 rounded-sm px-2 font-mono text-[10px] tracking-wider", look === id ? "text-accent" : "text-muted hover:text-fg"),
 				children: id.toUpperCase()
-			}, id)),
+			}, id)) : null,
 			onDocs ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 				type: "button",
 				title: "Open briefs, logs, news, FUAE",
@@ -12508,7 +13842,7 @@ function LayerStack({ counts }) {
 		},
 		{
 			key: "rsfWatch",
-			label: "RSF watch",
+			label: "RSF I&P",
 			count: RSF_WATCH.length,
 			icon: Shield
 		},
@@ -12786,13 +14120,38 @@ function feedChip(label, meta, okWhen) {
 * Bottom/status strip: archive counts + public-feed health + DOCS ONLY badge.
 * Matches the civilian documentation chrome (not a targeting HUD).
 */
-function StatusStrip({ pins, maritime, records, firmsMeta, firmsN, flightsMeta, flightsLive, vesselsMeta, vesselsLive, osmMeta, osmN, className }) {
+function StatusStrip({ pins, maritime, records, firmsMeta, firmsN, flightsMeta, flightsLive, vesselsMeta, vesselsLive, osmMeta, osmN, compact = false, className }) {
 	const chips = [
 		feedChip("FIRMS", firmsMeta, firmsN > 0),
 		feedChip("ADS-B", flightsMeta, flightsLive > 0),
 		feedChip("AIS", vesselsMeta, vesselsLive > 0),
 		feedChip("OSM", osmMeta, osmN > 0)
 	];
+	if (compact) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: cn("pointer-events-auto flex w-fit max-w-full items-center gap-2 rounded-full border border-border bg-bg/75 px-2.5 py-1 font-mono text-[10px] tabular-nums text-muted backdrop-blur-sm", className),
+		role: "status",
+		"aria-label": "Public feed health",
+		title: `${pins} pins · ${maritime} maritime · ${records} records`,
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+				className: "text-subtle",
+				children: [
+					pins,
+					"·",
+					maritime
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "truncate text-thermal",
+				children: chips.map((c) => c.split(" · ")[0]).join(" · ")
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "shrink-0 rounded-full border border-rsf/60 bg-rsf/20 px-1.5 py-0.5 tracking-wider text-fg",
+				title: "Civilian documentation archive. No targeting, fire control, or strike planning.",
+				children: "DOCS"
+			})
+		]
+	});
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: cn("hud-panel flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 text-[11px] leading-none", className),
 		role: "status",
@@ -13229,7 +14588,7 @@ function DateStrip({ date, setDate, compareDate, setCompareDate, dated, swipeOn,
 	});
 }
 function Workspace() {
-	const [tab, setTab] = (0, import_react.useState)("layers");
+	const [tab, setTab] = (0, import_react.useState)("map");
 	const [live, setLive] = (0, import_react.useState)(null);
 	const [liveError, setLiveError] = (0, import_react.useState)(null);
 	const [note, setNote] = (0, import_react.useState)("");
@@ -13250,6 +14609,10 @@ function Workspace() {
 	});
 	const [legendOpen, setLegendOpen] = (0, import_react.useState)(false);
 	const [deskOpen, setDeskOpen] = (0, import_react.useState)(false);
+	const deskKick = useAppStore((s) => s.deskKick);
+	(0, import_react.useEffect)(() => {
+		if (deskKick > 0) setDeskOpen(true);
+	}, [deskKick]);
 	const [detectReport, setDetectReport] = (0, import_react.useState)(null);
 	const [detecting, setDetecting] = (0, import_react.useState)(false);
 	const [placeBusy, setPlaceBusy] = (0, import_react.useState)(false);
@@ -13707,11 +15070,11 @@ function Workspace() {
 		}));
 	}
 	(0, import_react.useEffect)(() => {
-		if (selectedSiteId || selectedAlertId) setDeskOpen(true);
-	}, [selectedSiteId, selectedAlertId]);
-	(0, import_react.useEffect)(() => {
 		ingestFuae(seedFuae());
 	}, [ingestFuae]);
+	(0, import_react.useEffect)(() => {
+		if (imagery !== "dark" && imagery !== "osm" && look !== "none") useAppStore.getState().setLook("none");
+	}, [imagery, look]);
 	const sites = (0, import_react.useMemo)(() => {
 		return SITES.filter((s) => {
 			const party = partyOverrides[s.id]?.party ?? s.party;
@@ -13935,8 +15298,8 @@ function Workspace() {
 	]);
 	const briefingOn = tab === "brief" || rightTab === "brief";
 	const newsPoints = live?.newsPoints ?? [];
-	firms.length;
-	flights.length;
+	const firmCount = firms.length;
+	const flightCount = flights.length;
 	newsPoints.length;
 	(0, import_react.useEffect)(() => {
 		if (!detectOn) {
@@ -13957,30 +15320,32 @@ function Workspace() {
 			setDetecting(false);
 			return;
 		}
-		const args = {
-			boxes,
-			firms,
-			flights,
-			osm,
-			news: newsPoints,
-			date,
-			compareDate,
-			vessels,
-			gdelt
-		};
-		const fused = fuseDetect(args);
-		setDetectReport({
-			hits: fused,
-			ranAt: (/* @__PURE__ */ new Date()).toISOString(),
-			opticalTried: 0,
-			opticalOk: 0,
-			gridTried: 0,
-			gridHits: 0,
-			note: "Sweeping blank satellite tiles (Esri + Sentinel-2) for pads, yards, berms, change. Auto boxes stay confidence 1–2. Known pins scored in parallel."
-		});
-		setDetecting(true);
 		let cancelled = false;
-		const t = window.setTimeout(() => {
+		const run = (announce) => {
+			const args = {
+				boxes,
+				firms,
+				flights,
+				osm,
+				news: newsPoints,
+				date,
+				compareDate,
+				vessels,
+				gdelt
+			};
+			if (announce) {
+				const fused = fuseDetect(args);
+				setDetectReport({
+					hits: fused,
+					ranAt: (/* @__PURE__ */ new Date()).toISOString(),
+					opticalTried: 0,
+					opticalOk: 0,
+					gridTried: 0,
+					gridHits: 0,
+					note: "Autonomous desk hunting Ethiopia / Libya / Darfur / Blue Nile / Chad — camps, pads, yards, berms, burn/scrape. Confidence 1–2 until you Confirm/Reject."
+				});
+			}
+			setDetecting(true);
 			runDetect({
 				...args,
 				optical: true
@@ -13988,19 +15353,27 @@ function Workspace() {
 				if (!cancelled) {
 					setDetectReport(r);
 					setDetecting(false);
+					useAppStore.getState().setLastSweepAt(r.ranAt);
 				}
 			});
-		}, 600);
+		};
+		const t = window.setTimeout(() => run(true), 400);
+		const cycle = window.setInterval(() => {
+			if (!cancelled) run(false);
+		}, 75e3);
 		return () => {
 			cancelled = true;
 			window.clearTimeout(t);
+			window.clearInterval(cycle);
 		};
 	}, [
 		detectOn,
 		date,
 		compareDate,
 		boxes.length,
-		imagery
+		imagery,
+		firmCount,
+		flightCount
 	]);
 	function openDesk(tabId = "queue") {
 		setDeskOpen(true);
@@ -14019,10 +15392,30 @@ function Workspace() {
 		});
 	}
 	function openDetect(hit) {
-		setFlyTarget(inspectFromHit(hit));
+		const st = useAppStore.getState();
+		st.requestYardsZoom();
+		st.setLook("none");
+		st.setOrbitOn(false);
+		st.setGlobeOn(false);
+		st.setFocusedDetect(hit.id);
+		st.setRightTab("tiles");
+		st.kickDesk();
+		setDeskOpen(true);
+		setFlyTarget(inspectFromHit({
+			...hit,
+			west: hit.lon - .01,
+			east: hit.lon + .01,
+			south: hit.lat - .01,
+			north: hit.lat + .01
+		}));
 	}
 	function pickMobile(id) {
 		setTab(id);
+		if (id === "map") {
+			setDeskOpen(false);
+			return;
+		}
+		setDeskOpen(true);
 		if (id === "brief") {
 			setRightTab("brief");
 			setSelectedAlert(null);
@@ -14030,6 +15423,7 @@ function Workspace() {
 		} else if (id === "news") setRightTab("news");
 		else if (id === "alerts") setRightTab("queue");
 		else if (id === "fuae") setRightTab("fuae");
+		else if (id === "docs") setRightTab("queue");
 		else if (rightTab === "brief") setRightTab("news");
 	}
 	const railProps = {
@@ -14091,23 +15485,37 @@ function Workspace() {
 		feedsMeta: live?.feedsMeta ?? null,
 		fuae: fuaeLog,
 		onOpenFuae: (r) => {
-			setFlyTarget({
+			useAppStore.getState().requestYardsZoom();
+			useAppStore.getState().setLook("none");
+			setFlyTarget(inspectCam({
 				lat: r.lat,
 				lon: r.lon,
-				zoom: 13.4,
+				zoom: 15.6,
 				label: r.title,
-				inspect: true,
 				date: r.firstSeen?.slice(0, 10)
-			});
+			}));
 			setDeskOpen(true);
 			setRightTab("fuae");
 		},
 		detections: detectReport?.hits ?? [],
+		detecting,
+		onOpenDetect: openDetect,
 		onOpenFlag: (f) => {
+			useAppStore.getState().requestYardsZoom();
+			useAppStore.getState().setLook("none");
 			setFlyTarget(inspectFromFlag(f));
+			if (f.id.startsWith("flag-") && !f.id.startsWith("flag-rep-")) {
+				const hitId = f.id.slice(5);
+				const hit = (detectReport?.hits ?? []).find((h) => h.id === hitId);
+				if (hit) {
+					openDetect(hit);
+					return;
+				}
+			}
 			if (f.id.startsWith("flag-rep-")) {
 				setSelectedReport(f.id.slice(9));
 				setDeskOpen(true);
+				setRightTab("reports");
 			}
 		}
 	};
@@ -14337,7 +15745,7 @@ function Workspace() {
 								]
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("nav", {
-								className: "pointer-events-auto hidden items-center gap-2 sm:flex",
+								className: "pointer-events-auto flex items-center gap-2",
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SensorBar, {
 										docsOpen: deskOpen,
@@ -14347,45 +15755,47 @@ function Workspace() {
 										}
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "hud-panel flex items-center gap-2 px-3 py-1.5",
+										className: "hud-panel hidden items-center gap-2 px-3 py-1.5 sm:flex",
 										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ClockChip, {})
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "hud-panel hidden items-center gap-1 p-1 lg:flex",
+										className: "hud-panel flex items-center gap-1 p-1",
 										children: [
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 												type: "button",
-												onClick: () => setDeskOpen((v) => !v),
+												onClick: () => {
+													if (deskOpen) setDeskOpen(false);
+													else openDesk("queue");
+												},
 												className: cn("rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider hover:bg-raised", deskOpen ? "bg-accent text-accent-fg" : "text-muted hover:text-fg"),
 												children: "DOCS"
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 												type: "button",
-												onClick: () => {
-													openDesk("fuae");
-												},
-												className: "rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg",
+												onClick: () => openDesk("fuae"),
+												className: "hidden rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg sm:inline",
 												children: ["FUAE", fuaeLog.length ? ` ${fuaeLog.length}` : ""]
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => openDesk("rsf"),
+												className: "hidden rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg md:inline",
+												children: "RSF"
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
 												to: "/methods",
-												className: "rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg",
+												className: "hidden rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg sm:inline",
 												children: "METHODS"
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
 												to: "/ethics",
-												className: "rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg",
+												className: "hidden rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg lg:inline",
 												children: "ETHICS"
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
 												to: "/sop",
-												className: "rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg",
+												className: "hidden rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg lg:inline",
 												children: "SOP"
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
-												to: "/flyer",
-												className: "rounded-sm px-2.5 py-2 font-mono text-[10px] tracking-wider text-muted hover:bg-raised hover:text-fg",
-												children: "FLYER"
 											})
 										]
 									})
@@ -14622,27 +16032,30 @@ function Workspace() {
 				]
 			}),
 			deskOpen ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "pointer-events-none absolute inset-x-3 bottom-[5.5rem] top-[7.5rem] z-40 md:inset-auto md:bottom-24 md:right-3 md:top-[14rem] md:w-[24.5rem] lg:block",
+				className: "pointer-events-none absolute inset-x-2 bottom-[4.25rem] top-[6.5rem] z-40 sm:inset-auto sm:bottom-20 sm:right-3 sm:top-[12rem] sm:w-[24.5rem]",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "hud-panel pointer-events-auto flex h-full flex-col overflow-hidden",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "flex shrink-0 items-center justify-between border-b border-border px-3 py-2",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 							className: "font-mono text-[10px] tracking-wider text-muted",
-							children: "DOCS · briefs · logs · news"
+							children: "DOCS · briefs · logs · news · FUAE · RSF"
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							type: "button",
 							className: "text-xs text-muted hover:text-fg",
-							onClick: () => setDeskOpen(false),
+							onClick: () => {
+								setDeskOpen(false);
+								setTab("map");
+							},
 							children: "Close"
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RightRail, { ...rightProps })]
 				})
 			}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 				type: "button",
-				className: "pointer-events-auto absolute bottom-28 right-3 z-20 flex h-11 items-center gap-2 rounded-full border border-border bg-bg/85 px-4 text-xs text-fg",
+				className: "pointer-events-auto absolute bottom-20 right-3 z-20 hidden h-11 items-center gap-2 rounded-full border border-border bg-bg/85 px-4 text-xs text-fg sm:flex",
 				onClick: () => openDesk("queue"),
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(PanelRight, { className: "size-3.5" }), "Flags · briefs · logs"]
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(PanelRight, { className: "size-3.5" }), "DOCS"]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MapSwipeOverlay, {}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ExportSheet, {
@@ -14652,10 +16065,10 @@ function Workspace() {
 				firms
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden p-3 md:block",
+				className: "pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden p-3 pb-4 sm:block",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 					className: "pointer-events-auto mx-auto mb-2 flex max-w-5xl justify-center",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LookTray, {})
+					children: imagery === "dark" || imagery === "osm" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LookTray, {}) : null
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "pointer-events-auto mx-auto max-w-5xl space-y-2",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DateStrip, {
@@ -14668,6 +16081,7 @@ function Workspace() {
 						setSwipeOn,
 						onPickDate: pickDate
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StatusStrip, {
+						compact: true,
 						pins: SITES.length,
 						maritime: (live?.vessels ?? []).filter((v) => v.kind === "ais" || v.kind === "lane").length,
 						records: (live?.feeds.length ?? 0) + (newsFeed?.items.length ?? 0) + ALERTS.length + FLIGHTS.length,
@@ -14683,20 +16097,22 @@ function Workspace() {
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex h-[42vh] flex-col md:hidden",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "min-h-0 flex-1 overflow-y-auto border-t border-border bg-bg/95",
-					children: tab === "layers" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LeftRail, { ...railProps }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RightRail, {
-						...rightProps,
-						force: tab
-					})
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "flex shrink-0 items-center gap-0.5 border-t border-border bg-bg px-1 py-1.5",
+				className: "pointer-events-auto absolute inset-x-0 bottom-0 z-30 flex flex-col sm:hidden",
+				children: [deskOpen && tab === "layers" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "max-h-[48vh] overflow-y-auto border-t border-border bg-bg/95",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LeftRail, { ...railProps })
+				}) : null, /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "flex shrink-0 items-center gap-0.5 border-t border-border bg-bg/95 px-1 py-1.5 backdrop-blur-sm",
 					children: [
 						[
-							"news",
-							"News",
-							Newspaper
+							"map",
+							"Map",
+							Layers
+						],
+						[
+							"docs",
+							"DOCS",
+							ClipboardList
 						],
 						[
 							"fuae",
@@ -14704,29 +16120,24 @@ function Workspace() {
 							Plane
 						],
 						[
-							"log",
-							"Log",
-							FileText
-						],
-						[
 							"alerts",
 							"Flags",
 							TriangleAlert
 						],
 						[
-							"brief",
-							"Brief",
-							ClipboardList
+							"news",
+							"News",
+							Newspaper
 						],
 						[
 							"layers",
 							"Layers",
-							Layers
+							Eye
 						]
 					].map(([id, label, Icon]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 						type: "button",
 						onClick: () => pickMobile(id),
-						className: cn("flex h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-lg text-[10px]", tab === id ? "bg-raised text-fg" : "text-muted"),
+						className: cn("flex h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-lg text-[10px]", (id === "map" ? !deskOpen : deskOpen && (tab === id || id === "docs" && tab === "docs")) ? "bg-raised text-fg" : "text-muted"),
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, { className: "size-4" }), label]
 					}, id))
 				})]
@@ -14773,7 +16184,7 @@ function Workspace() {
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 									className: "text-fg",
 									children: "1–6"
-								}), " switch God’s Eye View sensor looks on the satellite itself: Optical, CRT phosphor, NVG, FLIR ironbow, Noir, Snow. Looks tint the map tiles — not the HUD. H still toggles HUD chrome."] }),
+								}), " sensor looks (CRT / NVG / FLIR) are context-only on the dark/OSM basemap. They never wash satellite imagery — a pad stays a pad. H toggles HUD chrome. DET runs the morphology sweep."] }),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", { children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 										className: "text-fg",
@@ -14838,7 +16249,7 @@ function Workspace() {
 				})
 			}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 				type: "button",
-				className: cn("pointer-events-auto absolute bottom-40 z-20 hidden size-10 items-center justify-center rounded-full border border-border bg-bg/80 text-muted hover:text-fg lg:flex", deskOpen ? "right-[26.2rem]" : "right-3"),
+				className: cn("pointer-events-auto absolute bottom-24 z-20 flex size-10 items-center justify-center rounded-full border border-border bg-bg/80 text-muted hover:text-fg sm:bottom-40", deskOpen ? "right-3 sm:right-[26.2rem]" : "right-3"),
 				"aria-label": "How this works",
 				onClick: () => setHelpOpen(true),
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleHelp, { className: "size-4" })
