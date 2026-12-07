@@ -26,6 +26,7 @@ import { cn, daysAgo, mapCommand, mapFit, mapMeasure } from "@/lib/utils";
 import { MapCanvas } from "@/components/map-canvas";
 import { LeftRail, RightRail, type MobileTab } from "@/components/rails";
 import { ControlLegend, DetectPanel } from "@/components/monitor-panels";
+import { SweepPanel } from "@/components/sweep-panel";
 import { ControlDesk, ControlDeskLoader } from "@/components/control-desk";
 import { ClassificationBar, ClockChip, SensorBar, SitroomFx } from "@/components/hud-overlay";
 import { GodseyeHud } from "@/components/godseye-hud";
@@ -1267,6 +1268,9 @@ export function Workspace() {
       </div>
 
       <ControlDeskLoader />
+      <div className="pointer-events-none absolute left-[16rem] top-[16.5rem] z-20 hidden md:block">
+        <SweepPanel />
+      </div>
       {controlOpen ? (
         <div className="pointer-events-none absolute left-3 top-[8.5rem] z-40 w-[min(22rem,calc(100vw-1.5rem))]">
           <ControlDesk onClose={() => setControlOpen(false)} />

@@ -184,6 +184,7 @@ export function LeftRail(props: {
               ["lanes", "Lane markers · NOT LIVE AIS", Ship],
               ["conflict", "Open conflict cites", FileText],
               ["corridors", "Reported corridors", Eye],
+              ["sweep", "Sweep 06 Dec 2026", Flame],
               ["rsfWatch", "RSF watchlist", Shield],
               ["firms", "FIRMS thermal", Flame],
               ["flights", "Flights", Plane],

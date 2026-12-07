@@ -1,0 +1,121 @@
+{
+  "type": "FeatureCollection",
+  "name": "sahel-record-sweep-2026-12-06",
+  "sweep": {
+    "date": "2026-12-06",
+    "title": "Sweep 06 Dec 2026",
+    "sources_note": "public data",
+    "scope": "civilian documentation",
+    "confidence_rubric": {
+      "1": "Single weak indicator.",
+      "2": "Repeated same indicator, no corroboration.",
+      "3": "Two indicator families, same site, multi-date.",
+      "4": "Three families plus consistent open-source reporting.",
+      "5": "High-res or ground media + multi-date satellite + reporting + movement chain."
+    },
+    "rubric_source": "AbuSitroom1717 src/routes/methods.tsx (existing AHSR confidence rubric). Confidence is quality of judgment, not probability.",
+    "negative_results": [
+      {"id": "NEG-01", "text": "Seasonal / agricultural fires dominate elsewhere in the sweep window.", "kind": "general"},
+      {"id": "NEG-02", "text": "No new findings at El Fasher / Zamzam.", "place": "El Fasher / Zamzam", "lon": 25.35, "lat": 13.63, "coord_precision": "approximate locality centroid"},
+      {"id": "NEG-03", "text": "No new findings at Geneina.", "place": "Geneina", "lon": 22.45, "lat": 13.45, "coord_precision": "approximate locality centroid"},
+      {"id": "NEG-04", "text": "No new findings at Port Sudan (outside map frame).", "place": "Port Sudan", "lon": 37.22, "lat": 19.62, "coord_precision": "approximate locality centroid"},
+      {"id": "NEG-05", "text": "No new findings at Adré, Chad.", "place": "Adré (Chad)", "lon": 22.2, "lat": 13.47, "coord_precision": "approximate locality centroid"},
+      {"id": "NEG-06", "text": "No new findings at Kufra, Libya (outside map frame).", "place": "Kufra (Libya)", "lon": 23.3, "lat": 24.2, "coord_precision": "approximate locality centroid"},
+      {"id": "NEG-07", "text": "ADS-B coverage limited; absence of tracks is not evidence of absence of flights.", "kind": "general"}
+    ]
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {"type": "Point", "coordinates": [24.881, 12.049]},
+      "properties": {
+        "id": "SR-2026-1206-01",
+        "title": "Nyala humanitarian facilities",
+        "region": "South Darfur",
+        "first_seen": "2026-12-03",
+        "first_seen_note": "Date only; reported impact ~02:00 local (Sudan, UTC+2). Exact time not stated in sweep notes.",
+        "indicator_types": ["humanitarian_corroboration", "morphology"],
+        "confidence": 4,
+        "coord_precision": "approximate locality centroid",
+        "coord_note": "Nyala city centroid. Exact compound locations are deliberately not shown or implied.",
+        "summary": "Damage to compounds associated with World Vision, CARE and UN agencies, consistent with reported drone impact at ~02:00 local. Humanitarian reporting and imagery morphology are consistent with one another; cause and responsible party are not assessed on this desk.",
+        "sources_note": "public data",
+        "status": "preliminary \u2014 public data; not independently verified"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {"type": "Point", "coordinates": [24.89, 12.08]},
+      "properties": {
+        "id": "SR-2026-1206-02A",
+        "record_group": "SR-2026-1206-02",
+        "title": "Urban thermal anomaly \u2014 northern Nyala",
+        "region": "South Darfur",
+        "first_seen": "2026-12-04",
+        "first_seen_note": "~4\u20135 Dec 2026 window; acquisition time not given.",
+        "indicator_types": ["thermal_anomaly"],
+        "confidence": 3,
+        "coord_precision": "reported FIRMS approx",
+        "coord_note": "FIRMS VIIRS detection reported at approx 12.08\u00b0N 24.89\u00b0E. VIIRS pixels are ~375 m; position is approximate.",
+        "summary": "Urban thermal anomaly, cause undetermined; reporting associates it with armed-actor activity. A FIRMS detection is not attribution and does not identify a site, a party or a cause.",
+        "sources_note": "public data",
+        "status": "preliminary \u2014 public data; not independently verified"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {"type": "Point", "coordinates": [24.88, 12.0]},
+      "properties": {
+        "id": "SR-2026-1206-02B",
+        "record_group": "SR-2026-1206-02",
+        "title": "Urban thermal anomaly \u2014 southern Nyala",
+        "region": "South Darfur",
+        "first_seen": "2026-12-04",
+        "first_seen_note": "~4\u20135 Dec 2026 window; acquisition time not given.",
+        "indicator_types": ["thermal_anomaly"],
+        "confidence": 3,
+        "coord_precision": "reported FIRMS approx",
+        "coord_note": "FIRMS VIIRS detection reported at approx 12.00\u00b0N 24.88\u00b0E. VIIRS pixels are ~375 m; position is approximate.",
+        "summary": "Urban thermal anomaly, cause undetermined; reporting associates it with armed-actor activity. A FIRMS detection is not attribution and does not identify a site, a party or a cause.",
+        "sources_note": "public data",
+        "status": "preliminary \u2014 public data; not independently verified"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {"type": "Point", "coordinates": [28.433, 12.7]},
+      "properties": {
+        "id": "SR-2026-1206-03",
+        "title": "West Kordofan civilian impact (Kilo 50 / Al-Nuhud)",
+        "region": "West Kordofan",
+        "first_seen": "2026-12-04",
+        "first_seen_note": "~4 Dec 2026; time not given.",
+        "indicator_types": ["humanitarian_corroboration"],
+        "confidence": 3,
+        "coord_precision": "approximate locality centroid",
+        "coord_note": "Al-Nuhud locality centroid. The Kilo 50 location is not given in the sweep notes and is not plotted separately.",
+        "summary": "Reports of high civilian casualties from probable strikes in the Kilo 50 / Al-Nuhud area. Casualty figures and cause rest on humanitarian reporting and are not independently established here.",
+        "sources_note": "public data",
+        "status": "preliminary \u2014 public data; not independently verified"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {"type": "Point", "coordinates": [24.956, 12.0535]},
+      "properties": {
+        "id": "SR-2026-1206-04",
+        "title": "Nyala Airport \u2014 thermal hotspot and reported airframe",
+        "region": "South Darfur",
+        "first_seen": "2026-12-06",
+        "first_seen_note": "~01:00 local (Sudan, UTC+2).",
+        "indicator_types": ["thermal_anomaly", "airframe"],
+        "confidence": 3,
+        "coord_precision": "approximate locality centroid",
+        "coord_note": "Nyala Airport reference point (~12.05\u00b0N 24.96\u00b0E). The reported detection lies south of the runway; its exact position is not given and is not plotted.",
+        "summary": "Large FIRMS detection south of the runway, consistent with a reported cargo aircraft fire (claimed Il-76). Burn scars noted. The airframe type is a claim in reporting and is undetermined on this desk.",
+        "sources_note": "public data",
+        "status": "preliminary \u2014 public data; not independently verified"
+      }
+    }
+  ]
+}

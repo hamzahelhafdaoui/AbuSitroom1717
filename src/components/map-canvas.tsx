@@ -6,6 +6,8 @@ import { applyZoneEdits, isUsefulOsm, mergedControlCities } from "@/lib/control"
 import { circlePoly, type BriefAnno } from "@/lib/briefing";
 import { DETECT_KLASS, type DetectHit } from "@/lib/imagery-detect";
 import { rsfWatchResolved } from "@/data/rsf-watch";
+import { sweepFc, sweepNegFc } from "@/data/sweep";
+import { addSweepIcons } from "@/lib/sweep-icons";
 import { vistaDivFc, vistaZonesFc } from "@/lib/vista-map";
 import type { FuaeRecord } from "@/lib/fuae";
 import { CORRIDORS, THEATER_BY_ID } from "@/lib/theaters";
@@ -623,6 +625,11 @@ function applyOverlayVis(
   setVis("corridors", layers.corridors === true);
   setVis("rsf-watch", layers.rsfWatch === true);
   setVis("rsf-watch-glow", layers.rsfWatch === true);
+  setVis("sweep-halo", layers.sweep === true);
+  setVis("sweep-icon", layers.sweep === true);
+  setVis("sweep-label", layers.sweep === true);
+  setVis("sweep-neg", layers.sweep === true);
+  setVis("sweep-neg-label", layers.sweep === true);
   const controlOn = layers.control === true;
   setVis("control-fill", controlOn && imagery === "dark");
   setVis("control-line", controlOn);
@@ -1092,6 +1099,64 @@ export function MapCanvas({
             "circle-stroke-color": "#12110f",
           },
         });
+        // Sahel Record — Sweep 06 Dec 2026 (public data, civilian documentation). Approximate positions.
+        addSweepIcons(map);
+        map.addSource("sweep", { type: "geojson", data: sweepFc() });
+        map.addSource("sweep-neg", { type: "geojson", data: sweepNegFc() });
+        map.addLayer({
+          id: "sweep-neg",
+          type: "circle",
+          source: "sweep-neg",
+          layout: { visibility: "none" },
+          paint: { "circle-radius": 5, "circle-color": "rgba(0,0,0,0)", "circle-stroke-width": 1, "circle-stroke-color": "#7f9488", "circle-stroke-opacity": 0.7 },
+        });
+        map.addLayer({
+          id: "sweep-neg-label",
+          type: "symbol",
+          source: "sweep-neg",
+          minzoom: 5,
+          layout: { visibility: "none", "text-field": ["concat", ["get", "name"], " · no new finding"], "text-size": 10, "text-offset": [0.9, 0], "text-anchor": "left", "text-allow-overlap": false },
+          paint: { "text-color": "#7f9488", "text-halo-color": "#07090b", "text-halo-width": 1.2 },
+        });
+        map.addLayer({
+          id: "sweep-halo",
+          type: "circle",
+          source: "sweep",
+          layout: { visibility: "none" },
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["get", "confidence"], 1, 12, 3, 17, 5, 23],
+            "circle-color": "#c4894a",
+            "circle-opacity": 0.2,
+            "circle-blur": 0.5,
+          },
+        });
+        map.addLayer({
+          id: "sweep-icon",
+          type: "symbol",
+          source: "sweep",
+          layout: {
+            visibility: "none",
+            "icon-image": ["get", "icon"],
+            "icon-size": ["interpolate", ["linear"], ["get", "confidence"], 1, 0.8, 3, 1.0, 5, 1.25],
+            "icon-allow-overlap": true,
+            "icon-ignore-placement": true,
+          },
+        });
+        map.addLayer({
+          id: "sweep-label",
+          type: "symbol",
+          source: "sweep",
+          minzoom: 6.5,
+          layout: {
+            visibility: "none",
+            "text-field": ["concat", "SR-", ["get", "short"]],
+            "text-size": 12,
+            "text-offset": [1.9, 0],
+            "text-anchor": "left",
+            "text-allow-overlap": true,
+          },
+          paint: { "text-color": "#e8d9c4", "text-halo-color": "#07090b", "text-halo-width": 1.4 },
+        });
         map.addSource("detections", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         map.addLayer({
           id: "detect-fill",
@@ -1230,6 +1295,14 @@ export function MapCanvas({
       bindPopup("news-pts", (p) => `<div style="font:500 12px/1.35 'IBM Plex Sans',system-ui">${p.name} · ${p.count} headlines<div style="opacity:.7;font-size:11px">Named-place centroid. Not an incident coordinate.</div></div>`);
       bindPopup("brief-pts", (p) => `<div style="max-width:260px;font:500 12px/1.4 'IBM Plex Sans',system-ui"><div>${p.title}</div><div style="opacity:.75;font-size:11px;margin-top:4px">${p.claim} · ${p.confidence}</div><div style="font-weight:400;font-size:11px;margin-top:6px">${p.paragraph ?? ""}</div><div style="opacity:.65;font-size:10px;margin-top:6px">${p.sources ?? ""}</div></div>`);
       bindPopup("rsf-watch", (p) => `<div style="max-width:260px;font:500 12px/1.4 'IBM Plex Sans',system-ui"><div>${p.name}</div><div style="opacity:.75;font-size:11px;margin-top:4px">RSF watch · ${p.why} · observation</div><div style="font-weight:400;font-size:11px;margin-top:6px">${p.note ?? ""}</div></div>`);
+      map.on("click", "sweep-icon", (e) => {
+        const id = e.features?.[0]?.properties?.id as string | undefined;
+        if (id) window.dispatchEvent(new CustomEvent("sweep-select", { detail: id }));
+      });
+      bindPopup("sweep-icon", (p) => {
+        const c = Number(p.confidence) || 1;
+        return `<div style="max-width:300px;font:500 12px/1.4 'IBM Plex Sans',system-ui"><div style="font:500 10px/1.2 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.08em;color:#c4894a">${p.id} · SWEEP 06 DEC 2026</div><div style="margin-top:3px">${p.title}</div><div style="opacity:.8;font-size:11px;margin-top:4px">${p.region} · first seen ${p.first_seen} · confidence ${c}/5 ${"●".repeat(c)}${"○".repeat(5 - c)}</div><div style="opacity:.8;font-size:11px;margin-top:2px">${p.indicators}</div><div style="font-weight:400;font-size:11px;margin-top:6px">${p.summary}</div><div style="opacity:.75;font-size:10.5px;margin-top:6px">${p.first_seen_note}</div><div style="opacity:.75;font-size:10.5px;margin-top:4px">${p.pos} · ${p.coord_precision}. ${p.coord_note}</div><div style="opacity:.65;font-size:10px;margin-top:6px">${p.status} · ${p.sources_note}. Thermal detections are not attribution.</div></div>`;
+      });
       bindPopup("vista-div", (p) => `<div style="max-width:280px;font:500 12px/1.4 'IBM Plex Sans',system-ui"><div>${p.name}</div><div style="opacity:.7;font-size:11px;margin-top:4px">${p.place ?? ""} · ${p.party === "rsf" ? "Amber pin on source map (RSF-held in copy)" : "Green pin on source map (SAF-held in copy)"}</div><div style="font-weight:400;font-size:11px;margin-top:6px">${p.note ?? ""}</div><div style="opacity:.65;font-size:10px;margin-top:6px">Vista copy · ${p.nameAr ?? ""} · not occupancy</div></div>`);
       map.on("click", "vista-fill", (e) => {
         const p = e.features?.[0]?.properties as Record<string, unknown> | undefined;

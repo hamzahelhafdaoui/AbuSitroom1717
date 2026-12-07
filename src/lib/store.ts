@@ -37,6 +37,7 @@ export type LayerKey =
   | "vessels"
   | "corridors"
   | "rsfWatch"
+  | "sweep"
   | "vista"
   | "quakes"
   | "sats"
@@ -63,6 +64,8 @@ export const LAYERS_OFF: Record<LayerKey, boolean> = {
   vessels: false,
   corridors: false,
   rsfWatch: false,
+  /** Sahel Record Sweep 06 Dec 2026 — new, on by default so the latest sweep is visible. */
+  sweep: true,
   vista: false,
   quakes: false,
   sats: false,
