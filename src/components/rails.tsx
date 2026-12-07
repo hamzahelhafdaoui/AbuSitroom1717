@@ -20,7 +20,7 @@ import {
 import { ALERTS, CITATIONS, OBSERVATIONS, SITES } from "@/data/catalog";
 import { exportBriefing, exportCsv, exportGeoJSON } from "@/lib/export";
 import { archiveFlight, archiveSiteScene } from "@/lib/evidence";
-import { SEED_REPORTS, imageryLinks, type OsintReport } from "@/lib/osint";
+import { PAD_CONFIRM_CHECKLIST, SEED_REPORTS, imageryLinks, type OsintReport } from "@/lib/osint";
 import { RSF_WATCH } from "@/data/rsf-watch";
 import { mergeFlags, reportsToFlags, alertsToFlags, detectToFlags, type Flag, type ListOrder } from "@/lib/flags";
 import { DETECT_KLASS, type DetectHit } from "@/lib/imagery-detect";
@@ -1088,8 +1088,19 @@ function ImageryHuntCard({
           ))}
         </ul>
       ) : null}
+      <div>
+        <p className="font-mono text-[10px] tracking-wider text-muted">PAD CHECKLIST · observation only</p>
+        <ul className="mt-1 max-h-36 space-y-1 overflow-y-auto text-[11px] leading-snug text-muted">
+          {PAD_CONFIRM_CHECKLIST.map((line) => (
+            <li key={line} className="flex gap-1.5">
+              <span className="mt-1.5 size-1 shrink-0 rounded-full bg-accent/70" aria-hidden />
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
       <p className="text-[11px] leading-snug text-subtle">
-        You write the post. This desk only finds the place and the latest sat browsers.
+        You write the post. This desk only finds the place, packs cues, and opens the latest sat browsers.
       </p>
     </div>
   );
