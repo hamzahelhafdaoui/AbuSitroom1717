@@ -20,7 +20,8 @@ import {
 import { ALERTS, CITATIONS, OBSERVATIONS, SITES } from "@/data/catalog";
 import { exportBriefing, exportCsv, exportGeoJSON } from "@/lib/export";
 import { archiveFlight, archiveSiteScene } from "@/lib/evidence";
-import { PAD_CONFIRM_CHECKLIST, SEED_REPORTS, imageryLinks, type OsintReport } from "@/lib/osint";
+import { SEED_REPORTS, imageryLinks, type OsintReport } from "@/lib/osint";
+import { LOOK_CUES, LOOK_DATASETS, LOOK_EXAMPLES } from "@/data/osint-lookbook";
 import { RSF_WATCH } from "@/data/rsf-watch";
 import { mergeFlags, reportsToFlags, alertsToFlags, detectToFlags, type Flag, type ListOrder } from "@/lib/flags";
 import { DETECT_KLASS, type DetectHit } from "@/lib/imagery-detect";
@@ -957,6 +958,80 @@ function OrderToggle({ order, onChange }: { order: ListOrder; onChange: (o: List
   );
 }
 
+function LookbookStrip() {
+  const [tab, setTab] = useState<"patterns" | "datasets">("patterns");
+  return (
+    <div className="mt-3 rounded-xl border border-border bg-surface/50 p-3">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <p className="mr-auto font-mono text-[10px] tracking-widest text-accent">LOOKBOOK</p>
+        {(
+          [
+            ["patterns", "Patterns"],
+            ["datasets", "Datasets"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setTab(id)}
+            className={cn(
+              "h-7 rounded-md px-2 text-[10px]",
+              tab === id ? "bg-accent text-accent-fg" : "text-muted hover:bg-raised",
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "patterns" ? (
+        <ul className="mt-2 max-h-48 space-y-2 overflow-y-auto">
+          {LOOK_EXAMPLES.map((ex) => (
+            <li key={ex.id} className="rounded-lg border border-border/80 bg-bg/40 p-2">
+              <p className="text-xs font-medium text-fg">{ex.title}</p>
+              <p className="mt-0.5 text-[11px] leading-snug text-muted">{ex.pattern}</p>
+              <ul className="mt-1 space-y-0.5 text-[10px] text-subtle">
+                {ex.lookFor.map((line) => (
+                  <li key={line}>· {line}</li>
+                ))}
+              </ul>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {ex.refs.map((r) => (
+                  <a
+                    key={r.href}
+                    href={r.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono text-[10px] text-accent hover:underline"
+                  >
+                    {r.label}
+                  </a>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="mt-2 max-h-48 space-y-2 overflow-y-auto">
+          {LOOK_DATASETS.map((d) => (
+            <li key={d.id} className="rounded-lg border border-border/80 bg-bg/40 p-2">
+              <a
+                href={d.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-medium text-fg hover:underline"
+              >
+                {d.name}
+              </a>
+              <p className="mt-0.5 text-[11px] leading-snug text-muted">{d.use}</p>
+              <p className="mt-1 font-mono text-[10px] text-subtle">{d.license}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function ImageryHuntCard({
   lat,
   lon,
@@ -1089,18 +1164,21 @@ function ImageryHuntCard({
         </ul>
       ) : null}
       <div>
-        <p className="font-mono text-[10px] tracking-wider text-muted">PAD CHECKLIST · observation only</p>
-        <ul className="mt-1 max-h-36 space-y-1 overflow-y-auto text-[11px] leading-snug text-muted">
-          {PAD_CONFIRM_CHECKLIST.map((line) => (
-            <li key={line} className="flex gap-1.5">
+        <p className="font-mono text-[10px] tracking-wider text-muted">LOOK FOR · AfriMEOSINT-style cues</p>
+        <ul className="mt-1 max-h-44 space-y-1.5 overflow-y-auto text-[11px] leading-snug text-muted">
+          {LOOK_CUES.map((c) => (
+            <li key={c.id} className="flex gap-1.5">
               <span className="mt-1.5 size-1 shrink-0 rounded-full bg-accent/70" aria-hidden />
-              <span>{line}</span>
+              <span>
+                <span className="text-fg">{c.label}</span>
+                <span className="mt-0.5 block text-[10px] text-subtle">{c.why}</span>
+              </span>
             </li>
           ))}
         </ul>
       </div>
       <p className="text-[11px] leading-snug text-subtle">
-        You write the post. This desk only finds the place, packs cues, and opens the latest sat browsers.
+        You write the post. This desk finds the place, packs cues, and opens sat browsers — 10 m cannot ID cars or people.
       </p>
     </div>
   );
@@ -1209,8 +1287,9 @@ function FindConfirmPanel({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-4 pt-2">
       <p className="text-[11px] leading-snug text-subtle">
-        Paste a report or social claim. The desk pulls place names, flies the map, packs nearby FIRMS / news / archive, and opens the newest sat browsers — you write the post.
+        Paste a report or social claim. The desk pulls place names, flies the map, packs nearby FIRMS / news / archive, and opens the newest sat browsers — you write the post. Cues below mirror what public East Africa OSINT accounts (e.g. @AfriMEOSINT) tend to confirm on imagery.
       </p>
+      <LookbookStrip />
       <label className="mt-3 block">
         <span className="font-mono text-[10px] tracking-wider text-muted">CLAIM OR PLACE</span>
         <textarea
