@@ -1090,6 +1090,19 @@ function ImageryHuntCard({
             EOS LandViewer snapshot
           </a>
         ) : null}
+        {links
+          .filter((l) => /EO Browser · (false color|NDVI)/i.test(l.label))
+          .map((l) => (
+            <a
+              key={l.label}
+              href={l.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-bg/40 px-2.5 text-xs text-fg hover:bg-raised"
+            >
+              {/false color/i.test(l.label) ? "False color (burn / scrape)" : "NDVI (clearing)"}
+            </a>
+          ))}
         <button
           type="button"
           className="h-9 rounded-lg border border-accent/40 bg-accent/10 px-2.5 text-xs text-fg hover:bg-accent/20"

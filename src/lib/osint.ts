@@ -117,19 +117,31 @@ export function imageryLinks(lat: number, lon: number, zoom = 14) {
   const south = (lat - delta).toFixed(5);
   const east = (lon + delta).toFixed(5);
   const north = (lat + delta).toFixed(5);
+  // Viewers curated from still-live entries in ungarj/awesome-sentinel-2
+  // (LandViewer, EO Browser). Sentinel Playground now 301s to Copernicus and drops the pin.
   return [
     {
       label: "Copernicus Browser",
       href: `https://browser.dataspace.copernicus.eu/?zoom=${z}&lat=${la}&lng=${ln}&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS`,
     },
     {
-      // EOS LandViewer — scene catalog + snapshot/export for the pin (S2 RGB default).
+      // EOS LandViewer (lv.eosda.com → eos.com/landviewer) — scene catalog + snapshot/export.
       label: "EOS LandViewer",
       href: `https://eos.com/landviewer/?lat=${la}&lng=${ln}&z=${z}&s=Sentinel2&b=Red,Green,Blue`,
     },
     {
-      label: "Sentinel Hub EO Browser",
-      href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A`,
+      label: "EO Browser · true color",
+      href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A&layerId=1_TRUE_COLOR`,
+    },
+    {
+      // False color (B08/B04/B03) — burn scars, fresh scrape, berm contrast.
+      label: "EO Browser · false color",
+      href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A&layerId=2_FALSE_COLOR`,
+    },
+    {
+      // NDVI — vegetation scrape / camp clearing vs prior green.
+      label: "EO Browser · NDVI",
+      href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A&layerId=3_NDVI`,
     },
     {
       label: "Element84 Earth Search (STAC)",

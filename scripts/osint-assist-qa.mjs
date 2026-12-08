@@ -106,9 +106,13 @@ const probe = {
   hasLandViewer:
     hrefs.some((h) => /eos\.com\/landviewer/i.test(h.href) && /lat=/.test(h.href)) ||
     /EOS LandViewer snapshot/i.test(text),
+  hasFalseColor: /False color \(burn|EO Browser · false color|layerId=2_FALSE_COLOR/i.test(text) ||
+    hrefs.some((h) => /2_FALSE_COLOR/i.test(h.href)),
+  hasNdvi: /NDVI \(clearing\)|EO Browser · NDVI|layerId=3_NDVI/i.test(text) ||
+    hrefs.some((h) => /3_NDVI/i.test(h.href)),
   hasStac: /Element84 Earth Search|earth-search\.aws\.element84/i.test(text) || hrefs.some((h) => /element84|earth-search/i.test(h.href)),
   hasChecklist: /LOOK FOR|AfriMEOSINT-style|Apron|dirt strip|Sand berm/i.test(text),
-  hasLookbook: /LOOKBOOK|Patterns|Datasets|Clandestine/i.test(text),
+  hasLookbook: /LOOKBOOK|Patterns|Datasets|Clandestine|awesome-sentinel-2/i.test(text),
   hasNoDraft: !/DRAFT POST|Copy draft|Auto-OSINT draft/i.test(text),
   firmsCue: /FIRMS/i.test(text),
   hrefs: hrefs.slice(0, 4),
@@ -155,6 +159,8 @@ const ok =
   probe.hasFindTab &&
   probe.hasCopernicus &&
   probe.hasLandViewer &&
+  probe.hasFalseColor &&
+  probe.hasNdvi &&
   probe.hasStac &&
   probe.hasChecklist &&
   probe.hasLookbook &&

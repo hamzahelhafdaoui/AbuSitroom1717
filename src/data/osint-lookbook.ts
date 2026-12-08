@@ -195,6 +195,13 @@ export const LOOK_EXAMPLES: LookExample[] = [
 
 export const LOOK_DATASETS: LookDataset[] = [
   {
+    id: "awesome-sentinel-2",
+    name: "awesome-sentinel-2 (viewer / tool index)",
+    use: "Curated S2 downloaders + viewers. Still useful today: EOS LandViewer, Sentinel Hub EO Browser (true / false color / NDVI). Sentinel Playground now redirects to Copernicus and drops the pin — use Copernicus Browser or EO Browser instead.",
+    href: "https://github.com/ungarj/awesome-sentinel-2",
+    license: "CC0",
+  },
+  {
     id: "clandestine-runways",
     name: "Clandestine / open runways (YOLO + masks)",
     use: "Practice spotting dirt and sealed strips on Sentinel-2 10 m patches.",
