@@ -14,9 +14,9 @@ import { t as createRequestCache } from "./request-cache-DFna8z3y.mjs";
 import { a as CITATIONS, c as FLIGHTS, d as OSM_SEED, g as createSsrRpc, h as WATCH_BOXES, i as CHANNEL_TONE, l as GDELT_ARCHIVE, m as VESSEL_SEED, n as ALERTS, o as FEED_CHANNELS, p as SITES, s as FEED_SEED, u as OBSERVATIONS } from "./warroom-data-iyrVJsgQ.mjs";
 import { a as getNewsFeed, i as deadReckonVessel, o as laneVessels, r as deadReckon, s as mergeFlights, t as SEA_LANES } from "./traffic-CSkQ9aHv.mjs";
 import { n as create } from "../_libs/zustand.mjs";
-import { a as featuresFromShape, c as parseWeights, d as useAppStore, i as DEFAULT_WEIGHTS, l as predictChip, n as ControlDesk, o as ingestLive, p as useVisibleBoxes, r as ControlDeskLoader, s as modelToKlass, u as serializeWeights } from "./control-desk-BefuxGhT.mjs";
+import { a as featuresFromShape, c as parseWeights, d as useAppStore, i as DEFAULT_WEIGHTS, l as predictChip, n as ControlDesk, o as ingestLive, p as useVisibleBoxes, r as ControlDeskLoader, s as modelToKlass, u as serializeWeights } from "./control-desk-CSI94P-S.mjs";
 import { r as scanInput } from "./satellite-analysis-CBblDv6Y.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-BGfOUaH8.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-ISksgJfO.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var getFirmsWindow = createServerFn({ method: "GET" }).inputValidator((data) => {
@@ -5153,6 +5153,70 @@ function StaticSatellite({ date, boxes, firms, flights, onPick }) {
 		]
 	});
 }
+function applyOverlayVis(map, layers, imagery, briefingOn, detectOn, s1On) {
+	const setVis = (id, on) => {
+		if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+	};
+	setVis("gmaps", imagery === "gmaps");
+	setVis("osm", imagery === "osm");
+	setVis("night", imagery === "night");
+	setVis("dark", imagery === "dark");
+	setVis("dark-ref", imagery === "dark");
+	setVis("viirs", imagery === "viirs");
+	setVis("hls", imagery === "s2");
+	setVis("s2cloudless", imagery === "s2cloudless");
+	setVis("thermal-raster", layers.thermalRaster === true);
+	setVis("boxes-fill", layers.boxes === true);
+	setVis("boxes-line", layers.boxes === true);
+	setVis("firms-glow", layers.firms === true);
+	setVis("firms-core", layers.firms === true);
+	setVis("flights", layers.flights === true);
+	setVis("flights-icon", layers.flights === true);
+	setVis("flight-trails", layers.flights === true);
+	setVis("surv-grid", layers.grid === true);
+	setVis("vessels", layers.vessels === true);
+	setVis("vessels-icon", layers.vessels === true);
+	setVis("lane-markers", layers.lanes === true);
+	setVis("lane-labels", layers.lanes === true);
+	setVis("conflict", layers.conflict === true);
+	setVis("esri", imagery === "hires" || imagery === "s2" || imagery === "viirs" || imagery === "s1" && !s1On);
+	setVis("s1", imagery === "s1" && s1On);
+	setVis("sea-lanes", layers.lanes === true);
+	setVis("corridors", layers.corridors === true);
+	setVis("rsf-watch", layers.rsfWatch === true);
+	setVis("rsf-watch-glow", layers.rsfWatch === true);
+	const controlOn = layers.control === true;
+	setVis("control-fill", controlOn && imagery === "dark");
+	setVis("control-line", controlOn);
+	setVis("control-line-dash", controlOn);
+	setVis("control-cities", controlOn);
+	setVis("control-labels", controlOn && imagery === "dark");
+	if (map.getLayer("control-fill")) map.setPaintProperty("control-fill", "fill-opacity", .22);
+	const vistaOn = layers.vista === true;
+	setVis("vista-fill", vistaOn && imagery === "dark");
+	setVis("vista-line", vistaOn);
+	setVis("vista-div", vistaOn);
+	setVis("vista-div-label", vistaOn);
+	setVis("sites", layers.sites === true);
+	setVis("osint-reports", layers.reports === true);
+	setVis("news-pts", layers.news === true);
+	setVis("ai-pts", layers.ai === true);
+	setVis("gdelt", layers.gdelt === true);
+	setVis("gdelt-glow", layers.gdelt === true);
+	setVis("osm-pts", layers.osm === true);
+	setVis("brief-fill", briefingOn);
+	setVis("brief-line", briefingOn);
+	setVis("brief-pts", briefingOn);
+	setVis("detect-fill", detectOn);
+	setVis("detect-line", detectOn);
+	setVis("detect-pts", detectOn);
+	setVis("quakes", layers.quakes === true);
+	setVis("sats", layers.sats === true);
+	setVis("eonet", layers.eonet === true);
+	setVis("launches", layers.launches === true);
+	setVis("freight-pts", layers.freight === true);
+	setVis("hazard-pts", true);
+}
 function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], newsPoints = [], aiEvents = [], gdelt = [], osm = [], vessels = [], briefingOn = false, annotations = [], detections = [], fuae = [], quakes = [], sats = [], eonet = [], launches = [], s1Tiles = null }) {
 	const host = (0, import_react.useRef)(null);
 	const wrap = (0, import_react.useRef)(null);
@@ -5170,6 +5234,7 @@ function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], new
 	const [engine, setEngine] = (0, import_react.useState)("static");
 	const [cursor, setCursor] = (0, import_react.useState)("—");
 	const [mapReady, setMapReady] = (0, import_react.useState)(false);
+	const [visTick, setVisTick] = (0, import_react.useState)(0);
 	const pendingSlew = (0, import_react.useRef)(null);
 	const layers = useAppStore((s) => s.layers);
 	const imagery = useAppStore((s) => s.imagery);
@@ -6022,7 +6087,7 @@ function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], new
 						"circle-stroke-color": "#ece8e1"
 					}
 				});
-				map.addSource("osm", {
+				map.addSource("osm-pts", {
 					type: "geojson",
 					data: pointFc(osm.filter(isUsefulOsm), (r) => ({
 						name: r.name,
@@ -6030,9 +6095,9 @@ function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], new
 					}))
 				});
 				map.addLayer({
-					id: "osm",
+					id: "osm-pts",
 					type: "circle",
-					source: "osm",
+					source: "osm-pts",
 					paint: {
 						"circle-radius": 3.2,
 						"circle-color": "#7b93a6",
@@ -6146,6 +6211,13 @@ function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], new
 						"circle-color": "#b38862",
 						"circle-stroke-width": 1.6,
 						"circle-stroke-color": "#12110f"
+					}
+				});
+				map.addSource("detections", {
+					type: "geojson",
+					data: {
+						type: "FeatureCollection",
+						features: []
 					}
 				});
 				map.addLayer({
@@ -6356,6 +6428,8 @@ function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], new
 				});
 				ready.current = true;
 				setEngine("gl");
+				applyOverlayVis(map, useAppStore.getState().layers, useAppStore.getState().imagery, briefingOn, useAppStore.getState().detectOn, Boolean(s1Tiles));
+				setVisTick((n) => n + 1);
 			});
 			const bindPopup = (layer, html) => {
 				map.on("click", layer, (e) => {
@@ -6692,74 +6766,15 @@ function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], new
 	(0, import_react.useEffect)(() => {
 		const map = mapRef.current;
 		if (!map || !ready.current) return;
-		const visOn = (on) => on ? "visible" : "none";
-		const setVis = (id, on) => {
-			if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", visOn(on));
-		};
-		setVis("gmaps", imagery === "gmaps");
-		setVis("osm", imagery === "osm");
-		setVis("night", imagery === "night");
-		setVis("dark", imagery === "dark");
-		setVis("dark-ref", imagery === "dark");
-		setVis("viirs", imagery === "viirs");
-		setVis("hls", imagery === "s2");
-		setVis("s2cloudless", imagery === "s2cloudless");
-		setVis("thermal-raster", layers.thermalRaster);
-		setVis("boxes-fill", layers.boxes);
-		setVis("boxes-line", layers.boxes);
-		setVis("firms-glow", layers.firms);
-		setVis("firms-core", layers.firms);
-		setVis("flights", layers.flights);
-		setVis("flights-icon", layers.flights);
-		setVis("flight-trails", layers.flights);
-		setVis("surv-grid", layers.grid === true);
-		setVis("vessels", layers.vessels);
-		setVis("vessels-icon", layers.vessels);
-		setVis("lane-markers", layers.lanes !== false);
-		setVis("lane-labels", layers.lanes !== false);
-		setVis("conflict", layers.conflict !== false);
-		setVis("esri", imagery === "hires" || imagery === "s2" || imagery === "viirs" || imagery === "s1" && !s1Tiles);
-		setVis("s1", imagery === "s1" && Boolean(s1Tiles));
-		setVis("sea-lanes", layers.lanes !== false);
-		setVis("corridors", layers.corridors);
-		setVis("rsf-watch", layers.rsfWatch);
-		setVis("rsf-watch-glow", layers.rsfWatch);
-		const controlOn = layers.control !== false;
-		setVis("control-fill", controlOn && imagery === "dark");
-		setVis("control-line", controlOn);
-		setVis("control-line-dash", controlOn);
-		setVis("control-cities", controlOn);
-		setVis("control-labels", controlOn && imagery === "dark");
-		if (map.getLayer("control-fill")) map.setPaintProperty("control-fill", "fill-opacity", .22);
-		const vistaOn = layers.vista !== false;
-		setVis("vista-fill", vistaOn && imagery === "dark");
-		setVis("vista-line", vistaOn);
-		setVis("vista-div", vistaOn);
-		setVis("vista-div-label", vistaOn);
-		setVis("osint-reports", layers.reports);
-		setVis("news-pts", layers.news);
-		setVis("ai-pts", layers.ai);
-		setVis("gdelt", layers.gdelt);
-		setVis("gdelt-glow", layers.gdelt);
-		setVis("osm", layers.osm);
-		setVis("brief-fill", briefingOn);
-		setVis("brief-line", briefingOn);
-		setVis("brief-pts", briefingOn);
-		setVis("detect-fill", detectOn);
-		setVis("detect-line", detectOn);
-		setVis("detect-pts", detectOn);
-		setVis("quakes", layers.quakes !== false);
-		setVis("sats", layers.sats !== false);
-		setVis("eonet", layers.eonet !== false);
-		setVis("launches", layers.launches !== false);
-		setVis("freight-pts", layers.freight !== false);
-		setVis("hazard-pts", true);
+		applyOverlayVis(map, layers, imagery, briefingOn, detectOn, Boolean(s1Tiles));
 	}, [
 		layers,
 		imagery,
 		briefingOn,
 		detectOn,
-		s1Tiles
+		s1Tiles,
+		visTick,
+		mapReady
 	]);
 	(0, import_react.useEffect)(() => {
 		const map = mapRef.current;
@@ -7049,6 +7064,15 @@ function MapCanvas({ boxes, firms, flights, panelOpen = false, reports = [], new
 			count: r.count
 		})));
 	}, [newsPoints]);
+	(0, import_react.useEffect)(() => {
+		const map = mapRef.current;
+		if (!map || !ready.current) return;
+		const src = map.getSource("osm-pts");
+		if (src && "setData" in src) src.setData(pointFc(osm.filter(isUsefulOsm), (r) => ({
+			name: r.name,
+			kind: r.kind
+		})));
+	}, [osm, mapReady]);
 	(0, import_react.useEffect)(() => {
 		const map = mapRef.current;
 		if (!map || !ready.current) return;
@@ -9168,6 +9192,145 @@ function LeftRail(props) {
 					className: "h-10 w-full rounded-lg border border-border bg-raised pl-8 pr-3 text-sm text-fg placeholder:text-subtle"
 				})]
 			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+					className: "mb-2 text-xs font-medium uppercase tracking-wider text-subtle",
+					children: "Layers"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "mb-2 text-[11px] leading-snug text-subtle",
+					children: "Choose what to draw."
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "space-y-0.5",
+					children: [
+						[
+							"sites",
+							"Sites",
+							Shield
+						],
+						[
+							"boxes",
+							"Watch boxes",
+							Eye
+						],
+						[
+							"control",
+							"Control areas",
+							Shield
+						],
+						[
+							"vista",
+							"Vista control map",
+							Shield
+						],
+						[
+							"reports",
+							"OSINT reports",
+							FileText
+						],
+						[
+							"news",
+							"News pins",
+							Search
+						],
+						[
+							"ai",
+							"AI brief pins",
+							FileText
+						],
+						[
+							"gdelt",
+							"GDELT events",
+							TriangleAlert
+						],
+						[
+							"osm",
+							"OSM / airfields",
+							Shield
+						],
+						[
+							"vessels",
+							"Vessels (AIS)",
+							Ship
+						],
+						[
+							"lanes",
+							"Lane markers · NOT LIVE AIS",
+							Ship
+						],
+						[
+							"conflict",
+							"Open conflict cites",
+							FileText
+						],
+						[
+							"corridors",
+							"Reported corridors",
+							Eye
+						],
+						[
+							"rsfWatch",
+							"RSF watchlist",
+							Shield
+						],
+						[
+							"firms",
+							"FIRMS thermal",
+							Flame
+						],
+						[
+							"flights",
+							"Flights",
+							Plane
+						],
+						[
+							"thermalRaster",
+							"GIBS thermal raster",
+							Flame
+						],
+						[
+							"grid",
+							"1° grid",
+							Satellite
+						],
+						[
+							"quakes",
+							"USGS quakes",
+							Flame
+						],
+						[
+							"sats",
+							"ISS / sats",
+							Satellite
+						],
+						[
+							"eonet",
+							"EONET",
+							TriangleAlert
+						],
+						[
+							"launches",
+							"Launches",
+							Plane
+						],
+						[
+							"freight",
+							"Freight smear · not a count",
+							Ship
+						]
+					].map(([k, label, Icon]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: () => toggleLayer(k),
+						className: "flex h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-raised",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: cn("size-2 rounded-full", layers[k] ? "bg-accent" : "bg-border") }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, { className: "size-3.5 text-muted" }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: label })
+						]
+					}, k))
+				})
+			] }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 				className: "mb-2 text-xs font-medium uppercase tracking-wider text-subtle",
 				children: "Party"
@@ -9245,108 +9408,6 @@ function LeftRail(props) {
 					className: "text-[11px] leading-snug text-subtle",
 					children: "No live ADS-B this cycle. Coverage gaps are normal. Absence of a track is not absence of a flight."
 				}) : null]
-			})] }),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-				className: "mb-2 text-xs font-medium uppercase tracking-wider text-subtle",
-				children: "Layers"
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "space-y-0.5",
-				children: [
-					[
-						"sites",
-						"Sites",
-						Shield
-					],
-					[
-						"boxes",
-						"Watch boxes",
-						Eye
-					],
-					[
-						"control",
-						"Control areas",
-						Shield
-					],
-					[
-						"vista",
-						"Vista control map",
-						Shield
-					],
-					[
-						"reports",
-						"OSINT reports",
-						FileText
-					],
-					[
-						"news",
-						"News pins",
-						Search
-					],
-					[
-						"ai",
-						"AI brief pins",
-						FileText
-					],
-					[
-						"gdelt",
-						"GDELT events",
-						TriangleAlert
-					],
-					[
-						"osm",
-						"OSM / airfields",
-						Shield
-					],
-					[
-						"vessels",
-						"Vessels (AIS)",
-						Ship
-					],
-					[
-						"lanes",
-						"Lane markers · NOT LIVE AIS",
-						Ship
-					],
-					[
-						"conflict",
-						"Open conflict cites",
-						FileText
-					],
-					[
-						"corridors",
-						"Reported corridors",
-						Eye
-					],
-					[
-						"rsfWatch",
-						"RSF watchlist",
-						Shield
-					],
-					[
-						"firms",
-						"FIRMS thermal",
-						Flame
-					],
-					[
-						"flights",
-						"Flights",
-						Plane
-					],
-					[
-						"thermalRaster",
-						"GIBS thermal raster",
-						Flame
-					]
-				].map(([k, label, Icon]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-					type: "button",
-					onClick: () => toggleLayer(k),
-					className: "flex h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-raised",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: cn("size-2 rounded-full", layers[k] ? "bg-accent" : "bg-border") }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, { className: "size-3.5 text-muted" }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: label })
-					]
-				}, k))
 			})] }),
 			overlay ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
@@ -12579,13 +12640,13 @@ function DateStrip({ date, setDate, compareDate, setCompareDate, dated, swipeOn,
 	});
 }
 function Workspace() {
-	const [tab, setTab] = (0, import_react.useState)("news");
+	const [tab, setTab] = (0, import_react.useState)("layers");
 	const [live, setLive] = (0, import_react.useState)(null);
 	const [liveError, setLiveError] = (0, import_react.useState)(null);
 	const [note, setNote] = (0, import_react.useState)("");
 	const [boxOpen, setBoxOpen] = (0, import_react.useState)(false);
 	const [searchOpen, setSearchOpen] = (0, import_react.useState)(false);
-	const [leftOpen, setLeftOpen] = (0, import_react.useState)(false);
+	const [leftOpen, setLeftOpen] = (0, import_react.useState)(true);
 	const [sweeping, setSweeping] = (0, import_react.useState)(false);
 	const [sweepNote, setSweepNote] = (0, import_react.useState)(null);
 	const [brief, setBrief] = (0, import_react.useState)(null);
