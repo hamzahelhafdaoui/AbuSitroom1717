@@ -3,7 +3,7 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "ORBIT — Earth observation workbench";
+const APP_NAME = "ORBIT — find · scan · guess";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -14,7 +14,7 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "ORBIT integrates Worldview-style browse, STAC search, geo-sleuth pad locate, spectral indices, change pairing, detection doctrine, and open EO catalogs — open stacks only.",
+          "Paste a claim, pin the place, auto-scan Sentinel-2 change, guess what it is. Satellite OSINT without the sitroom clutter.",
       },
       { name: "theme-color", content: "#0a0c10" },
     ],

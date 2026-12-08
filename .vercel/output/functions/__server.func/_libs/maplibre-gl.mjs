@@ -19918,11 +19918,8 @@ var maplibre_gl_exports = /* @__PURE__ */ __exportAll({
 	MercatorCoordinate: () => Hp$1,
 	NavigationControl: () => Om,
 	Point: () => l,
-	Popup: () => uh,
-	PopupEvent: () => lh,
 	RasterDEMTileSource: () => Ca,
 	RasterTileSource: () => Sa,
-	ScaleControl: () => Qm,
 	ScrollZoomHandler: () => tm,
 	Style: () => yl,
 	TwoFingersTouchPitchHandler: () => Xp,
@@ -19934,8 +19931,7 @@ var maplibre_gl_exports = /* @__PURE__ */ __exportAll({
 	config: () => gn,
 	createTileMesh: () => Ya,
 	getGlobalDispatcher: () => sa,
-	now: () => U,
-	setWorkerCount: () => vh
+	now: () => U
 });
 var Mr = `6.9.0`;
 function Nr() {
@@ -36326,61 +36322,7 @@ var Um = class extends Fn {
 		return (this._opacity === void 0 || e === void 0 && t === void 0) && (this._opacity = `1`, this._opacityWhenCovered = `0.2`), e !== void 0 && (this._opacity = String(e)), t !== void 0 && (this._opacityWhenCovered = String(t)), this._map && this._updateOpacity(!0), this;
 	}
 };
-var Zm = {
-	maxWidth: 100,
-	unit: `metric`
-};
-var Qm = class {
-	constructor(e) {
-		this._onMove = () => {
-			$m(this._map, this._container, this.options);
-		}, this.setUnit = (e) => {
-			this.options.unit = e, $m(this._map, this._container, this.options);
-		}, this.options = {
-			...Zm,
-			...e
-		};
-	}
-	getDefaultPosition() {
-		return `bottom-left`;
-	}
-	onAdd(e) {
-		return this._map = e, this._container = W.create(`div`, `maplibregl-ctrl maplibregl-ctrl-scale`, e.getContainer()), this._map.on(`move`, this._onMove), this._onMove(), this._container;
-	}
-	onRemove() {
-		this._container.remove(), this._map.off(`move`, this._onMove), this._map = void 0;
-	}
-};
-function $m(e, t, n) {
-	let r = n?.maxWidth || 100, i = e._container.clientHeight / 2, a = e._container.clientWidth / 2, o = e.unproject([a - r / 2, i]), s = e.unproject([a + r / 2, i]), c = Math.round(e.project(s).x - e.project(o).x), l = Math.min(r, c, e._container.clientWidth), u = o.distanceTo(s);
-	if (n?.unit === `imperial`) {
-		let n = 3.2808 * u;
-		n > 5280 ? eh(t, l, n / 5280, e._getUIString(`ScaleControl.Miles`)) : eh(t, l, n, e._getUIString(`ScaleControl.Feet`));
-	} else n?.unit === `nautical` ? eh(t, l, u / 1852, e._getUIString(`ScaleControl.NauticalMiles`)) : u >= 1e3 ? eh(t, l, u / 1e3, e._getUIString(`ScaleControl.Kilometers`)) : eh(t, l, u, e._getUIString(`ScaleControl.Meters`));
-}
-function eh(e, t, n, r) {
-	let i = nh(n), a = i / n;
-	e.style.width = `${t * a}px`, e.innerHTML = `${i}&nbsp;${r}`;
-}
-function th(e) {
-	let t = 10 ** Math.ceil(-Math.log(e) / Math.LN10);
-	return Math.round(e * t) / t;
-}
-function nh(e) {
-	let t = 10 ** (`${Math.floor(e)}`.length - 1), n = e / t;
-	return n = n >= 10 ? 10 : n >= 5 ? 5 : n >= 3 ? 3 : n >= 2 ? 2 : n >= 1 ? 1 : th(n), t * n;
-}
-var sh = {
-	closeButton: !0,
-	closeOnClick: !0,
-	focusAfterOpen: !0,
-	className: ``,
-	maxWidth: `240px`,
-	subpixelPositioning: !1,
-	locationOccludedOpacity: void 0,
-	padding: void 0
-};
-var ch = [
+[
 	`a[href]`,
 	`[tabindex]:not([tabindex='-1'])`,
 	`[contenteditable]:not([contenteditable='false'])`,
@@ -36389,155 +36331,5 @@ var ch = [
 	`select:not([disabled])`,
 	`textarea:not([disabled])`
 ].join(`, `);
-var lh = class extends Nn {};
-var uh = class extends Fn {
-	constructor(e) {
-		super(), this._updateOpacity = () => {
-			this.options.locationOccludedOpacity !== void 0 && (this._map._camera.transform.isLocationOccluded(this.getLngLat()) ? this._container.style.opacity = `${this.options.locationOccludedOpacity}` : this._container.style.opacity = ``);
-		}, this.remove = () => (this._content && this._content.remove(), this._container && (this._container.remove(), delete this._container), this._map && (this._map.off(`move`, this._update), this._map.off(`move`, this._onClose), this._map.off(`click`, this._onClose), this._map.off(`remove`, this.remove), this._map.off(`terrain`, this._update), this._map.off(`projectiontransition`, this._update), this._map.off(`mousemove`, this._update), this._map.off(`mouseup`, this._update), this._map.off(`drag`, this._update), this._map._canvasContainer.classList.remove(`maplibregl-track-pointer`), delete this._map, this.fire(new lh(`close`))), this), this._update = (e) => {
-			let t = this._lngLat || this._trackPointer;
-			if (!this._map || !t || !this._content) return;
-			if (!this._container) {
-				if (this._container = W.create(`div`, `maplibregl-popup`, this._map.getContainer()), this._tip = W.create(`div`, `maplibregl-popup-tip`, this._container), this._container.appendChild(this._content), this.options.className) for (let e of this.options.className.split(` `)) this._container.classList.add(e);
-				this._closeButton && this._closeButton.setAttribute(`aria-label`, this._map._getUIString(`Popup.Close`)), this._trackPointer && this._container.classList.add(`maplibregl-popup-track-pointer`);
-			}
-			this.options.maxWidth && this._container.style.maxWidth !== this.options.maxWidth && (this._container.style.maxWidth = this.options.maxWidth), this._lngLat = Mm(this._lngLat, this._flatPos, this._map._camera.transform, this._trackPointer);
-			let n;
-			if (e && `point` in e && e.point && (n = e.point), this._trackPointer && !n) return;
-			let r = this._flatPos = this._pos = this._trackPointer && n ? n : this._map.project(this._lngLat);
-			this._map.terrain && (this._flatPos = this._trackPointer && n ? n : this._map._camera.transform.locationToScreenPoint(this._lngLat));
-			let i = this.options.anchor, a = dh(this.options.offset);
-			if (!i) {
-				let e = this._container.offsetWidth, t = this._container.offsetHeight, n = fh(this.options.padding), o;
-				o = r.y + a.bottom.y < t + n.top ? [`top`] : r.y > this._map._camera.transform.height - t - n.bottom ? [`bottom`] : [], r.x < e / 2 + n.left ? o.push(`left`) : r.x > this._map._camera.transform.width - e / 2 - n.right && o.push(`right`), i = o.length === 0 ? `bottom` : o.join(`-`);
-			}
-			let o = r.add(a[i]);
-			this.options.subpixelPositioning || (o = o.round()), this._container.style.transform = `${Nm[i]} translate(${o.x}px,${o.y}px)`, Pm(this._container, i, `popup`), this._updateOpacity();
-		}, this._onClose = () => {
-			this.remove();
-		}, this.options = xt(Object.create(sh), e);
-	}
-	addTo(e) {
-		return this._map && this.remove(), this._map = e, this.options.closeOnClick && this._map.on(`click`, this._onClose), this.options.closeOnMove && this._map.on(`move`, this._onClose), this._map.on(`remove`, this.remove), this._map.on(`terrain`, this._update), this._map.on(`projectiontransition`, this._update), this._update(), this._focusFirstElement(), this._trackPointer ? (this._map.on(`mousemove`, this._update), this._map.on(`mouseup`, this._update), this._container && this._container.classList.add(`maplibregl-popup-track-pointer`), this._map._canvasContainer.classList.add(`maplibregl-track-pointer`)) : this._map.on(`move`, this._update), this.fire(new lh(`open`)), this;
-	}
-	isOpen() {
-		return !!this._map;
-	}
-	getLngLat() {
-		return this._lngLat;
-	}
-	setLngLat(e) {
-		return this._lngLat = Mp$1.convert(e), this._pos = null, this._flatPos = null, this._trackPointer = !1, this._update(), this._map && (this._map.on(`move`, this._update), this._map.off(`mousemove`, this._update), this._container && this._container.classList.remove(`maplibregl-popup-track-pointer`), this._map._canvasContainer.classList.remove(`maplibregl-track-pointer`)), this;
-	}
-	trackPointer() {
-		return this._trackPointer = !0, this._pos = null, this._flatPos = null, this._update(), this._map && (this._map.off(`move`, this._update), this._map.on(`mousemove`, this._update), this._map.on(`drag`, this._update), this._container && this._container.classList.add(`maplibregl-popup-track-pointer`), this._map._canvasContainer.classList.add(`maplibregl-track-pointer`)), this;
-	}
-	getElement() {
-		return this._container;
-	}
-	setText(e) {
-		return this.setDOMContent(document.createTextNode(e));
-	}
-	setHTML(e) {
-		let t = document.createDocumentFragment(), n = document.createElement(`body`), r;
-		for (n.innerHTML = e; r = n.firstChild, r;) t.appendChild(r);
-		return this.setDOMContent(t);
-	}
-	getMaxWidth() {
-		return this._container?.style.maxWidth;
-	}
-	setMaxWidth(e) {
-		return this.options.maxWidth = e, this._update(), this;
-	}
-	setDOMContent(e) {
-		if (this._content) for (; this._content.hasChildNodes();) this._content.firstChild && this._content.removeChild(this._content.firstChild);
-		else this._content = W.create(`div`, `maplibregl-popup-content`, this._container);
-		return this._content.appendChild(e), this._createCloseButton(), this._update(), this._focusFirstElement(), this;
-	}
-	addClassName(e) {
-		return this._container && this._container.classList.add(e), this;
-	}
-	removeClassName(e) {
-		return this._container && this._container.classList.remove(e), this;
-	}
-	setOffset(e) {
-		return this.options.offset = e, this._update(), this;
-	}
-	toggleClassName(e) {
-		if (this._container) return this._container.classList.toggle(e);
-	}
-	setSubpixelPositioning(e) {
-		this.options.subpixelPositioning = e;
-	}
-	setPadding(e) {
-		this.options.padding = e, this._update();
-	}
-	_createCloseButton() {
-		this.options.closeButton && (this._closeButton = W.create(`button`, `maplibregl-popup-close-button`, this._content), this._closeButton.type = `button`, this._closeButton.innerHTML = `&#215;`, this._closeButton.addEventListener(`click`, this._onClose));
-	}
-	_focusFirstElement() {
-		if (!this.options.focusAfterOpen || !this._container) return;
-		let e = this._container.querySelector(ch);
-		e && e.focus();
-	}
-};
-function dh(e) {
-	if (!e) return dh(new l(0, 0));
-	if (typeof e == `number`) {
-		let t = Math.round(Math.abs(e) / Math.SQRT2);
-		return {
-			center: new l(0, 0),
-			top: new l(0, e),
-			"top-left": new l(t, t),
-			"top-right": new l(-t, t),
-			bottom: new l(0, -e),
-			"bottom-left": new l(t, -t),
-			"bottom-right": new l(-t, -t),
-			left: new l(e, 0),
-			right: new l(-e, 0)
-		};
-	}
-	if (e instanceof l || Array.isArray(e)) {
-		let t = l.convert(e);
-		return {
-			center: t,
-			top: t,
-			"top-left": t,
-			"top-right": t,
-			bottom: t,
-			"bottom-left": t,
-			"bottom-right": t,
-			left: t,
-			right: t
-		};
-	}
-	return {
-		center: l.convert(e.center || [0, 0]),
-		top: l.convert(e.top || [0, 0]),
-		"top-left": l.convert(e[`top-left`] || [0, 0]),
-		"top-right": l.convert(e[`top-right`] || [0, 0]),
-		bottom: l.convert(e.bottom || [0, 0]),
-		"bottom-left": l.convert(e[`bottom-left`] || [0, 0]),
-		"bottom-right": l.convert(e[`bottom-right`] || [0, 0]),
-		left: l.convert(e.left || [0, 0]),
-		right: l.convert(e.right || [0, 0])
-	};
-}
-function fh(e) {
-	return e ? {
-		top: e.top ?? 0,
-		right: e.right ?? 0,
-		bottom: e.bottom ?? 0,
-		left: e.left ?? 0
-	} : {
-		top: 0,
-		right: 0,
-		bottom: 0,
-		left: 0
-	};
-}
-function vh(e) {
-	$i.workerCount = e;
-}
 //#endregion
 export { maplibre_gl_exports as t };
