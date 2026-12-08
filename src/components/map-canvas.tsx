@@ -84,7 +84,9 @@ function vis(imagery: ImagerySource, id: "hls" | "viirs" | "s2cloudless" | "esri
   if (id === "gmaps") return imagery === "gmaps" ? "visible" : "none";
   if (id === "osm") return imagery === "osm" ? "visible" : "none";
   if (id === "night") return imagery === "night" ? "visible" : "none";
+  // Esri underlays dated S2 so low-zoom / cloudy mosaic gaps stay usable.
   if (id === "esri") return imagery === "hires" || imagery === "s2" || imagery === "viirs" ? "visible" : "none";
+  // HLS is only the dated fallback when the live L2A mosaic has not loaded yet.
   if (id === "hls") return imagery === "s2" ? "visible" : "none";
   if (id === "viirs") return imagery === "viirs" ? "visible" : "none";
   return imagery === "s2cloudless" ? "visible" : "none";
@@ -680,6 +682,7 @@ function applyOverlayVis(
   briefingOn: boolean,
   detectOn: boolean,
   s1On: boolean,
+  s2LiveOn: boolean,
 ) {
   const setVis = (id: string, on: boolean) => {
     if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
@@ -690,7 +693,9 @@ function applyOverlayVis(
   setVis("dark", imagery === "dark");
   setVis("dark-ref", imagery === "dark");
   setVis("viirs", imagery === "viirs");
-  setVis("hls", imagery === "s2");
+  // Live L2A on top when registered; HLS dated fallback only while the mosaic is missing.
+  setVis("s2live", imagery === "s2" && s2LiveOn);
+  setVis("hls", imagery === "s2" && !s2LiveOn);
   setVis("s2cloudless", imagery === "s2cloudless");
   setVis("thermal-raster", layers.thermalRaster === true);
   setVis("boxes-fill", layers.boxes === true);
@@ -772,10 +777,11 @@ interface Props {
   eonet?: GevPin[];
   launches?: GevPin[];
   s1Tiles?: string | null;
+  s2LiveTiles?: string | null;
 }
 
 export function MapCanvas({
-  boxes, firms, flights, panelOpen = false, reports = [], newsPoints = [], aiEvents = [], gdelt = [], osm = [], vessels = [], briefingOn = false, annotations = [], detections = [], fuae = [], quakes = [], sats = [], eonet = [], launches = [], s1Tiles = null,
+  boxes, firms, flights, panelOpen = false, reports = [], newsPoints = [], aiEvents = [], gdelt = [], osm = [], vessels = [], briefingOn = false, annotations = [], detections = [], fuae = [], quakes = [], sats = [], eonet = [], launches = [], s1Tiles = null, s2LiveTiles = null,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -892,6 +898,26 @@ export function MapCanvas({
 
         map.addSource("thermal-raster", { type: "raster", tiles: [thermalUrl(state.date)], tileSize: 256, maxzoom: 8, attribution: "NASA GIBS thermal" });
         map.addLayer({ id: "thermal-raster", type: "raster", source: "thermal-raster", maxzoom: 8.5, layout: { visibility: state.layers.thermalRaster ? "visible" : "none" }, paint: { "raster-opacity": 0.85 } });
+
+        // Live Copernicus Sentinel-2 L2A mosaic (Planetary Computer) — under overlays, over Esri/HLS.
+        map.addSource("s2live", {
+          type: "raster",
+          tiles: [
+            "https://planetarycomputer.microsoft.com/api/data/v1/mosaic/none/tiles/WebMercatorQuad/{z}/{x}/{y}?collection=sentinel-2-l2a&assets=visual",
+          ],
+          tileSize: 256,
+          minzoom: 8,
+          maxzoom: 15,
+          attribution: "Sentinel-2 L2A © Copernicus / Planetary Computer",
+        });
+        map.addLayer({
+          id: "s2live",
+          type: "raster",
+          source: "s2live",
+          minzoom: 8,
+          layout: { visibility: "none" },
+          paint: { "raster-opacity": 1, "raster-fade-duration": 0, "raster-brightness-min": 0.05, "raster-contrast": 0.08 },
+        });
 
         map.addSource("boxes", { type: "geojson", data: boxFc(boxesNow) });
         map.addLayer({ id: "boxes-fill", type: "fill", source: "boxes", paint: { "fill-color": "#d8d2c6", "fill-opacity": ["match", ["get", "priority"], "border", 0.04, 0.07] } });
@@ -1352,6 +1378,7 @@ export function MapCanvas({
           briefingOn,
           useAppStore.getState().detectOn,
           Boolean(s1Tiles),
+          Boolean(s2LiveTiles),
         );
         setVisTick((n) => n + 1);
       });
@@ -1652,8 +1679,8 @@ export function MapCanvas({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready.current) return;
-    applyOverlayVis(map, layers, imagery, briefingOn, detectOn, Boolean(s1Tiles));
-  }, [layers, imagery, briefingOn, detectOn, s1Tiles, visTick, mapReady]);
+    applyOverlayVis(map, layers, imagery, briefingOn, detectOn, Boolean(s1Tiles), Boolean(s2LiveTiles));
+  }, [layers, imagery, briefingOn, detectOn, s1Tiles, s2LiveTiles, visTick, mapReady]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -1668,6 +1695,12 @@ export function MapCanvas({
     if (!map || !ready.current || !s1Tiles) return;
     (map.getSource("s1") as RasterTileSource | undefined)?.setTiles?.([s1Tiles]);
   }, [s1Tiles]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready.current || !s2LiveTiles) return;
+    (map.getSource("s2live") as RasterTileSource | undefined)?.setTiles?.([s2LiveTiles]);
+  }, [s2LiveTiles]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -1859,7 +1892,7 @@ export function MapCanvas({
     const map = mapRef.current;
     if (!map) return;
     const r = LOOK_RASTER[look as LookId] ?? LOOK_RASTER.none;
-    const ids = ["hls", "viirs", "s2cloudless", "esri", "gmaps", "dark", "osm", "night", "thermal-raster", "civilian-scene-layer"];
+    const ids = ["hls", "s2live", "viirs", "s2cloudless", "esri", "gmaps", "dark", "osm", "night", "thermal-raster", "civilian-scene-layer"];
     for (const id of ids) {
       if (!map.getLayer(id)) continue;
       try {
@@ -2073,7 +2106,7 @@ export function MapCanvas({
   }, [orbitOn, mapReady, globeOn, setOrbitOn]);
 
   const grain =
-    imagery === "s2" ? `S2 HLS ${date}` :
+    imagery === "s2" ? (s2LiveTiles ? `S2 L2A live ${date}` : `S2 HLS fallback ${date}`) :
     imagery === "s1" ? `S1 SAR ${date}` :
     imagery === "viirs" ? `VIIRS ${date}` :
     imagery === "s2cloudless" ? "S2 mosaic 2024" :

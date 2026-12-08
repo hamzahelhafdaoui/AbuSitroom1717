@@ -92,18 +92,27 @@ if (await claim.count()) {
 
 const text = await mPage.evaluate(() => document.body.innerText);
 const hrefs = await mPage.evaluate(() =>
-  [...document.querySelectorAll("a[href*='copernicus'], a[href*='sentinel-hub'], a[href*='eo-browser']")].map(
-    (a) => ({ label: a.textContent?.trim(), href: a.href }),
-  ),
+  [
+    ...document.querySelectorAll(
+      "a[href*='copernicus'], a[href*='sentinel-hub'], a[href*='eo-browser'], a[href*='eos.com/landviewer']",
+    ),
+  ].map((a) => ({ label: a.textContent?.trim(), href: a.href })),
 );
 
 const probe = {
   hasFindTab: /Find place|CLAIM OR PLACE|IMAGERY HUNT/i.test(text),
   matchedNyala: /IMAGERY HUNT · Nyala|Matched “nyala”/i.test(text) || (/Nyala/i.test(text) && /IMAGERY HUNT/i.test(text)),
   hasCopernicus: hrefs.some((h) => /copernicus/i.test(h.href)) || /Copernicus Browser/i.test(text),
+  hasLandViewer:
+    hrefs.some((h) => /eos\.com\/landviewer/i.test(h.href) && /lat=/.test(h.href)) ||
+    /EOS LandViewer snapshot/i.test(text),
+  hasFalseColor: /False color \(burn|EO Browser · false color|layerId=2_FALSE_COLOR/i.test(text) ||
+    hrefs.some((h) => /2_FALSE_COLOR/i.test(h.href)),
+  hasNdvi: /NDVI \(clearing\)|EO Browser · NDVI|layerId=3_NDVI/i.test(text) ||
+    hrefs.some((h) => /3_NDVI/i.test(h.href)),
   hasStac: /Element84 Earth Search|earth-search\.aws\.element84/i.test(text) || hrefs.some((h) => /element84|earth-search/i.test(h.href)),
   hasChecklist: /LOOK FOR|AfriMEOSINT-style|Apron|dirt strip|Sand berm/i.test(text),
-  hasLookbook: /LOOKBOOK|Patterns|Datasets|Clandestine/i.test(text),
+  hasLookbook: /LOOKBOOK|Patterns|Datasets|Clandestine|awesome-sentinel-2/i.test(text),
   hasNoDraft: !/DRAFT POST|Copy draft|Auto-OSINT draft/i.test(text),
   firmsCue: /FIRMS/i.test(text),
   hrefs: hrefs.slice(0, 4),
@@ -134,8 +143,13 @@ if (await claim2.count()) {
 await deskPage.screenshot({ path: "/opt/cursor/artifacts/find-imagery-desktop.png", fullPage: false });
 const deskText = await deskPage.evaluate(() => document.body.innerText);
 probe.desktopHunt = /IMAGERY HUNT · Nyala|Copernicus Browser/i.test(deskText);
+probe.desktopLandViewer = /EOS LandViewer/i.test(deskText);
 probe.desktopNoDraft = !/DRAFT POST|Copy draft/i.test(deskText);
 probe.desktopSnippet = deskText.match(/IMAGERY HUNT[\s\S]{0,180}/)?.[0] ?? "";
+const deskLand = await deskPage.evaluate(() =>
+  [...document.querySelectorAll("a[href*='eos.com/landviewer']")].map((a) => a.href),
+);
+probe.desktopLandViewerDeep = deskLand.some((h) => /lat=/.test(h) && /lng=/.test(h));
 
 writeFileSync("/opt/cursor/artifacts/find-imagery-qa.json", JSON.stringify(probe, null, 2));
 console.log(JSON.stringify(probe, null, 2));
@@ -144,11 +158,16 @@ await browser.close();
 const ok =
   probe.hasFindTab &&
   probe.hasCopernicus &&
+  probe.hasLandViewer &&
+  probe.hasFalseColor &&
+  probe.hasNdvi &&
   probe.hasStac &&
   probe.hasChecklist &&
   probe.hasLookbook &&
   probe.hasNoDraft &&
   probe.matchedNyala &&
   probe.desktopHunt &&
+  probe.desktopLandViewer &&
+  probe.desktopLandViewerDeep &&
   probe.desktopNoDraft;
 process.exit(ok ? 0 : 1);

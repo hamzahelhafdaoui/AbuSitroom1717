@@ -36,14 +36,14 @@ function Methods() {
       </p>
       <h2>Optical browse</h2>
       <p>
-        Four public stacks, switched in the workspace: <strong>Sentinel-2 HLS</strong> (NASA
-        GIBS <code>HLS_S30_Nadir_BRDF_Adjusted_Reflectance</code>, GoogleMapsCompatible Level 12,
-        ~30 m, dated, latency typically 2–4 days), <strong>VIIRS daily</strong> (NOAA-20 true color,
-        ~250 m), <strong>Sentinel-2 cloudless</strong> (EOX 2024 mosaic — morphology only, not a
-        dated overpass), and <strong>high-res</strong> (Esri World Imagery for yards and roofs).
-        HLS granules are not global every day; empty or cloudy tiles stay empty. Higher-resolution
-        change notes in the archive still assume Sentinel-2 L2A at 10 m when an analyst has a
-        lawfully obtained scene. Commercial Maxar/Airbus/Planet is not scraped.
+        Public stacks in the workspace: <strong>Sentinel-2 live L2A</strong> (Copernicus
+        Sentinel-2 L2A true color via Planetary Computer mosaic for the selected date ±7 days,
+        ~10 m — same product family as Copernicus Browser; zoom past ~9), with NASA{" "}
+        <strong>HLS</strong> as dated fallback if the mosaic is down, <strong>VIIRS daily</strong>{" "}
+        (NOAA-20 true color, ~250 m), <strong>Sentinel-2 cloudless</strong> (EOX 2024 mosaic —
+        morphology only, not a dated overpass), and <strong>high-res</strong> (Esri World Imagery
+        for yards and roofs). Cloudy L2A / HLS tiles stay empty. Commercial Maxar/Airbus/Planet is
+        not scraped.
       </p>
       <p>
         Object counting at 10 m is an estimate band, not a census. The interface stores ranges

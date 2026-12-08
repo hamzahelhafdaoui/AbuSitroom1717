@@ -19,11 +19,11 @@ export const IMAGERY: Record<
     pickerNote: "Google satellite — compare yards/roofs with Esri on the same location",
   },
   s2: {
-    label: "Sentinel-2 · dated HLS",
-    grain: "HLS 30 m · dated",
+    label: "Sentinel-2 · live L2A",
+    grain: "10 m L2A · dated window",
     dated: true,
-    note: "NASA HLS from Sentinel-2 MSI. ~30 m. Not every day; cloudy granules are empty. Latency about 2–4 days.",
-    pickerNote: "Dated 30 m optical — cloudy granules are empty",
+    note: "Up-to-date Copernicus Sentinel-2 L2A true color (same product family as Copernicus Browser), mosaicked for the selected date ±7 days via Planetary Computer. ~10 m. Zoom in past ~9. Cloudy tiles stay empty — open Copernicus Browser for a different clear day. HLS 30 m is the fallback if the live mosaic is down.",
+    pickerNote: "Dated ~10 m Sentinel-2 — newest low-cloud pass in the window",
   },
   s1: {
     label: "Sentinel-1 · SAR",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Check,
@@ -89,7 +89,7 @@ function BrowseFrame({
   if (bad) {
     return (
       <div className="flex aspect-[4/3] items-center justify-center rounded-lg border border-border bg-raised px-2 text-center text-xs text-subtle">
-        No {imagery === "s2" ? "Sentinel-2 HLS" : "VIIRS"} browse for {date}. Cloudy or a coverage
+        No {imagery === "s2" ? "Sentinel-2 L2A / HLS" : "VIIRS"} browse for {date}. Cloudy or a coverage
         gap — do not invent vehicles.
       </div>
     );
@@ -483,6 +483,10 @@ export function RightRail(props: {
   onOpenFlag?: (f: Flag) => void;
   firms?: import("@/lib/types").ThermalEvent[];
   gdelt?: import("@/lib/types").GdeltEvent[];
+  /** Watch boxes / layer toggles — lived on the map; now a DOCS tab so the sat stays clear. */
+  layersPanel?: ReactNode;
+  /** Public-feed health + layer counts — lived as floating chrome; now a DOCS tab. */
+  statusPanel?: ReactNode;
 }) {
   const {
     alerts, sites, selectedAlert, selectedSite, siteParty, siteObs, reviews,
@@ -490,6 +494,8 @@ export function RightRail(props: {
     reviewFilter, setReviewFilter, overrideParty, flights, live, liveError, audit, force,
     news, newsLoading, brief, briefLoading, onRunBrief, sitrep, feeds, feedsMeta, briefingDoc, onOpenAnno,
     fuae, onOpenFuae,
+    layersPanel,
+    statusPanel,
   } = props;
   const firms = props.firms ?? [];
   const gdelt = props.gdelt ?? [];
@@ -661,6 +667,8 @@ export function RightRail(props: {
       onOpenFlag={onOpenFlag}
       firms={firms}
       gdelt={gdelt}
+      layersPanel={layersPanel}
+      statusPanel={statusPanel}
     />
   );
 }
@@ -671,6 +679,8 @@ function QueueOrLog({
   feeds, feedsMeta, briefingDoc, onOpenAnno, fuae, onOpenFuae, detections, detecting, onOpenDetect, onOpenFlag,
   firms = [],
   gdelt = [],
+  layersPanel,
+  statusPanel,
 }: {
   alerts: typeof ALERTS;
   reviews: Record<string, { state: ReviewState; note: string; confidence: Confidence; at: string }>;
@@ -699,6 +709,8 @@ function QueueOrLog({
   onOpenFlag?: (f: Flag) => void;
   firms?: ThermalEvent[];
   gdelt?: import("@/lib/types").GdeltEvent[];
+  layersPanel?: ReactNode;
+  statusPanel?: ReactNode;
 }) {
   const customReports = useAppStore((s) => s.customReports);
   const rightTab = useAppStore((s) => s.rightTab);
@@ -724,6 +736,8 @@ function QueueOrLog({
       <div className="flex flex-wrap items-center gap-1 px-3 pt-3">
         {([
           ["find", "Find"],
+          ["layers", "Layers"],
+          ["status", "Status"],
           ["news", "News"],
           ["tiles", "Tiles"],
           ["fuae", "FUAE"],
@@ -764,7 +778,11 @@ function QueueOrLog({
           </button>
         ))}
       </div>
-      {rightTab === "log" ? (
+      {rightTab === "layers" ? (
+        <div className="min-h-0 flex-1 overflow-y-auto">{layersPanel}</div>
+      ) : rightTab === "status" ? (
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">{statusPanel}</div>
+      ) : rightTab === "log" ? (
         <ChangeLogList />
       ) : rightTab === "audit" ? (
         <AuditLogPanel />
@@ -1053,6 +1071,9 @@ function ImageryHuntCard({
   const layers = useAppStore((s) => s.layers);
   const links = area.links.length ? area.links : imageryLinks(lat, lon);
   const copernicus = links.find((l) => /copernicus/i.test(l.label)) ?? links[0];
+  const landviewer =
+    links.find((l) => /landviewer|eos/i.test(l.label)) ??
+    imageryLinks(lat, lon).find((l) => /landviewer/i.test(l.label));
   const bbox = padBbox(lat, lon, 0.06);
 
   return (
@@ -1076,6 +1097,40 @@ function ImageryHuntCard({
             Latest in Copernicus Browser
           </a>
         ) : null}
+        {landviewer ? (
+          <a
+            href={landviewer.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-accent/50 bg-bg/50 px-3 text-xs font-medium text-fg hover:bg-raised"
+          >
+            <ExternalLinkIcon />
+            EOS LandViewer snapshot
+          </a>
+        ) : null}
+        {links
+          .filter((l) => /EO Browser · (false color|NDVI)/i.test(l.label))
+          .map((l) => (
+            <a
+              key={l.label}
+              href={l.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-bg/40 px-2.5 text-xs text-fg hover:bg-raised"
+            >
+              {/false color/i.test(l.label) ? "False color (burn / scrape)" : "NDVI (clearing)"}
+            </a>
+          ))}
+        <button
+          type="button"
+          className="h-9 rounded-lg border border-accent/40 bg-accent/10 px-2.5 text-xs text-fg hover:bg-accent/20"
+          onClick={() => {
+            setImagery("s2");
+            setFlyTarget(inspectCam({ lat, lon, zoom: 13.6, label, date }));
+          }}
+        >
+          Live S2 on map
+        </button>
         <button
           type="button"
           className="h-9 rounded-lg border border-border px-2.5 text-xs text-fg hover:bg-raised"
