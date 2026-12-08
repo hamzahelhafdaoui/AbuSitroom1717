@@ -69,9 +69,10 @@ export function MobileFindApp() {
         news: null,
         gdelt: [],
         customReports: [],
+        date,
       })
     : null;
-  const links = picked ? imageryLinks(picked.lat, picked.lon, 14) : [];
+  const links = picked ? imageryLinks(picked.lat, picked.lon, 14, date) : [];
   const copernicus = links.find((l) => /copernicus/i.test(l.label)) ?? links[0];
 
   function pick(p: Picked) {

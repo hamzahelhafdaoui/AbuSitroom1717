@@ -22,6 +22,13 @@ import { exportBriefing, exportCsv, exportGeoJSON } from "@/lib/export";
 import { archiveFlight, archiveSiteScene } from "@/lib/evidence";
 import { SEED_REPORTS, imageryLinks, type OsintReport } from "@/lib/osint";
 import { LOOK_CUES, LOOK_DATASETS, LOOK_EXAMPLES } from "@/data/osint-lookbook";
+import {
+  GEOLOCATE_CUES,
+  SAT_IMAG_CATALOG,
+  SAT_IMAG_SOURCE,
+  SPECTRAL_INDEX_CUES,
+  spectralEoHref,
+} from "@/data/sat-imag-catalog";
 import { RSF_WATCH } from "@/data/rsf-watch";
 import { mergeFlags, reportsToFlags, alertsToFlags, detectToFlags, type Flag, type ListOrder } from "@/lib/flags";
 import { DETECT_KLASS, type DetectHit } from "@/lib/imagery-detect";
@@ -977,7 +984,7 @@ function OrderToggle({ order, onChange }: { order: ListOrder; onChange: (o: List
 }
 
 function LookbookStrip() {
-  const [tab, setTab] = useState<"patterns" | "datasets">("patterns");
+  const [tab, setTab] = useState<"patterns" | "datasets" | "satlab" | "geolocate">("patterns");
   return (
     <div className="mt-3 rounded-xl border border-border bg-surface/50 p-3">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -986,6 +993,8 @@ function LookbookStrip() {
           [
             ["patterns", "Patterns"],
             ["datasets", "Datasets"],
+            ["satlab", "Sat lab"],
+            ["geolocate", "Geolocate"],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -1028,7 +1037,8 @@ function LookbookStrip() {
             </li>
           ))}
         </ul>
-      ) : (
+      ) : null}
+      {tab === "datasets" ? (
         <ul className="mt-2 max-h-48 space-y-2 overflow-y-auto">
           {LOOK_DATASETS.map((d) => (
             <li key={d.id} className="rounded-lg border border-border/80 bg-bg/40 p-2">
@@ -1045,7 +1055,50 @@ function LookbookStrip() {
             </li>
           ))}
         </ul>
-      )}
+      ) : null}
+      {tab === "satlab" ? (
+        <div className="mt-2 space-y-2">
+          <p className="text-[11px] leading-snug text-muted">
+            Integration map for{" "}
+            <a href={SAT_IMAG_SOURCE} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+              sat-imag
+            </a>
+            : viewers and indices wired into Find; models stay Colab/offline.
+          </p>
+          <ul className="max-h-52 space-y-1.5 overflow-y-auto">
+            {SAT_IMAG_CATALOG.map((e) => (
+              <li key={e.id} className="rounded-lg border border-border/80 bg-bg/40 px-2 py-1.5">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <a
+                    href={e.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] font-medium text-fg hover:underline"
+                  >
+                    {e.repo}
+                  </a>
+                  <span className="font-mono text-[9px] uppercase tracking-wider text-subtle">
+                    {e.wire} · {e.kind}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[10px] leading-snug text-muted">{e.use}</p>
+                {e.note ? <p className="mt-0.5 text-[10px] leading-snug text-subtle">{e.note}</p> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {tab === "geolocate" ? (
+        <ul className="mt-2 max-h-48 space-y-2 overflow-y-auto">
+          {GEOLOCATE_CUES.map((c) => (
+            <li key={c.id} className="rounded-lg border border-border/80 bg-bg/40 p-2">
+              <p className="text-xs font-medium text-fg">{c.label}</p>
+              <p className="mt-0.5 text-[11px] leading-snug text-muted">{c.why}</p>
+              <p className="mt-1 font-mono text-[10px] text-subtle">from {c.source}</p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }
@@ -1069,12 +1122,16 @@ function ImageryHuntCard({
   const setFlyTarget = useAppStore((s) => s.setFlyTarget);
   const toggleLayer = useAppStore((s) => s.toggleLayer);
   const layers = useAppStore((s) => s.layers);
-  const links = area.links.length ? area.links : imageryLinks(lat, lon);
+  const links = area.links.length ? area.links : imageryLinks(lat, lon, 14, date);
   const copernicus = links.find((l) => /copernicus/i.test(l.label)) ?? links[0];
   const landviewer =
     links.find((l) => /landviewer|eos/i.test(l.label)) ??
-    imageryLinks(lat, lon).find((l) => /landviewer/i.test(l.label));
+    imageryLinks(lat, lon, 14, date).find((l) => /landviewer/i.test(l.label));
+  const worldview =
+    links.find((l) => /worldview · viirs/i.test(l.label)) ??
+    imageryLinks(lat, lon, 14, date).find((l) => /worldview · viirs/i.test(l.label));
   const bbox = padBbox(lat, lon, 0.06);
+  const spectralChips = SPECTRAL_INDEX_CUES.filter((s) => s.eoLayerId);
 
   return (
     <div className="space-y-2 rounded-xl border border-accent/40 bg-accent/10 p-3">
@@ -1108,8 +1165,19 @@ function ImageryHuntCard({
             EOS LandViewer snapshot
           </a>
         ) : null}
+        {worldview ? (
+          <a
+            href={worldview.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-accent/50 bg-bg/50 px-3 text-xs font-medium text-fg hover:bg-raised"
+          >
+            <ExternalLinkIcon />
+            NASA Worldview
+          </a>
+        ) : null}
         {links
-          .filter((l) => /EO Browser · (false color|NDVI)/i.test(l.label))
+          .filter((l) => /EO Browser · (false color|NDVI)$/i.test(l.label))
           .map((l) => (
             <a
               key={l.label}
@@ -1144,6 +1212,32 @@ function ImageryHuntCard({
         >
           FIRMS + news on map
         </button>
+      </div>
+      <div>
+        <p className="font-mono text-[10px] tracking-wider text-muted">SPECTRAL · awesome-spectral-indices</p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {spectralChips.map((s) => (
+            <a
+              key={s.id}
+              href={spectralEoHref(lat, lon, 13, s.eoLayerId!)}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={`${s.long} · ${s.formula}`}
+              className="inline-flex h-8 items-center rounded-md border border-border bg-bg/40 px-2 font-mono text-[10px] text-fg hover:bg-raised"
+            >
+              {s.short}
+              <span className="ml-1 text-subtle">{s.domain}</span>
+            </a>
+          ))}
+          <a
+            href="https://custom-scripts.sentinel-hub.com/custom-scripts/sentinel-2/nbr/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-8 items-center rounded-md border border-border bg-bg/40 px-2 font-mono text-[10px] text-muted hover:bg-raised hover:text-fg"
+          >
+            NBR script
+          </a>
+        </div>
       </div>
       <div className="grid grid-cols-1 gap-1">
         {links.map((l) => (
@@ -1281,6 +1375,7 @@ function FindConfirmPanel({
         news,
         gdelt,
         customReports,
+        date,
       })
     : null;
 
@@ -1509,7 +1604,7 @@ function FlaggedTilesPanel({
 
   const focusedHit = focusedDetectId ? byId.get(focusedDetectId) ?? null : null;
   const area = focusedHit
-    ? packTileArea({ hit: focusedHit, firms, news, gdelt, customReports })
+    ? packTileArea({ hit: focusedHit, firms, news, gdelt, customReports, date })
     : null;
 
   useEffect(() => {

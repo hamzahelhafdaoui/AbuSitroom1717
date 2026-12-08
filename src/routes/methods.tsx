@@ -34,6 +34,20 @@ function Methods() {
         heading from smear geometry. It cannot ID cars, cargo, or military vs civilian trucks. The
         original RF pickle is not in the browser; this is the spectral object extractor on public COGs.
       </p>
+      <h2 id="sat-imag">sat-imag integration</h2>
+      <p>
+        Find desk and lookbook absorb{" "}
+        <a href="https://github.com/stars/hamzahelhafdaoui/lists/sat-imag" target="_blank" rel="noopener noreferrer">
+          hamzahelhafdaoui/lists/sat-imag
+        </a>{" "}
+        browser-first: NASA Worldview (VIIRS + HLS) deep links, STAC Browser + Element84 Earth Search,
+        Planetary Computer explore, EO Browser spectral chips (NDVI / NDWI / SWIR-burn / urban /
+        moisture) from awesome-spectral-indices, and GEOLOCATE cues adapted from Aleph / geo-sleuth.
+        ChangeFormer, TorchGeo, Tessera, RoboSat, GeoIntel, felicette, sentinelsat, and sentinelhub-py
+        stay lookbook or offline-ref — no new Python/torch deps in the client. Full wiring map: Find →
+        Lookbook → Sat lab.
+      </p>
+
       <h2>Optical browse</h2>
       <p>
         Public stacks in the workspace: <strong>Sentinel-2 live L2A</strong> (Copernicus
@@ -43,7 +57,7 @@ function Methods() {
         (NOAA-20 true color, ~250 m), <strong>Sentinel-2 cloudless</strong> (EOX 2024 mosaic —
         morphology only, not a dated overpass), and <strong>high-res</strong> (Esri World Imagery
         for yards and roofs). Cloudy L2A / HLS tiles stay empty. Commercial Maxar/Airbus/Planet is
-        not scraped.
+        not scraped. Outbound dated browse also opens NASA Worldview and EOS LandViewer on the pin.
       </p>
       <p>
         Object counting at 10 m is an estimate band, not a census. The interface stores ranges

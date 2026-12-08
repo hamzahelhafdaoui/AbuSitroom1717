@@ -107,7 +107,28 @@ export function geocodePlace(location?: string | null, fallback?: string | null)
   return region;
 }
 
-export function imageryLinks(lat: number, lon: number, zoom = 14) {
+/** NASA Worldview / GIBS viewport around a pin (nasa-gibs/worldview — sat-imag). */
+export function worldviewHref(
+  lat: number,
+  lon: number,
+  date: string,
+  layer: "viirs" | "hls" = "viirs",
+) {
+  const delta = 0.55;
+  const west = (lon - delta).toFixed(4);
+  const south = (lat - delta).toFixed(4);
+  const east = (lon + delta).toFixed(4);
+  const north = (lat + delta).toFixed(4);
+  const day = (date || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  const t = `${day}-T00%3A00%3A00Z`;
+  const layers =
+    layer === "hls"
+      ? "HLS_S30_Nadir_BRDF_Adjusted_Reflectance,Coastlines_15m"
+      : "VIIRS_SNPP_CorrectedReflectance_TrueColor,Coastlines_15m";
+  return `https://worldview.earthdata.nasa.gov/?v=${west},${south},${east},${north}&l=${layers}&t=${t}`;
+}
+
+export function imageryLinks(lat: number, lon: number, zoom = 14, date?: string) {
   const la = lat.toFixed(5);
   const ln = lon.toFixed(5);
   const z = Math.max(8, Math.min(18, Math.round(zoom)));
@@ -117,8 +138,9 @@ export function imageryLinks(lat: number, lon: number, zoom = 14) {
   const south = (lat - delta).toFixed(5);
   const east = (lon + delta).toFixed(5);
   const north = (lat + delta).toFixed(5);
-  // Viewers curated from still-live entries in ungarj/awesome-sentinel-2
-  // (LandViewer, EO Browser). Sentinel Playground now 301s to Copernicus and drops the pin.
+  const day = (date || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  // Viewers from sat-imag + still-live awesome-sentinel-2 entries.
+  // Sentinel Playground now 301s to Copernicus and drops the pin.
   return [
     {
       label: "Copernicus Browser",
@@ -130,6 +152,15 @@ export function imageryLinks(lat: number, lon: number, zoom = 14) {
       href: `https://eos.com/landviewer/?lat=${la}&lng=${ln}&z=${z}&s=Sentinel2&b=Red,Green,Blue`,
     },
     {
+      // nasa-gibs/worldview — dated VIIRS true color around the pin.
+      label: "NASA Worldview · VIIRS",
+      href: worldviewHref(lat, lon, day, "viirs"),
+    },
+    {
+      label: "NASA Worldview · HLS S30",
+      href: worldviewHref(lat, lon, day, "hls"),
+    },
+    {
       label: "EO Browser · true color",
       href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A&layerId=1_TRUE_COLOR`,
     },
@@ -139,13 +170,38 @@ export function imageryLinks(lat: number, lon: number, zoom = 14) {
       href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A&layerId=2_FALSE_COLOR`,
     },
     {
-      // NDVI — vegetation scrape / camp clearing vs prior green.
+      // NDVI — vegetation scrape / camp clearing vs prior green (awesome-spectral-indices).
       label: "EO Browser · NDVI",
       href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A&layerId=3_NDVI`,
     },
     {
+      label: "EO Browser · NDWI",
+      href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A&layerId=7_NDWI`,
+    },
+    {
+      // SWIR stand-in for NBR burn screening (full NBR → custom-scripts).
+      label: "EO Browser · SWIR (burn)",
+      href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A&layerId=6_SWIR`,
+    },
+    {
+      label: "EO Browser · urban false color",
+      href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A&layerId=4_FALSE_COLOR_URBAN`,
+    },
+    {
+      label: "EO Browser · moisture",
+      href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A&layerId=5_MOISTURE_INDEX`,
+    },
+    {
+      label: "STAC Browser · S2 L2A",
+      href: `https://radiantearth.github.io/stac-browser/#/external/earth-search.aws.element84.com/v1/collections/sentinel-2-l2a`,
+    },
+    {
       label: "Element84 Earth Search (STAC)",
       href: `https://earth-search.aws.element84.com/v1/search?collections=sentinel-2-l2a&bbox=${west},${south},${east},${north}&limit=12`,
+    },
+    {
+      label: "Planetary Computer · S2 explore",
+      href: `https://planetarycomputer.microsoft.com/explore?c=sentinel-2-l2a`,
     },
     {
       label: "Google Earth",

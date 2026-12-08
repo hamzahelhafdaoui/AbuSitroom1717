@@ -133,6 +133,8 @@ export function packTileArea(opts: {
   news: NewsFeed | null;
   customReports?: OsintReport[];
   gdelt?: GdeltEvent[];
+  /** Scene date for Worldview / dated browse deep links */
+  date?: string;
 }): TileAreaPack {
   const { hit, firms, news } = opts;
   const placeLabel = placeNear(hit.lat, hit.lon);
@@ -235,7 +237,7 @@ export function packTileArea(opts: {
     firms: firmRows,
     headlines: headlines.slice(0, 14),
     reports: reports.slice(0, 12),
-    links: imageryLinks(hit.lat, hit.lon),
+    links: imageryLinks(hit.lat, hit.lon, 14, opts.date),
   };
 }
 

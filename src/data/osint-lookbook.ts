@@ -10,7 +10,9 @@ export type LookCueKind =
   | "damage"
   | "logistics"
   | "encircle"
-  | "thermal";
+  | "thermal"
+  | "geolocate"
+  | "change";
 
 export interface LookCue {
   id: string;
@@ -124,6 +126,34 @@ export const LOOK_CUES: LookCue[] = [
     why: "AfriMEOSINT-style posts pair pad imagery with IL-76 / cargo routes — never sole proof.",
     sourceHint: "In-app flights layer + public ADS-B; imagery still required",
   },
+  {
+    id: "skyline-match",
+    kind: "geolocate",
+    label: "Skyline / horizon match before trusting the town name",
+    why: "Aleph / geo-sleuth style: mountains, towers, river bends must agree with the sat pin.",
+    sourceHint: "Worldview + Google Earth tilt; reject gazetteer-only hits",
+  },
+  {
+    id: "osm-geometry",
+    kind: "geolocate",
+    label: "OSM junction / compound geometry vs still",
+    why: "Road topology and footprints beat a single building color match.",
+    sourceHint: "OSM layer on + high-res morphology",
+  },
+  {
+    id: "bitemporal-clear",
+    kind: "change",
+    label: "Two clear dates, same season (ChangeFormer framing)",
+    why: "Before/after only counts when both scenes are clear; phenology is not damage.",
+    sourceHint: "AUTO CHANGE SCAN + Copernicus pre/post; classical Δ RGB here, not ChangeFormer weights",
+  },
+  {
+    id: "swir-burn",
+    kind: "change",
+    label: "SWIR / NBR for burn rings after FIRMS cue",
+    why: "Thermal anomaly first, then SWIR darkening — RGB alone misreads shadow.",
+    sourceHint: "EO Browser SWIR + NBR custom-script; FIRMS window",
+  },
 ];
 
 /** Short practice patterns — observation language only. */
@@ -235,6 +265,76 @@ export const LOOK_DATASETS: LookDataset[] = [
     use: "Resolution limits, dating, change detection traps (10 m cannot ID cars).",
     href: "https://osintblog.com/blog/satellite-imagery-osint",
     license: "Public article",
+  },
+  {
+    id: "sat-imag-list",
+    name: "sat-imag star list (full source set)",
+    use: "Hamza's curated EO/ML/viewer list — this desk wires viewers + indices; models stay Colab/offline.",
+    href: "https://github.com/stars/hamzahelhafdaoui/lists/sat-imag",
+    license: "Upstream per repo",
+  },
+  {
+    id: "awesome-spectral",
+    name: "awesome-spectral-indices",
+    use: "NDVI / NDWI / NBR / NDMI formulas used in Find spectral chips.",
+    href: "https://github.com/awesome-spectral-indices/awesome-spectral-indices",
+    license: "MIT",
+  },
+  {
+    id: "nasa-worldview",
+    name: "NASA Worldview (GIBS)",
+    use: "Dated VIIRS + HLS browse deep-linked from every Find pin.",
+    href: "https://github.com/nasa-gibs/worldview",
+    license: "NASA open source",
+  },
+  {
+    id: "changeformer",
+    name: "ChangeFormer (method citation)",
+    use: "Transformer change-detection paper/code — framing only; sitroom runs classical Δ + AUTO CHANGE SCAN.",
+    href: "https://github.com/wgcban/ChangeFormer",
+    license: "Upstream",
+  },
+  {
+    id: "ships-sat-datasets",
+    name: "Satellite imagery datasets containing ships",
+    use: "Ship-label practice for AIS-gap corridors — never cargo or arms claims from hull class.",
+    href: "https://github.com/jasonmanesis/Satellite-Imagery-Datasets-Containing-Ships",
+    license: "Upstream per dataset",
+  },
+  {
+    id: "chrieke-sat-datasets",
+    name: "awesome-satellite-imagery-datasets",
+    use: "Labeled EO datasets for Path B/C practice outside the browser.",
+    href: "https://github.com/chrieke/awesome-satellite-imagery-datasets",
+    license: "CC0 / upstream",
+  },
+  {
+    id: "torchgeo",
+    name: "TorchGeo",
+    use: "PyTorch EO datasets/models for Colab — not a sitroom runtime dependency.",
+    href: "https://github.com/torchgeo/torchgeo",
+    license: "MIT",
+  },
+  {
+    id: "sidl-techniques",
+    name: "satellite-image-deep-learning / techniques",
+    use: "Playbook already mapped onto chip / cloud / change / weak-label techniques in-app.",
+    href: "https://github.com/satellite-image-deep-learning/techniques",
+    license: "Upstream",
+  },
+  {
+    id: "aleph-geoloc",
+    name: "Aleph (photo geolocation patterns)",
+    use: "Checklist cues only (skyline, OSM geometry) — agent runtime not embedded.",
+    href: "https://github.com/Belluxx/Aleph",
+    license: "Upstream",
+  },
+  {
+    id: "geo-sleuth",
+    name: "geo-sleuth",
+    use: "Geolocation sleuth steps folded into Find lookbook GEOLOCATE cues.",
+    href: "https://github.com/Oldcircle/geo-sleuth",
+    license: "Upstream",
   },
 ];
 
