@@ -112,6 +112,11 @@ export function imageryLinks(lat: number, lon: number, zoom = 14) {
   const ln = lon.toFixed(5);
   const z = Math.max(8, Math.min(18, Math.round(zoom)));
   // Copernicus Browser + EO Browser land on the pin so you can pull the newest clear S2/Landsat yourself.
+  const delta = 0.08;
+  const west = (lon - delta).toFixed(5);
+  const south = (lat - delta).toFixed(5);
+  const east = (lon + delta).toFixed(5);
+  const north = (lat + delta).toFixed(5);
   return [
     {
       label: "Copernicus Browser",
@@ -120,6 +125,10 @@ export function imageryLinks(lat: number, lon: number, zoom = 14) {
     {
       label: "Sentinel Hub EO Browser",
       href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A`,
+    },
+    {
+      label: "Element84 Earth Search (STAC)",
+      href: `https://earth-search.aws.element84.com/v1/search?collections=sentinel-2-l2a&bbox=${west},${south},${east},${north}&limit=12`,
     },
     {
       label: "Google Earth",
@@ -131,6 +140,19 @@ export function imageryLinks(lat: number, lon: number, zoom = 14) {
     },
   ];
 }
+
+/** Morphology cues to check on sat browse — observation only, you write the post. */
+export const PAD_CONFIRM_CHECKLIST = [
+  "Runway / taxiway scarring or length change vs a clear prior day",
+  "Hardstand / apron object count band (count, do not type-ID)",
+  "Revetted or bermed positions near the pad",
+  "Fresh scrape / soil scars next to sealed surface",
+  "Linear vehicle rows or dense yard packing",
+  "Tentage / temporary roofing clusters",
+  "New berms, trenches, or earthen works",
+  "Scorch / burn scar — pull pre + post in Copernicus if smoke was claimed",
+  "FIRMS / thermal within ~40 km (absence ≠ calm)",
+] as const;
 
 export type Faction = "saf" | "rsf" | "splm-n" | "contested";
 
