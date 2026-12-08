@@ -8,6 +8,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 var ssr_exports = /* @__PURE__ */ __exportAll({
 	createServerEntry: () => createServerEntry,
 	default: () => server_default,
+	i: () => getRequestHeader,
 	n: () => TSS_SERVER_FUNCTION,
 	r: () => getServerFnById,
 	t: () => createServerFn
@@ -89,6 +90,12 @@ function getH3Event() {
 	if (!event) throw new Error(`No StartEvent found in AsyncLocalStorage. Make sure you are using the function within the server runtime.`);
 	return event.h3Event;
 }
+function getRequestHeaders() {
+	return getH3Event().req.headers;
+}
+function getRequestHeader(name) {
+	return getRequestHeaders().get(name) || void 0;
+}
 function getResponse() {
 	return getH3Event().res;
 }
@@ -125,15 +132,15 @@ async function getStartManifest(matchedRoutes) {
 var manifest = {
 	"33d678bbd3293e97edbdec6667561944b41aad741d99f3636ecf3eadf833e3e1": {
 		functionName: "searchPlaces_createServerFn_handler",
-		importer: () => import("./geocode-Cq8nAevt.mjs")
+		importer: () => import("./geocode-C8T3EhG-.mjs")
 	},
 	"b92cb569c89837647f88274b87e4fe2b3a23661ae77698d10549593f36023b86": {
 		functionName: "runSatelliteAnalysis_createServerFn_handler",
-		importer: () => import("./satellite-service-CVcNVs5p.mjs")
+		importer: () => import("./satellite-service-CnGG24_U.mjs")
 	},
 	"c1a43822d3e2f6dd1670aefb3847463407aeacbfd8667cf25551d7c5ce80e8ee": {
 		functionName: "briefOrbitPin_createServerFn_handler",
-		importer: () => import("./orbit-brief-ksMStQpr.mjs")
+		importer: () => import("./orbit-brief-B-_Lv3E1.mjs")
 	}
 };
 async function getServerFnById(id, access) {
@@ -2003,4 +2010,4 @@ function createServerEntry(entry) {
 }
 var server_default = createServerEntry({ fetch });
 //#endregion
-export { createServerEntry, server_default as default, ssr_exports as i, TSS_SERVER_FUNCTION as n, getServerFnById as r, createServerFn as t };
+export { ssr_exports as a, createServerEntry, server_default as default, getRequestHeader as i, TSS_SERVER_FUNCTION as n, getServerFnById as r, createServerFn as t };

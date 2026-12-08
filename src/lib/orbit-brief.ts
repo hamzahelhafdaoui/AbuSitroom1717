@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { guardCostly } from "@/lib/server-guard";
 
 /** User-triggered Grok read of a pin + claim — capped, no auto-fire. */
 export const briefOrbitPin = createServerFn({ method: "POST" })
@@ -18,6 +19,7 @@ export const briefOrbitPin = createServerFn({ method: "POST" })
     changeCount: Math.max(0, Math.min(30, Number(data?.changeCount) || 0)),
   }))
   .handler(async ({ data }) => {
+    guardCostly("orbit-brief", 6, 60_000);
     const apiKey = process.env.XAI_API_KEY;
     if (!apiKey) {
       return {

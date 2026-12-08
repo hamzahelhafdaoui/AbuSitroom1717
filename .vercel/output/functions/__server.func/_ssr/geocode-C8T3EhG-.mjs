@@ -1,6 +1,6 @@
 import { t as createServerFn } from "./ssr.mjs";
-import { t as createServerRpc } from "./createServerRpc-A6pJPYTF.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/geocode-Cq8nAevt.js
+import { n as guardCostly, t as createServerRpc } from "./server-guard-DKAlOs6O.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/geocode-C8T3EhG-.js
 function parseCoord(raw) {
 	const text = raw.trim();
 	let m = text.match(/^\s*(-?\d+(?:\.\d+)?)\s*°?\s*([NSns])\s*[, ]+\s*(-?\d+(?:\.\d+)?)\s*°?\s*([EWew])\s*$/);
@@ -73,6 +73,7 @@ var searchPlaces_createServerFn_handler = createServerRpc({
 	filename: "src/lib/geocode.ts"
 }, (opts) => searchPlaces.__executeServer(opts));
 var searchPlaces = createServerFn({ method: "GET" }).inputValidator((data) => ({ q: String(data?.q ?? "").trim().slice(0, 160) })).handler(searchPlaces_createServerFn_handler, async ({ data }) => {
+	guardCostly("geocode", 30, 6e4);
 	const q = data.q;
 	if (q.length < 2 || parseCoord(q)) return [];
 	const res = await fetch(esriUrl(q), { headers: { Accept: "application/json" } });

@@ -1,7 +1,7 @@
 import { t as createServerFn } from "./ssr.mjs";
-import { t as createServerRpc } from "./createServerRpc-A6pJPYTF.mjs";
+import { n as guardCostly, t as createServerRpc } from "./server-guard-DKAlOs6O.mjs";
 import { n as rankScenePairs, r as scanInput, t as detectLandChanges } from "./satellite-analysis-CBblDv6Y.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/satellite-service-CVcNVs5p.js
+//#region node_modules/.nitro/vite/services/ssr/assets/satellite-service-CnGG24_U.js
 function geodesicBbox(lon, lat, sizeKm) {
 	const dy = sizeKm / 111.32;
 	const dx = sizeKm / (111.32 * Math.max(.2, Math.cos(lat * Math.PI / 180)));
@@ -234,6 +234,9 @@ var runSatelliteAnalysis_createServerFn_handler = createServerRpc({
 	name: "runSatelliteAnalysis",
 	filename: "src/lib/satellite-service.ts"
 }, (opts) => runSatelliteAnalysis.__executeServer(opts));
-var runSatelliteAnalysis = createServerFn({ method: "POST" }).inputValidator((data) => scanInput(data)).handler(runSatelliteAnalysis_createServerFn_handler, async ({ data }) => cache(`civilian-imagery:${JSON.stringify(data)}`, 6e5, () => run(data)));
+var runSatelliteAnalysis = createServerFn({ method: "POST" }).inputValidator((data) => scanInput(data)).handler(runSatelliteAnalysis_createServerFn_handler, async ({ data }) => {
+	guardCostly("satellite-scan", 4, 6e4);
+	return cache(`civilian-imagery:${JSON.stringify(data)}`, 6e5, () => run(data));
+});
 //#endregion
 export { runSatelliteAnalysis_createServerFn_handler };

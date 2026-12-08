@@ -1,6 +1,6 @@
 import { t as createServerFn } from "./ssr.mjs";
-import { t as createServerRpc } from "./createServerRpc-A6pJPYTF.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/orbit-brief-ksMStQpr.js
+import { n as guardCostly, t as createServerRpc } from "./server-guard-DKAlOs6O.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/orbit-brief-B-_Lv3E1.js
 /** User-triggered Grok read of a pin + claim — capped, no auto-fire. */
 var briefOrbitPin_createServerFn_handler = createServerRpc({
 	id: "c1a43822d3e2f6dd1670aefb3847463407aeacbfd8667cf25551d7c5ce80e8ee",
@@ -15,6 +15,7 @@ var briefOrbitPin = createServerFn({ method: "POST" }).inputValidator((data) => 
 	guess: String(data?.guess ?? "").slice(0, 120),
 	changeCount: Math.max(0, Math.min(30, Number(data?.changeCount) || 0))
 })).handler(briefOrbitPin_createServerFn_handler, async ({ data }) => {
+	guardCostly("orbit-brief", 6, 6e4);
 	const apiKey = process.env.XAI_API_KEY;
 	if (!apiKey) return {
 		ok: false,
