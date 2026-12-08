@@ -15,6 +15,7 @@ import { Route as FlyerRouteImport } from './routes/flyer'
 import { Route as GoRouteImport } from './routes/go'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MethodsRouteImport } from './routes/methods'
+import { Route as SitroomRouteImport } from './routes/sitroom'
 import { Route as SopRouteImport } from './routes/sop'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
@@ -48,6 +49,11 @@ const MethodsRoute = MethodsRouteImport.update({
   path: '/methods',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitroomRoute = SitroomRouteImport.update({
+  id: '/sitroom',
+  path: '/sitroom',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SopRoute = SopRouteImport.update({
   id: '/sop',
   path: '/sop',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/go': typeof GoRoute
   '/login': typeof LoginRoute
   '/methods': typeof MethodsRoute
+  '/sitroom': typeof SitroomRoute
   '/sop': typeof SopRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -76,6 +83,7 @@ export interface FileRoutesByTo {
   '/go': typeof GoRoute
   '/login': typeof LoginRoute
   '/methods': typeof MethodsRoute
+  '/sitroom': typeof SitroomRoute
   '/sop': typeof SopRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -87,6 +95,7 @@ export interface FileRoutesById {
   '/go': typeof GoRoute
   '/login': typeof LoginRoute
   '/methods': typeof MethodsRoute
+  '/sitroom': typeof SitroomRoute
   '/sop': typeof SopRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -99,6 +108,7 @@ export interface FileRouteTypes {
     | '/go'
     | '/login'
     | '/methods'
+    | '/sitroom'
     | '/sop'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
@@ -109,6 +119,7 @@ export interface FileRouteTypes {
     | '/go'
     | '/login'
     | '/methods'
+    | '/sitroom'
     | '/sop'
     | '/api/auth/$'
   id:
@@ -119,6 +130,7 @@ export interface FileRouteTypes {
     | '/go'
     | '/login'
     | '/methods'
+    | '/sitroom'
     | '/sop'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
@@ -130,6 +142,7 @@ export interface RootRouteChildren {
   GoRoute: typeof GoRoute
   LoginRoute: typeof LoginRoute
   MethodsRoute: typeof MethodsRoute
+  SitroomRoute: typeof SitroomRoute
   SopRoute: typeof SopRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -178,6 +191,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MethodsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitroom': {
+      id: '/sitroom'
+      path: '/sitroom'
+      fullPath: '/sitroom'
+      preLoaderRoute: typeof SitroomRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sop': {
       id: '/sop'
       path: '/sop'
@@ -202,6 +222,7 @@ const rootRouteChildren: RootRouteChildren = {
   GoRoute: GoRoute,
   LoginRoute: LoginRoute,
   MethodsRoute: MethodsRoute,
+  SitroomRoute: SitroomRoute,
   SopRoute: SopRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }

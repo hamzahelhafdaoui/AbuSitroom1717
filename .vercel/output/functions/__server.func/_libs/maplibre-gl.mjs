@@ -19912,6 +19912,9 @@ var maplibre_gl_exports = /* @__PURE__ */ __exportAll({
 	MapTerrainEvent: () => ei,
 	MapTouchEvent: () => Zr,
 	MapWheelEvent: () => Qr,
+	Marker: () => Um,
+	MarkerClickEvent: () => Hm,
+	MarkerDragEvent: () => Vm,
 	MercatorCoordinate: () => Hp$1,
 	NavigationControl: () => Om,
 	Point: () => l,
@@ -36079,6 +36082,250 @@ function Pm(e, t, n) {
 	for (let e in Nm) r.remove(`maplibregl-${n}-anchor-${e}`);
 	r.add(`maplibregl-${n}-anchor-${t}`);
 }
+var Fm = {
+	ArrowLeft: [-1, 0],
+	ArrowRight: [1, 0],
+	ArrowUp: [0, -1],
+	ArrowDown: [0, 1]
+};
+var Im = `#3FB1CE`;
+function Lm(e, t, n = []) {
+	let r = W.createNS(`http://www.w3.org/2000/svg`, e);
+	for (let e in t) r.setAttributeNS(null, e, t[e]);
+	for (let e of n) r.appendChild(e);
+	return r;
+}
+var Rm;
+function zm() {
+	return Rm || (Rm = Lm(`svg`, {
+		display: `block`,
+		height: `41px`,
+		width: `27px`,
+		viewBox: `0 0 27 41`
+	}, [Lm(`g`, { "fill-rule": `nonzero` }, [
+		Lm(`g`, {
+			transform: `translate(3.0, 29.0)`,
+			fill: `#000000`
+		}, [
+			[`10.5`, `5.25002273`],
+			[`10.5`, `5.25002273`],
+			[`9.5`, `4.77275007`],
+			[`8.5`, `4.29549936`],
+			[`7.5`, `3.81822308`],
+			[`6.5`, `3.34094679`],
+			[`5.5`, `2.86367051`],
+			[`4.5`, `2.38636864`]
+		].map(([e, t]) => Lm(`ellipse`, {
+			opacity: `0.04`,
+			cx: `10.5`,
+			cy: `5.80029008`,
+			rx: e,
+			ry: t
+		}))),
+		Lm(`g`, { fill: Im }, [Lm(`path`, { d: `M27,13.5 C27,19.074644 20.250001,27.000002 14.75,34.500002 C14.016665,35.500004 12.983335,35.500004 12.25,34.500002 C6.7499993,27.000002 0,19.222562 0,13.5 C0,6.0441559 6.0441559,0 13.5,0 C20.955844,0 27,6.0441559 27,13.5 Z` })]),
+		Lm(`g`, {
+			opacity: `0.25`,
+			fill: `#000000`
+		}, [Lm(`path`, { d: `M13.5,0 C6.0441559,0 0,6.0441559 0,13.5 C0,19.222562 6.7499993,27 12.25,34.5 C13,35.522727 14.016664,35.500004 14.75,34.5 C20.250001,27 27,19.074644 27,13.5 C27,6.0441559 20.955844,0 13.5,0 Z M13.5,1 C20.415404,1 26,6.584596 26,13.5 C26,15.898657 24.495584,19.181431 22.220703,22.738281 C19.945823,26.295132 16.705119,30.142167 13.943359,33.908203 C13.743445,34.180814 13.612715,34.322738 13.5,34.441406 C13.387285,34.322738 13.256555,34.180814 13.056641,33.908203 C10.284481,30.127985 7.4148684,26.314159 5.015625,22.773438 C2.6163816,19.232715 1,15.953538 1,13.5 C1,6.584596 6.584596,1 13.5,1 Z` })]),
+		Lm(`g`, {
+			transform: `translate(6.0, 7.0)`,
+			fill: `#FFFFFF`
+		}),
+		Lm(`g`, { transform: `translate(8.0, 8.0)` }, [Lm(`circle`, {
+			fill: `#000000`,
+			opacity: `0.25`,
+			cx: `5.5`,
+			cy: `5.5`,
+			r: `5.4999962`
+		}), Lm(`circle`, {
+			fill: `#FFFFFF`,
+			cx: `5.5`,
+			cy: `5.5`,
+			r: `5.4999962`
+		})])
+	])]), Rm);
+}
+function Bm(e) {
+	return e.firstElementChild.children[1];
+}
+var Vm = class extends Nn {};
+var Hm = class extends Nn {};
+var Um = class extends Fn {
+	constructor(e) {
+		if (super(), this._onClick = (e) => {
+			this.fire(new Hm(`click`, { originalEvent: e }));
+		}, this._onKeyPress = (e) => {
+			(e.code === `Space` || e.code === `Enter`) && this.togglePopup();
+		}, this._onKeyDown = (e) => {
+			if (!this._defaultMarker || !this._draggable || !this._map || !this._lngLat || e.composedPath()[0] !== this._element || e.altKey || e.ctrlKey || e.metaKey) return;
+			let t = Fm[e.key];
+			if (!t) return;
+			e.preventDefault(), e.stopPropagation();
+			let n = e.shiftKey ? 10 : 1, r = this._map.project(this._lngLat);
+			this.setLngLat(this._map.unproject(new l(r.x + t[0] * n, r.y + t[1] * n))), this._keyboardDragActive || (this._keyboardDragActive = !0, this.fire(new Vm(`dragstart`))), this.fire(new Vm(`drag`));
+		}, this._onKeyUp = (e) => {
+			Fm[e.key] && this._endKeyboardDrag();
+		}, this._onBlur = () => {
+			this._endKeyboardDrag();
+		}, this._onMapClick = (e) => {
+			let t = e.originalEvent.target, n = this._element;
+			this._popup && (t === n || n.contains(t)) && this.togglePopup();
+		}, this._update = (e) => {
+			if (!this._map) return;
+			let t = this._map.loaded() && !this._map.isMoving();
+			(e?.type === `terrain` || e?.type === `render` && !t) && this._map.once(`render`, this._update), this._lngLat = Mm(this._lngLat, this._flatPos, this._map._camera.transform), this._flatPos = this._pos = this._map.project(this._lngLat)._add(this._offset), this._map.terrain && (this._flatPos = this._map._camera.transform.locationToScreenPoint(this._lngLat)._add(this._offset));
+			let n = ``;
+			this._rotationAlignment === `viewport` || this._rotationAlignment === `auto` ? n = `rotateZ(${this._rotation}deg)` : this._rotationAlignment === `map` && (n = `rotateZ(${this._rotation - this._map.getBearing()}deg)`);
+			let r = ``;
+			this._pitchAlignment === `viewport` || this._pitchAlignment === `auto` ? r = `rotateX(0deg)` : this._pitchAlignment === `map` && (r = `rotateX(${this._map.getPitch()}deg)`), !this._subpixelPositioning && (!e || e.type === `moveend`) && (this._pos = this._pos.round()), this._element.style.transform = `${Nm[this._anchor]} translate(${this._pos.x}px, ${this._pos.y}px) ${r} ${n}`, Br.frameAsync(new AbortController(), this._map._ownerWindow).then(() => {
+				this._updateOpacity(e?.type === `moveend`);
+			}).catch(() => {});
+		}, this._onMove = (e) => {
+			if (!this._isDragging) {
+				let t = this._clickTolerance || this._map._clickTolerance;
+				this._isDragging = e.point.dist(this._pointerdownPos) >= t;
+			}
+			this._isDragging && (this._pos = e.point.sub(this._positionDelta), this._lngLat = this._map.unproject(this._pos), this.setLngLat(this._lngLat), this._element.style.pointerEvents = `none`, this._state === `pending` && (this._state = `active`, this.fire(new Vm(`dragstart`))), this.fire(new Vm(`drag`)));
+		}, this._onUp = () => {
+			this._element.style.pointerEvents = `auto`, this._positionDelta = null, this._pointerdownPos = null, this._isDragging = !1, this._map.off(`mousemove`, this._onMove), this._map.off(`touchmove`, this._onMove), this._state === `active` && this.fire(new Vm(`dragend`)), this._state = `inactive`;
+		}, this._addDragHandler = (e) => {
+			this._element.contains(e.originalEvent.target) && (e.preventDefault(), this._positionDelta = e.point.sub(this._pos).add(this._offset), this._pointerdownPos = e.point, this._state = `pending`, this._map.on(`mousemove`, this._onMove), this._map.on(`touchmove`, this._onMove), this._map.once(`mouseup`, this._onUp), this._map.once(`touchend`, this._onUp));
+		}, this._anchor = e?.anchor || `center`, this._color = e?.color || Im, this._scale = e?.scale || 1, this._draggable = e?.draggable || !1, this._clickTolerance = e?.clickTolerance || 0, this._subpixelPositioning = e?.subpixelPositioning || !1, this._isDragging = !1, this._roleManaged = !1, this._tabIndexManaged = !1, this._keyboardDragActive = !1, this._state = `inactive`, this._rotation = e?.rotation || 0, this._rotationAlignment = e?.rotationAlignment || `auto`, this._pitchAlignment = e?.pitchAlignment && e.pitchAlignment !== `auto` ? e.pitchAlignment : this._rotationAlignment, this.setOpacity(e?.opacity, e?.opacityWhenCovered), e?.element) this._element = e.element, this._offset = l.convert(e?.offset || [0, 0]);
+		else {
+			this._defaultMarker = !0, this._element = W.create(`div`);
+			let t = zm().cloneNode(!0);
+			t.setAttributeNS(null, `height`, `${41 * this._scale}px`), t.setAttributeNS(null, `width`, `${27 * this._scale}px`), Bm(t).setAttributeNS(null, `fill`, this._color), this._element.appendChild(t), this._offset = l.convert(e?.offset || [0, -14]);
+		}
+		if (this._element.classList.add(`maplibregl-marker`), this._element.addEventListener(`dragstart`, (e) => {
+			e.preventDefault();
+		}), this._element.addEventListener(`mousedown`, (e) => {
+			e.preventDefault();
+		}), Pm(this._element, this._anchor, `marker`), e?.className) for (let t of e.className.split(` `)) this._element.classList.add(t);
+		this._popup = null;
+	}
+	addTo(e) {
+		return this.remove(), this._map = e, this._defaultMarker && !this._element.hasAttribute(`aria-label`) && this._element.setAttribute(`aria-label`, e._getUIString(`Marker.Title`)), this._updateAccessibilityRole(), e.getCanvasContainer().appendChild(this._element), e.on(`move`, this._update), e.on(`moveend`, this._update), e.on(`terrain`, this._update), e.on(`projectiontransition`, this._update), this._element.addEventListener(`click`, this._onClick), this.setDraggable(this._draggable), this._update(), this._map.on(`click`, this._onMapClick), this;
+	}
+	remove() {
+		return this._opacityTimeout && (clearTimeout(this._opacityTimeout), delete this._opacityTimeout), this._map && (this._map.off(`click`, this._onMapClick), this._map.off(`move`, this._update), this._map.off(`moveend`, this._update), this._map.off(`terrain`, this._update), this._map.off(`projectiontransition`, this._update), this._map.off(`mousedown`, this._addDragHandler), this._map.off(`touchstart`, this._addDragHandler), this._map.off(`mouseup`, this._onUp), this._map.off(`touchend`, this._onUp), this._map.off(`mousemove`, this._onMove), this._map.off(`touchmove`, this._onMove), delete this._map), this._element.removeEventListener(`click`, this._onClick), this._element.removeEventListener(`keydown`, this._onKeyDown), this._element.removeEventListener(`keyup`, this._onKeyUp), this._element.removeEventListener(`blur`, this._onBlur), this._element.removeEventListener(`keypress`, this._onKeyPress), this._keyboardDragActive = !1, this._element.remove(), this._popup && this._popup.remove(), this;
+	}
+	getLngLat() {
+		return this._lngLat;
+	}
+	setLngLat(e) {
+		return this._lngLat = Mp$1.convert(e), this._pos = null, this._update(), this._popup && this._popup.setLngLat(this._lngLat), this;
+	}
+	getElement() {
+		return this._element;
+	}
+	setPopup(e) {
+		if (this._popup && (this._popup.remove(), this._popup = null, this._element.removeEventListener(`keypress`, this._onKeyPress)), e) {
+			if (!(`offset` in e.options)) {
+				let t = 13.5 / Math.SQRT2;
+				e.options.offset = this._defaultMarker ? {
+					top: [0, 0],
+					"top-left": [0, 0],
+					"top-right": [0, 0],
+					bottom: [0, -38.1],
+					"bottom-left": [t, (24.6 + t) * -1],
+					"bottom-right": [-t, (24.6 + t) * -1],
+					left: [13.5, -24.6],
+					right: [-13.5, -24.6]
+				} : this._offset;
+			}
+			this._popup = e, this._element.addEventListener(`keypress`, this._onKeyPress);
+		}
+		return this._updateTabIndex(), this._updateAccessibilityRole(), this;
+	}
+	setSubpixelPositioning(e) {
+		return this._subpixelPositioning = e, this;
+	}
+	_endKeyboardDrag() {
+		this._keyboardDragActive && (this._keyboardDragActive = !1, this.fire(new Vm(`dragend`)));
+	}
+	getPopup() {
+		return this._popup;
+	}
+	togglePopup() {
+		let e = this._popup;
+		if (this._element.style.opacity === this._opacityWhenCovered) return this;
+		if (e) e.isOpen() ? e.remove() : (e.setLngLat(this._lngLat), e.addTo(this._map));
+		else return this;
+		return this;
+	}
+	_updateOpacity(e = !1) {
+		let t = this._map?.terrain, n = this._map._camera.transform.isLocationOccluded(this._lngLat);
+		if (!t || n) {
+			let e = n ? this._opacityWhenCovered : this._opacity;
+			this._element.style.opacity !== e && (this._element.style.opacity = e, this._element.classList.toggle(`maplibregl-marker-covered`, n));
+			return;
+		}
+		if (e) this._opacityTimeout = null;
+		else {
+			if (this._opacityTimeout) return;
+			this._opacityTimeout = setTimeout(() => {
+				this._opacityTimeout = null;
+			}, 100);
+		}
+		let r = this._map, i = r.terrain.depthAtPoint(this._pos), a = r.terrain.getElevationForLngLat(this._lngLat, r._camera.transform), o = r._camera.transform.lngLatToCameraDepth(this._lngLat, a), s = .006;
+		if (o - i < s) {
+			this._element.style.opacity = this._opacity, this._element.classList.remove(`maplibregl-marker-covered`);
+			return;
+		}
+		let c = -this._offset.y / r._camera.transform.pixelsPerMeter, l$17 = Math.sin(r.getPitch() * Math.PI / 180) * c, u = r.terrain.depthAtPoint(new l(this._pos.x, this._pos.y - this._offset.y)), d = r._camera.transform.lngLatToCameraDepth(this._lngLat, a + l$17) - u > s;
+		this._popup?.isOpen() && d && this._popup.remove(), this._element.style.opacity = d ? this._opacityWhenCovered : this._opacity, this._element.classList.toggle(`maplibregl-marker-covered`, d);
+	}
+	getOffset() {
+		return this._offset;
+	}
+	setOffset(e) {
+		return this._offset = l.convert(e), this._update(), this;
+	}
+	addClassName(e) {
+		this._element.classList.add(e);
+	}
+	removeClassName(e) {
+		this._element.classList.remove(e);
+	}
+	toggleClassName(e) {
+		return this._element.classList.toggle(e);
+	}
+	setDraggable(e) {
+		return this._draggable = !!e, this._element.classList.toggle(`maplibregl-marker-draggable`, this._draggable), this._map && (e ? (this._map.on(`mousedown`, this._addDragHandler), this._map.on(`touchstart`, this._addDragHandler)) : (this._map.off(`mousedown`, this._addDragHandler), this._map.off(`touchstart`, this._addDragHandler))), this._defaultMarker && (this._draggable ? (this._element.addEventListener(`keydown`, this._onKeyDown), this._element.addEventListener(`keyup`, this._onKeyUp), this._element.addEventListener(`blur`, this._onBlur)) : (this._element.removeEventListener(`keydown`, this._onKeyDown), this._element.removeEventListener(`keyup`, this._onKeyUp), this._element.removeEventListener(`blur`, this._onBlur), this._endKeyboardDrag())), this._updateTabIndex(), this._updateAccessibilityRole(), this;
+	}
+	isDraggable() {
+		return this._draggable;
+	}
+	_updateTabIndex() {
+		this._popup || this._defaultMarker && this._draggable ? this._element.hasAttribute(`tabindex`) || (this._element.setAttribute(`tabindex`, `0`), this._tabIndexManaged = !0) : this._tabIndexManaged &&= (this._element.getAttribute(`tabindex`) === `0` && this._element.removeAttribute(`tabindex`), !1);
+	}
+	_updateAccessibilityRole() {
+		if (!this._defaultMarker || this._element.hasAttribute(`role`) && !this._roleManaged) return;
+		let e = this._draggable || this._popup ? `button` : `img`;
+		this._element.setAttribute(`role`, e), this._roleManaged = !0;
+	}
+	setRotation(e) {
+		return this._rotation = e || 0, this._update(), this;
+	}
+	getRotation() {
+		return this._rotation;
+	}
+	setRotationAlignment(e) {
+		return this._rotationAlignment = e || `auto`, this._update(), this;
+	}
+	getRotationAlignment() {
+		return this._rotationAlignment;
+	}
+	setPitchAlignment(e) {
+		return this._pitchAlignment = e && e !== `auto` ? e : this._rotationAlignment, this._update(), this;
+	}
+	getPitchAlignment() {
+		return this._pitchAlignment;
+	}
+	setOpacity(e, t) {
+		return (this._opacity === void 0 || e === void 0 && t === void 0) && (this._opacity = `1`, this._opacityWhenCovered = `0.2`), e !== void 0 && (this._opacity = String(e)), t !== void 0 && (this._opacityWhenCovered = String(t)), this._map && this._updateOpacity(!0), this;
+	}
+};
 var Zm = {
 	maxWidth: 100,
 	unit: `metric`

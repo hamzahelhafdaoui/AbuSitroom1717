@@ -1,0 +1,41 @@
+{
+  "url": "http://127.0.0.1:8081/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "ORBIT — Earth observation workbench",
+      "hasCanvas": false,
+      "bodyTextLen": 1600,
+      "bodyTextHash": "6d7728d79bc1f64d42ad77b6395cf7860ea27438da9ee177de3486beb4e35c8a",
+      "bodyTextPrefix": "ORBIT · EO WORKBENCH Satellite imagery, end to end Built from yo",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/orbit-built.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "ORBIT — Earth observation workbench",
+      "hasCanvas": false,
+      "bodyTextLen": 1463,
+      "bodyTextHash": "f3f92cacad36dedb1ea8b315d2cd478bd57604d56f5f79c05ffbe727fc5781ae",
+      "bodyTextPrefix": "ORBIT · EO WORKBENCH Satellite imagery, end to end Built from yo",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/orbit-built-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/orbit-built.json",
+  "divergesFromBaseline": true,
+  "baselineReasons": [
+    "desktop: canvas disappeared",
+    "mobile: canvas disappeared"
+  ]
+}

@@ -12,10 +12,9 @@ var install_page_default = "<!DOCTYPE html>\n<html lang=\"en\" class=\"device-de
 //#endregion
 //#region \0virtual:grok-og-identity
 var grokOgIdentity = { "site": {
-	"title": "Abu Hureirah Situation Room: Sudan Wing",
-	"type": "website",
+	"title": "AHSR Find",
 	"card": "custom",
-	"description": "Open-source sitroom · Sudan and adjacent theaters",
+	"color": "07090B",
 	"image": "/og.jpg",
 	"banner": "/x-banner.jpg"
 } };
