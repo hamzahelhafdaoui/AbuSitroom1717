@@ -7,6 +7,17 @@ node_modules/
 # Local preview runtime (not Build Output)
 .grok/preview.log
 .grok/preview.pid
+.grok/og-pending
+.grok/fonts/
+
+# Bulky research / gen artifacts — not needed to run ORBIT
+attachments/**/*.pdf
+artifacts/imagine_videos/
+artifacts/**/*.mp4
+artifacts/**/*.zip
+artifacts/**/*.tar.gz
+artifacts/.tmp/
+screenshots/
 
 # Keep Vercel project link / anonymous claim tokens out of git
 .vercel/*
