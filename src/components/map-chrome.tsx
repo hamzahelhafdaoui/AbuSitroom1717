@@ -136,7 +136,7 @@ export function LayerStack({
     { key: "freight", label: "Freight smear · not a count", count: counts.freight, icon: Ship },
   ];
   return (
-    <div className="hud-panel pointer-events-auto hidden w-[13.5rem] overflow-hidden md:block">
+    <div className="hud-panel pointer-events-auto w-full overflow-hidden">
       {rows.map((r) => {
         const Icon = r.icon;
         const on = layers[r.key];

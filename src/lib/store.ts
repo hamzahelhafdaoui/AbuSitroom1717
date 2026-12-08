@@ -85,6 +85,8 @@ export type RightTab =
   | "news"
   | "brief"
   | "feeds"
+  | "layers"
+  | "status"
   | "log"
   | "audit"
   | "fuae"

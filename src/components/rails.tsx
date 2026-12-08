@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Check,
@@ -483,6 +483,10 @@ export function RightRail(props: {
   onOpenFlag?: (f: Flag) => void;
   firms?: import("@/lib/types").ThermalEvent[];
   gdelt?: import("@/lib/types").GdeltEvent[];
+  /** Watch boxes / layer toggles — lived on the map; now a DOCS tab so the sat stays clear. */
+  layersPanel?: ReactNode;
+  /** Public-feed health + layer counts — lived as floating chrome; now a DOCS tab. */
+  statusPanel?: ReactNode;
 }) {
   const {
     alerts, sites, selectedAlert, selectedSite, siteParty, siteObs, reviews,
@@ -490,6 +494,8 @@ export function RightRail(props: {
     reviewFilter, setReviewFilter, overrideParty, flights, live, liveError, audit, force,
     news, newsLoading, brief, briefLoading, onRunBrief, sitrep, feeds, feedsMeta, briefingDoc, onOpenAnno,
     fuae, onOpenFuae,
+    layersPanel,
+    statusPanel,
   } = props;
   const firms = props.firms ?? [];
   const gdelt = props.gdelt ?? [];
@@ -661,6 +667,8 @@ export function RightRail(props: {
       onOpenFlag={onOpenFlag}
       firms={firms}
       gdelt={gdelt}
+      layersPanel={layersPanel}
+      statusPanel={statusPanel}
     />
   );
 }
@@ -671,6 +679,8 @@ function QueueOrLog({
   feeds, feedsMeta, briefingDoc, onOpenAnno, fuae, onOpenFuae, detections, detecting, onOpenDetect, onOpenFlag,
   firms = [],
   gdelt = [],
+  layersPanel,
+  statusPanel,
 }: {
   alerts: typeof ALERTS;
   reviews: Record<string, { state: ReviewState; note: string; confidence: Confidence; at: string }>;
@@ -699,6 +709,8 @@ function QueueOrLog({
   onOpenFlag?: (f: Flag) => void;
   firms?: ThermalEvent[];
   gdelt?: import("@/lib/types").GdeltEvent[];
+  layersPanel?: ReactNode;
+  statusPanel?: ReactNode;
 }) {
   const customReports = useAppStore((s) => s.customReports);
   const rightTab = useAppStore((s) => s.rightTab);
@@ -724,6 +736,8 @@ function QueueOrLog({
       <div className="flex flex-wrap items-center gap-1 px-3 pt-3">
         {([
           ["find", "Find"],
+          ["layers", "Layers"],
+          ["status", "Status"],
           ["news", "News"],
           ["tiles", "Tiles"],
           ["fuae", "FUAE"],
@@ -764,7 +778,11 @@ function QueueOrLog({
           </button>
         ))}
       </div>
-      {rightTab === "log" ? (
+      {rightTab === "layers" ? (
+        <div className="min-h-0 flex-1 overflow-y-auto">{layersPanel}</div>
+      ) : rightTab === "status" ? (
+        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">{statusPanel}</div>
+      ) : rightTab === "log" ? (
         <ChangeLogList />
       ) : rightTab === "audit" ? (
         <AuditLogPanel />

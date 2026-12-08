@@ -133,7 +133,6 @@ export function Workspace() {
   const [note, setNote] = useState("");
   const [boxOpen, setBoxOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [leftOpen, setLeftOpen] = useState(true);
   const [sweeping, setSweeping] = useState(false);
   const [sweepNote, setSweepNote] = useState<string | null>(null);
   const [brief, setBrief] = useState<AiBrief | null>(null);
@@ -958,6 +957,8 @@ export function Workspace() {
       setRightTab("fuae");
     } else if (id === "docs") {
       setRightTab("find");
+    } else if (id === "layers") {
+      setRightTab("layers");
     } else if (rightTab === "brief") {
       setRightTab("news");
     }
@@ -1363,51 +1364,22 @@ export function Workspace() {
         </div>
       ) : null}
 
-      <div className={cn("pointer-events-none absolute right-3 top-[11.5rem] z-20 max-h-[calc(100dvh-12.5rem)] md:top-[13.5rem]", deskOpen && "lg:right-[26.2rem]")}>
-        <div className="pointer-events-auto max-h-[calc(100dvh-12.5rem)] overflow-y-auto">
-        <FeedHealth
-          firmsMeta={firmsMeta}
-          firmsN={firms.length}
-          firmsWindow={firmsWindow}
-          vessels={live?.vessels ?? []}
-          vesselsNote={live?.vesselsMeta?.note ?? "AIS ingest has not returned."}
-          flightsLive={liveFlightCount}
-          date={date}
-          s1Note={s1Scene.note}
-          s2Note={s2Live.note}
-          cites={CONFLICT_CITES.length}
-          gdelt={gdelt.length}
-          news={live?.news.length ?? 0}
-          osmN={osm.length}
-          onFirms={loadFirms}
-        />
-        <LayerStack
-          counts={{
-            ai: aiEvents.length,
-            reports: allReports.length,
-            news: live?.news.length ?? 0,
-            fires: firms.length,
-            feeds: feeds.length,
-            flights: flights.length,
-            vessels: liveShipCount,
-            quakes: live?.quakes.length ?? 0,
-            sats: live?.sats.length ?? 0,
-            eonet: live?.eonet.length ?? 0,
-            launches: live?.launches.length ?? 0,
-            freight: freightHits.length,
-          }}
-        />
-        </div>
-      </div>
-
-      <div className="pointer-events-none absolute bottom-24 left-3 top-[14rem] z-20 hidden w-60 md:block">
+      {/* Compact map tools only — watch boxes / feeds / layer stack live under DOCS → Layers / Status. */}
+      <div className="pointer-events-none absolute bottom-24 left-3 z-20 hidden md:block">
         <div className="pointer-events-auto mb-2 flex flex-wrap items-center gap-1">
           <button
             type="button"
             className="h-8 rounded-full border border-border bg-bg/80 px-3 text-xs text-muted hover:text-fg"
-            onClick={() => setLeftOpen((v) => !v)}
+            onClick={() => openDesk("layers")}
           >
-            {leftOpen ? "Hide layers" : "Layers"}
+            Layers
+          </button>
+          <button
+            type="button"
+            className="h-8 rounded-full border border-border bg-bg/80 px-3 text-xs text-muted hover:text-fg"
+            onClick={() => openDesk("status")}
+          >
+            Status
           </button>
           <button
             type="button"
@@ -1432,7 +1404,7 @@ export function Workspace() {
             disabled={sweeping}
           >
             <RefreshCw className={cn("size-3.5", sweeping && "animate-spin")} />
-            {sweeping ? "Sweeping" : "Sweep now"}
+            {sweeping ? "Sweeping" : "Sweep"}
           </button>
           <button
             type="button"
@@ -1452,12 +1424,7 @@ export function Workspace() {
             {liveError}
           </p>
         ) : null}
-        {leftOpen ? (
-          <div className="hud-panel pointer-events-auto h-[min(100%,calc(100dvh-16rem))] overflow-hidden">
-            <LeftRail overlay {...railProps} />
-          </div>
-        ) : null}
-        <div className="pointer-events-auto mt-auto">
+        <div className="pointer-events-auto">
           {imagery === "dark" ? (
             <ControlLegend open={legendOpen} onToggle={() => setLegendOpen((v) => !v)} />
           ) : null}
@@ -1485,7 +1452,7 @@ export function Workspace() {
         <div className="pointer-events-none absolute inset-x-2 bottom-[4.25rem] top-[6.5rem] z-40 sm:inset-auto sm:bottom-20 sm:right-3 sm:top-[12rem] sm:w-[24.5rem]">
           <div className="hud-panel pointer-events-auto flex h-full flex-col overflow-hidden">
             <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-2">
-              <span className="font-mono text-[10px] tracking-wider text-muted">DOCS · briefs · logs · news · FUAE · RSF</span>
+              <span className="font-mono text-[10px] tracking-wider text-muted">DOCS · find · layers · status · news</span>
               <button
                 type="button"
                 className="text-xs text-muted hover:text-fg"
@@ -1497,7 +1464,46 @@ export function Workspace() {
                 Close
               </button>
             </div>
-            <RightRail {...rightProps} />
+            <RightRail
+              {...rightProps}
+              layersPanel={<LeftRail {...railProps} />}
+              statusPanel={
+                <>
+                  <FeedHealth
+                    firmsMeta={firmsMeta}
+                    firmsN={firms.length}
+                    firmsWindow={firmsWindow}
+                    vessels={live?.vessels ?? []}
+                    vesselsNote={live?.vesselsMeta?.note ?? "AIS ingest has not returned."}
+                    flightsLive={liveFlightCount}
+                    date={date}
+                    s1Note={s1Scene.note}
+                    s2Note={s2Live.note}
+                    cites={CONFLICT_CITES.length}
+                    gdelt={gdelt.length}
+                    news={live?.news.length ?? 0}
+                    osmN={osm.length}
+                    onFirms={loadFirms}
+                  />
+                  <LayerStack
+                    counts={{
+                      ai: aiEvents.length,
+                      reports: allReports.length,
+                      news: live?.news.length ?? 0,
+                      fires: firms.length,
+                      feeds: feeds.length,
+                      flights: flights.length,
+                      vessels: liveShipCount,
+                      quakes: live?.quakes.length ?? 0,
+                      sats: live?.sats.length ?? 0,
+                      eonet: live?.eonet.length ?? 0,
+                      launches: live?.launches.length ?? 0,
+                      freight: freightHits.length,
+                    }}
+                  />
+                </>
+              }
+            />
           </div>
         </div>
       ) : (
@@ -1547,13 +1553,8 @@ export function Workspace() {
         </div>
       </div>
 
-      {/* Mobile: map-first. Bottom nav only; DOCS drawer overlays when open. */}
+      {/* Mobile: map-first. Bottom nav only; DOCS drawer holds Layers / Status / Find. */}
       <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-30 flex flex-col sm:hidden">
-        {deskOpen && tab === "layers" ? (
-          <div className="max-h-[48vh] overflow-y-auto border-t border-border bg-bg/95">
-            <LeftRail {...railProps} />
-          </div>
-        ) : null}
         <div className="flex shrink-0 items-center gap-0.5 border-t border-border bg-bg/95 px-1 py-1.5 backdrop-blur-sm">
           {([
             ["map", "Map", Layers],
@@ -1579,7 +1580,12 @@ export function Workspace() {
                 onClick={() => pickMobile(id as MobileTab)}
                 className={cn(
                   "flex h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-lg text-[10px]",
-                  (id === "map" ? !deskOpen : deskOpen && (tab === id || (id === "docs" && tab === "docs")))
+                  (id === "map"
+                    ? !deskOpen
+                    : deskOpen &&
+                      (tab === id ||
+                        (id === "docs" && tab === "docs") ||
+                        (id === "layers" && rightTab === "layers")))
                     ? "bg-raised text-fg"
                     : "text-muted",
                 )}
@@ -1629,7 +1635,7 @@ export function Workspace() {
                 <span className="text-fg">Contacts</span> are live ADS-B (UAE, Egypt, Jeddah, Addis) and live Gulf / Hormuz AIS. Cargo-typical airframes paint amber. Red Sea lane markers still crawl the documented corridor — that waterway has no keyless live AIS, so those markers are not ships.
               </li>
               <li>
-                <span className="text-fg">DOCS</span> (next to HUD / DET, or the <span className="text-fg">Briefs · logs · news</span> pill) opens news, log, brief, FUAE, queue. Closed by default so the satellite is not covered.
+                <span className="text-fg">DOCS</span> opens Find, Layers (watch boxes), Status (feeds + layer toggles), news, FUAE, queue. Floating side panels stay off the map so satellite is not covered.
               </li>
               <li>
                 <span className="text-fg">Basemap picker</span> sits top-left: High-res Esri, Google satellite (compare yards/roofs), Sentinel-2 live L2A (~10 m, Copernicus-dated), annual S2 mosaic, VIIRS daily, Dark context. Control shading (SAF cyan / RSF rust) is only on the dark map, not on satellite. <span className="text-fg">Vista</span> is the public Google My Map (copied from Vista, translated to English): 20 SAF division HQs and 10 control polygons. Fills on the dark map; pins and outlines stay on satellite.

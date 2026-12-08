@@ -7,11 +7,13 @@
       "status": 200,
       "title": "Abu Hureirah Situation Room: Sudan Wing",
       "hasCanvas": true,
-      "bodyTextLen": 5790,
-      "bodyTextHash": "52a2d7077a3a2ccad66ab9bdbea4f429394c25318e1b7c6d1e80084de3559a1b",
+      "bodyTextLen": 11013,
+      "bodyTextHash": "064b73d4433d3591f61513cfb06120efae8308700228059145851ca5f4f3a41f",
       "bodyTextPrefix": "200 km Sentinel-2 cloudless 2024 © EOX / Copernicus DOCUMENTATIO",
       "horizontalOverflow": false,
-      "consoleErrors": [],
+      "consoleErrors": [
+        "Cannot update a component (`%s`) while rendering a different component (`%s`). To locate the bad setState() call inside `%s`, follow the stack trace as described in https://react.dev/link/setstate-in-render ExportSheet Workspace Workspace"
+      ],
       "pageErrors": [],
       "screenshot": "/workspace/screenshots/app-builder-preview.png"
     },
@@ -21,8 +23,8 @@
       "status": 200,
       "title": "Abu Hureirah Situation Room: Sudan Wing",
       "hasCanvas": true,
-      "bodyTextLen": 2361,
-      "bodyTextHash": "b81516d24ce466e86f1e7498ad399a1348f365fc52324ea72947bd88f49d4cb6",
+      "bodyTextLen": 2065,
+      "bodyTextHash": "12b73bf4d563a50951af837e0d6a7b65464f9b1dfe35b00996fdcdf89f51e666",
       "bodyTextPrefix": "200 km Sentinel-2 cloudless 2024 © EOX / Copernicus DOCUMENTATIO",
       "horizontalOverflow": false,
       "consoleErrors": [],
