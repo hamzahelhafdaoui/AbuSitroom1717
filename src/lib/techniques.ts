@@ -39,15 +39,15 @@ export const TECHNIQUES: Technique[] = [
   },
   {
     id: "cd",
-    playbook: "Bitemporal change detection (Siamese / UNet-diff / DS_UNet / ChaBuD)",
-    weRun: "Mean absolute RGB difference on a 96 px downsample. High Δ + not-cloudy → possible_change.",
+    playbook: "Bitemporal change detection (Siamese / UNet-diff / DS_UNet / ChaBuD / ChangeFormer)",
+    weRun: "Mean absolute RGB difference on a 96 px downsample, plus AUTO CHANGE SCAN on S2 L2A COGs. High Δ + not-cloudy → possible_change. ChangeFormer weights are lookbook-only.",
     limit: "Phenology, flood, harvest, and new metal roofs all light up. Change ≠ damage ≠ strike.",
   },
   {
     id: "spectral",
-    playbook: "NDVI / NBR / NDWI and Remote-Sensing-Indices-Derivation-Tool",
-    weRun: "RGB proxies only: Excess Green (2G−R−B) for vegetation scrape, luma for yards/roofs, redness for scorch. HLS WMS is 3-band true color, not MSI.",
-    limit: "True NBR needs SWIR. FIRMS is the thermal stand-in, never a burn-severity map.",
+    playbook: "NDVI / NBR / NDWI (awesome-spectral-indices) + Sentinel Hub custom-scripts",
+    weRun: "In-map: RGB proxies (Excess Green, luma, redness). Find desk: EO Browser chips for NDVI / NDWI / SWIR-burn / urban / moisture deep-linked to the pin.",
+    limit: "True NBR needs SWIR MSI bands — open EO Browser SWIR or the NBR custom-script. FIRMS is timing, never a burn-severity map.",
   },
   {
     id: "obb",
@@ -75,8 +75,8 @@ export const TECHNIQUES: Technique[] = [
   },
   {
     id: "sits",
-    playbook: "Satellite image time series / ConvLSTM / EarthPT",
-    weRun: "Paired dates from the date strip (scene vs compare) plus 24 h FIRMS. Not a full SITS encoder.",
+    playbook: "Satellite image time series / ConvLSTM / EarthPT / e-sensing sits",
+    weRun: "Paired dates from the date strip (scene vs compare) plus 24 h FIRMS. Not a full SITS encoder (e-sensing/sits stays offline-ref).",
     limit: "Two dates are not a season. Agricultural fire windows are filed as negative evidence.",
   },
   {
@@ -99,9 +99,15 @@ export const TECHNIQUES: Technique[] = [
   },
   {
     id: "foundational",
-    playbook: "Prithvi, Clay, SpectralGPT, TerraTorch, DOFA",
-    weRun: "Not loaded. This workbench is classical proxies + public feeds so it runs without a GPU.",
+    playbook: "Prithvi, Clay, SpectralGPT, TerraTorch, DOFA, Tessera",
+    weRun: "Not loaded. This workbench is classical proxies + public feeds so it runs without a GPU. ucam-eo/tessera and torchgeo stay Colab/offline.",
     limit: "A foundation-model pass would still be a candidate list for the same human review.",
+  },
+  {
+    id: "geolocate",
+    playbook: "Photo geolocation assist (Aleph / geo-sleuth patterns)",
+    weRun: "Find lookbook GEOLOCATE cues: skyline, OSM geometry, sun/shadow, road topology. Gazetteer + claim paste still need a human pin.",
+    limit: "No agent runtime embedded. Text/signage cues are leads only — never doxing.",
   },
 ];
 
