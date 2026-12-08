@@ -12,7 +12,7 @@ function Login() {
         </p>
         <h1 className="font-[family-name:var(--font-display)] text-2xl font-semibold">Sign in</h1>
         <p className="text-sm text-muted">
-          Scan and AI brief tools need a signed-in session so quota stays with real users.
+          Place search and Sentinel auto-scan need a signed-in session.
         </p>
         {authEnabled ? (
           GROK_PROVIDERS.map((p) => (
