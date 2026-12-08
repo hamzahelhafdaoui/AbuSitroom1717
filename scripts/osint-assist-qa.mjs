@@ -102,7 +102,8 @@ const probe = {
   matchedNyala: /IMAGERY HUNT · Nyala|Matched “nyala”/i.test(text) || (/Nyala/i.test(text) && /IMAGERY HUNT/i.test(text)),
   hasCopernicus: hrefs.some((h) => /copernicus/i.test(h.href)) || /Copernicus Browser/i.test(text),
   hasStac: /Element84 Earth Search|earth-search\.aws\.element84/i.test(text) || hrefs.some((h) => /element84|earth-search/i.test(h.href)),
-  hasChecklist: /PAD CHECKLIST|Hardstand|Scorch/i.test(text),
+  hasChecklist: /LOOK FOR|AfriMEOSINT-style|Apron|dirt strip|Sand berm/i.test(text),
+  hasLookbook: /LOOKBOOK|Patterns|Datasets|Clandestine/i.test(text),
   hasNoDraft: !/DRAFT POST|Copy draft|Auto-OSINT draft/i.test(text),
   firmsCue: /FIRMS/i.test(text),
   hrefs: hrefs.slice(0, 4),
@@ -145,6 +146,7 @@ const ok =
   probe.hasCopernicus &&
   probe.hasStac &&
   probe.hasChecklist &&
+  probe.hasLookbook &&
   probe.hasNoDraft &&
   probe.matchedNyala &&
   probe.desktopHunt &&

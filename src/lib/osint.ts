@@ -141,18 +141,8 @@ export function imageryLinks(lat: number, lon: number, zoom = 14) {
   ];
 }
 
-/** Morphology cues to check on sat browse — observation only, you write the post. */
-export const PAD_CONFIRM_CHECKLIST = [
-  "Runway / taxiway scarring or length change vs a clear prior day",
-  "Hardstand / apron object count band (count, do not type-ID)",
-  "Revetted or bermed positions near the pad",
-  "Fresh scrape / soil scars next to sealed surface",
-  "Linear vehicle rows or dense yard packing",
-  "Tentage / temporary roofing clusters",
-  "New berms, trenches, or earthen works",
-  "Scorch / burn scar — pull pre + post in Copernicus if smoke was claimed",
-  "FIRMS / thermal within ~40 km (absence ≠ calm)",
-] as const;
+/** Morphology cues — re-exported from the AfriMEOSINT-style lookbook. */
+export { PAD_CONFIRM_CHECKLIST } from "@/data/osint-lookbook";
 
 export type Faction = "saf" | "rsf" | "splm-n" | "contested";
 
