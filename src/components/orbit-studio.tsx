@@ -16,6 +16,7 @@ import { guessForChange, guessFromClaim } from "@/lib/orbit-guess";
 import { briefOrbitPin } from "@/lib/orbit-brief";
 import { runSatelliteAnalysis, type SatelliteScanResult } from "@/lib/satellite-service";
 import { OrbitBrowseMap } from "@/components/orbit-browse-map";
+import { UserButton } from "@/lib/auth/gates";
 import { cn } from "@/lib/utils";
 
 function daysAgo(n: number) {
@@ -126,7 +127,8 @@ export function OrbitStudio() {
       });
       startTransition(() => setScan(result));
     } catch (err) {
-      setScanError(err instanceof Error ? err.message : "Scan failed");
+      const msg = err instanceof Error ? err.message : "Scan failed";
+      setScanError(/unauth/i.test(msg) ? "Sign in to run Sentinel auto-scan." : msg);
     } finally {
       setScanBusy(false);
     }
@@ -148,7 +150,8 @@ export function OrbitStudio() {
       });
       setBrief(r.text);
     } catch (err) {
-      setBrief(err instanceof Error ? err.message : "Brief failed");
+      const msg = err instanceof Error ? err.message : "Brief failed";
+      setBrief(/unauth/i.test(msg) ? "Sign in to request an AI brief." : msg);
     } finally {
       setBriefBusy(false);
     }
@@ -171,12 +174,15 @@ export function OrbitStudio() {
               Claim → pin → Sentinel auto-scan → morphology guess. No sitroom clutter.
             </p>
           </div>
-          <Link
-            to="/go"
-            className="inline-flex h-10 items-center rounded-md border border-border bg-raised px-3 text-sm"
-          >
-            Phone layout
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <UserButton />
+            <Link
+              to="/go"
+              className="inline-flex h-10 items-center rounded-md border border-border bg-raised px-3 text-sm"
+            >
+              Phone layout
+            </Link>
+          </div>
         </div>
       </header>
 

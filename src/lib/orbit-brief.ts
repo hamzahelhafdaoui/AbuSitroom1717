@@ -1,8 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
+import { authMiddleware } from "@/lib/auth/middleware";
 import { guardCostly } from "@/lib/server-guard";
 
 /** User-triggered Grok read of a pin + claim — capped, no auto-fire. */
 export const briefOrbitPin = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .inputValidator((data: {
     claim: string;
     place: string;
