@@ -40,6 +40,7 @@ import { StatusStrip } from "@/components/status-strip";
 import { MapSwipeOverlay } from "@/components/map-swipe";
 import { ExportSheet } from "@/components/export-sheet";
 import { getS1Scene } from "@/lib/s1";
+import { getS2LiveMosaic } from "@/lib/s2-live";
 import { CONFLICT_CITES } from "@/data/conflict-events";
 import { geocodePlacesClient, parseCoord, searchPlaces, type PlaceHit } from "@/lib/geocode";
 
@@ -144,6 +145,10 @@ export function Workspace() {
   const [s1Scene, setS1Scene] = useState<{ tiles: string | null; note: string }>({
     tiles: null,
     note: "S1 idle — open Sentinel-1 in the optics row when S2 is cloudy. Speckle is not wreckage.",
+  });
+  const [s2Live, setS2Live] = useState<{ tiles: string | null; note: string }>({
+    tiles: null,
+    note: "S2 L2A idle — pick Sentinel-2 · live L2A for up-to-date Copernicus true color on the map.",
   });
   const [legendOpen, setLegendOpen] = useState(false);
   const [deskOpen, setDeskOpen] = useState(false);
@@ -522,6 +527,27 @@ export function Workspace() {
           setS1Scene({
             tiles: null,
             note: `S1 gap · ${err instanceof Error ? err.message : "request failed"}. Not a negative. DET does not run on SAR.`,
+          });
+        }
+      });
+    return () => {
+      stop = true;
+    };
+  }, [imagery, date]);
+
+  useEffect(() => {
+    if (imagery !== "s2") return;
+    let stop = false;
+    setS2Live((prev) => ({ tiles: prev.tiles, note: `S2 L2A registering mosaic near ${date}…` }));
+    getS2LiveMosaic({ data: { date } })
+      .then((s) => {
+        if (!stop) setS2Live({ tiles: s.tiles, note: s.note });
+      })
+      .catch((err: unknown) => {
+        if (!stop) {
+          setS2Live({
+            tiles: null,
+            note: `S2 L2A gap · ${err instanceof Error ? err.message : "request failed"}. HLS fallback stays on the map.`,
           });
         }
       });
@@ -1014,6 +1040,7 @@ export function Workspace() {
         eonet={live?.eonet ?? []}
         launches={live?.launches ?? []}
         s1Tiles={imagery === "s1" ? s1Scene.tiles : null}
+        s2LiveTiles={imagery === "s2" ? s2Live.tiles : null}
       />
 
       <SitroomFx />
@@ -1347,6 +1374,7 @@ export function Workspace() {
           flightsLive={liveFlightCount}
           date={date}
           s1Note={s1Scene.note}
+          s2Note={s2Live.note}
           cites={CONFLICT_CITES.length}
           gdelt={gdelt.length}
           news={live?.news.length ?? 0}
@@ -1604,7 +1632,7 @@ export function Workspace() {
                 <span className="text-fg">DOCS</span> (next to HUD / DET, or the <span className="text-fg">Briefs · logs · news</span> pill) opens news, log, brief, FUAE, queue. Closed by default so the satellite is not covered.
               </li>
               <li>
-                <span className="text-fg">Basemap picker</span> sits top-left: High-res Esri, Google satellite (compare yards/roofs), Sentinel-2 10 m, VIIRS daily, Dark context, dated HLS. Control shading (SAF cyan / RSF rust) is only on the dark map, not on satellite. <span className="text-fg">Vista</span> is the public Google My Map (copied from Vista, translated to English): 20 SAF division HQs and 10 control polygons. Fills on the dark map; pins and outlines stay on satellite.
+                <span className="text-fg">Basemap picker</span> sits top-left: High-res Esri, Google satellite (compare yards/roofs), Sentinel-2 live L2A (~10 m, Copernicus-dated), annual S2 mosaic, VIIRS daily, Dark context. Control shading (SAF cyan / RSF rust) is only on the dark map, not on satellite. <span className="text-fg">Vista</span> is the public Google My Map (copied from Vista, translated to English): 20 SAF division HQs and 10 control polygons. Fills on the dark map; pins and outlines stay on satellite.
               </li>
               <li>
                 Documentation archive only. No targeting, fire control, or kill-chain language. Public data.

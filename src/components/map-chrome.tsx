@@ -61,7 +61,7 @@ export function BasemapPicker() {
         >
           {PICKER.map((id) => {
             const meta = IMAGERY[id];
-            const live = id === "viirs";
+            const live = id === "viirs" || id === "s2";
             return (
               <li key={id}>
                 <button

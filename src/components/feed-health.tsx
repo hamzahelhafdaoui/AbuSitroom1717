@@ -33,6 +33,7 @@ export function FeedHealth({
   flightsLive,
   date,
   s1Note,
+  s2Note,
   cites,
   gdelt,
   news,
@@ -47,6 +48,7 @@ export function FeedHealth({
   flightsLive: number;
   date: string;
   s1Note: string;
+  s2Note: string;
   cites: number;
   gdelt: number;
   news: number;
@@ -83,7 +85,8 @@ export function FeedHealth({
   const aisDetail = corridor.length
     ? `Named corridors only (Port Sudan, Suakin, Tokar, Trinkitat, Jeddah, Yanbu, Bab el-Mandeb). ${corridor.length} fixes under 30 min. Oldest ${oldest ?? "—"}m. Type is typical, not cargo contents. ${vesselsNote}`
     : `Red Sea corridors are not on a live AIS feed. No AISStream key is configured. ${fresh.length} Gulf fixes under 30 min come from the Hormuz public monitor (east of 47E) — not Port Sudan, Suakin, Jeddah, Yanbu, or Bab el-Mandeb. Lane markers are NOT LIVE AIS. ${vesselsNote}`;
-  const s1Bad = /gap|idle|searching/i.test(s1Note);
+  const s1Bad = /gap|idle|searching|registering/i.test(s1Note);
+  const s2Bad = /gap|idle|registering/i.test(s2Note);
   const rows: { id: string; bad: boolean; text: string; detail: string }[] = [
     { id: "firms", bad: firmsBad, text: firmsLine, detail: firmsDetail },
     { id: "ais", bad: aisBad, text: aisLine, detail: aisDetail },
@@ -95,7 +98,12 @@ export function FeedHealth({
         ? "Public ADS-B (UAE, Cairo, Jeddah, Addis boxes). Khartoum and Darfur are usually a coverage gap. Silence is not absence of a flight."
         : "ADS-B gap · no live returns in the four boxes this cycle. Not a negative over Sudan.",
     },
-    { id: "s2", bad: false, text: `S2 ${date}`, detail: "HLS Sentinel-2 date on the rail. Empty or cloudy granules stay empty. Latency is typically 2–4 days." },
+    {
+      id: "s2",
+      bad: s2Bad,
+      text: s2Bad ? `S2 ${s2Note.slice(0, 64)}` : `S2 L2A ${date}`,
+      detail: s2Note || `Copernicus Sentinel-2 L2A mosaic for ${date} (±7 days, ≤35% cloud). Same product family as Copernicus Browser.`,
+    },
     { id: "s1", bad: s1Bad, text: `S1 ${s1Note.slice(0, 72)}`, detail: s1Note },
     {
       id: "cites",

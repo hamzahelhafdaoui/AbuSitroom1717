@@ -89,7 +89,7 @@ function BrowseFrame({
   if (bad) {
     return (
       <div className="flex aspect-[4/3] items-center justify-center rounded-lg border border-border bg-raised px-2 text-center text-xs text-subtle">
-        No {imagery === "s2" ? "Sentinel-2 HLS" : "VIIRS"} browse for {date}. Cloudy or a coverage
+        No {imagery === "s2" ? "Sentinel-2 L2A / HLS" : "VIIRS"} browse for {date}. Cloudy or a coverage
         gap — do not invent vehicles.
       </div>
     );
@@ -1076,6 +1076,16 @@ function ImageryHuntCard({
             Latest in Copernicus Browser
           </a>
         ) : null}
+        <button
+          type="button"
+          className="h-9 rounded-lg border border-accent/40 bg-accent/10 px-2.5 text-xs text-fg hover:bg-accent/20"
+          onClick={() => {
+            setImagery("s2");
+            setFlyTarget(inspectCam({ lat, lon, zoom: 13.6, label, date }));
+          }}
+        >
+          Live S2 on map
+        </button>
         <button
           type="button"
           className="h-9 rounded-lg border border-border px-2.5 text-xs text-fg hover:bg-raised"
