@@ -123,6 +123,11 @@ export function imageryLinks(lat: number, lon: number, zoom = 14) {
       href: `https://browser.dataspace.copernicus.eu/?zoom=${z}&lat=${la}&lng=${ln}&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS`,
     },
     {
+      // EOS LandViewer — scene catalog + snapshot/export for the pin (S2 RGB default).
+      label: "EOS LandViewer",
+      href: `https://eos.com/landviewer/?lat=${la}&lng=${ln}&z=${z}&s=Sentinel2&b=Red,Green,Blue`,
+    },
+    {
       label: "Sentinel Hub EO Browser",
       href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A`,
     },

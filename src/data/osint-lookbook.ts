@@ -140,6 +140,7 @@ export const LOOK_EXAMPLES: LookExample[] = [
     refs: [
       { label: "@AfriMEOSINT (X)", href: "https://x.com/AfriMEOSINT" },
       { label: "Copernicus Browser", href: "https://browser.dataspace.copernicus.eu/" },
+      { label: "EOS LandViewer", href: "https://eos.com/landviewer/" },
     ],
   },
   {

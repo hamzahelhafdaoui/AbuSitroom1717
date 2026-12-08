@@ -1053,6 +1053,9 @@ function ImageryHuntCard({
   const layers = useAppStore((s) => s.layers);
   const links = area.links.length ? area.links : imageryLinks(lat, lon);
   const copernicus = links.find((l) => /copernicus/i.test(l.label)) ?? links[0];
+  const landviewer =
+    links.find((l) => /landviewer|eos/i.test(l.label)) ??
+    imageryLinks(lat, lon).find((l) => /landviewer/i.test(l.label));
   const bbox = padBbox(lat, lon, 0.06);
 
   return (
@@ -1074,6 +1077,17 @@ function ImageryHuntCard({
           >
             <Satellite className="size-3.5" />
             Latest in Copernicus Browser
+          </a>
+        ) : null}
+        {landviewer ? (
+          <a
+            href={landviewer.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-accent/50 bg-bg/50 px-3 text-xs font-medium text-fg hover:bg-raised"
+          >
+            <ExternalLinkIcon />
+            EOS LandViewer snapshot
           </a>
         ) : null}
         <button
