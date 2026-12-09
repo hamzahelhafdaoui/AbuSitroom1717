@@ -8,6 +8,7 @@ import {
   type SatelliteScene,
 } from "./satellite-analysis";
 import { createRequestCache } from "./request-cache";
+import { authMiddleware } from "@/lib/auth/middleware";
 import { guardCostly } from "./server-guard";
 const cache = createRequestCache(12);
 const ROOT = "https://earth-search.aws.element84.com/v1";
@@ -221,6 +222,7 @@ async function run(input: AutoScanInput) {
   throw new Error(`No usable image pair: ${failures.join(" | ")}`);
 }
 export const runSatelliteAnalysis = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .inputValidator((data: AutoScanInput) => scanInput(data))
   .handler(async ({ data }) => {
     guardCostly("satellite-scan", 4, 60_000);

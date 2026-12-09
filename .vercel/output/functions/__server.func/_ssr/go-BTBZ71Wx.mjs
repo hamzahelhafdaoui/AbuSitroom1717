@@ -1,8 +1,8 @@
 import { o as __toESM } from "../_runtime.mjs";
 import { J as require_react, x as require_jsx_runtime, y as Link } from "../_libs/@tanstack/react-router+[...].mjs";
-import { a as geocodePlace, d as imageryLinks, f as parseCoord, m as searchPlaces, n as PAD_CONFIRM_CHECKLIST, o as geocodePlacesClient, p as runSatelliteAnalysis, r as cn, s as gibsSafeDate, u as guessFromClaim } from "./utils-C-GMGx1y.mjs";
+import { a as geocodePlace, d as imageryLinks, f as parseCoord, i as cn, m as searchPlaces, n as PAD_CONFIRM_CHECKLIST, o as geocodePlacesClient, p as runSatelliteAnalysis, r as UserButton, s as gibsSafeDate, u as guessFromClaim } from "./utils-eA5AAgE6.mjs";
 import { c as ExternalLink, i as ScanSearch, o as MapPin, r as Share2, s as LoaderCircle } from "../_libs/lucide-react.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/go-ChpQ63hA.js
+//#region node_modules/.nitro/vite/services/ssr/assets/go-BTBZ71Wx.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 function daysAgo(n) {
@@ -94,18 +94,23 @@ function MobileFindApp() {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "orbit-shell mx-auto min-h-dvh max-w-lg px-4 py-5 text-fg",
 		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
-				to: "/",
-				className: "font-mono text-[11px] tracking-[0.2em] text-orbit-amber uppercase",
-				children: "ORBIT"
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
-				className: "font-display mt-1 text-2xl font-semibold",
-				children: "Find · scan · guess"
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "mt-1 text-sm text-muted",
-				children: "Same hunt, phone layout. No sitroom extras."
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex items-start justify-between gap-3",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+						to: "/",
+						className: "font-mono text-[11px] tracking-[0.2em] text-orbit-amber uppercase",
+						children: "ORBIT"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+						className: "font-display mt-1 text-2xl font-semibold",
+						children: "Find · scan · guess"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "mt-1 text-sm text-muted",
+						children: "Same hunt, phone layout. No sitroom extras."
+					})
+				] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserButton, {})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", {
 				className: "mt-4 min-h-24 w-full rounded-lg border border-border bg-surface p-3 text-sm",

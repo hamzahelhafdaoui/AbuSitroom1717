@@ -6,6 +6,7 @@ import { PAD_CONFIRM_CHECKLIST, geocodePlace, imageryLinks } from "@/lib/orbit-g
 import { guessFromClaim } from "@/lib/orbit-guess";
 import { gibsSafeDate } from "@/lib/gibs";
 import { runSatelliteAnalysis } from "@/lib/satellite-service";
+import { UserButton } from "@/lib/auth/gates";
 import { cn } from "@/lib/utils";
 
 type Pin = { name: string; lat: number; lon: number };
@@ -98,11 +99,16 @@ export function MobileFindApp() {
 
   return (
     <div className="orbit-shell mx-auto min-h-dvh max-w-lg px-4 py-5 text-fg">
-      <Link to="/" className="font-mono text-[11px] tracking-[0.2em] text-orbit-amber uppercase">
-        ORBIT
-      </Link>
-      <h1 className="font-display mt-1 text-2xl font-semibold">Find · scan · guess</h1>
-      <p className="mt-1 text-sm text-muted">Same hunt, phone layout. No sitroom extras.</p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <Link to="/" className="font-mono text-[11px] tracking-[0.2em] text-orbit-amber uppercase">
+            ORBIT
+          </Link>
+          <h1 className="font-display mt-1 text-2xl font-semibold">Find · scan · guess</h1>
+          <p className="mt-1 text-sm text-muted">Same hunt, phone layout. No sitroom extras.</p>
+        </div>
+        <UserButton />
+      </div>
 
       <textarea
         className="mt-4 min-h-24 w-full rounded-lg border border-border bg-surface p-3 text-sm"

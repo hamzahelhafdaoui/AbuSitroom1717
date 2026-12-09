@@ -1,5 +1,5 @@
-import { i as getRequestHeader, n as TSS_SERVER_FUNCTION } from "./ssr.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/server-guard-DKAlOs6O.js
+import { i as TSS_SERVER_FUNCTION, s as getRequestHeader } from "./ssr.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/server-guard-CBpz2HEv.js
 var createServerRpc = (serverFnMeta, splitImportFn) => {
 	const url = "/_serverFn/" + serverFnMeta.id;
 	return Object.assign(splitImportFn, {

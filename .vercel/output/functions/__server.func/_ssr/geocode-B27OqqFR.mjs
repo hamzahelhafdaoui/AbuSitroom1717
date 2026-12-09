@@ -1,6 +1,7 @@
-import { t as createServerFn } from "./ssr.mjs";
-import { n as guardCostly, t as createServerRpc } from "./server-guard-DKAlOs6O.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/geocode-C8T3EhG-.js
+import { r as createServerFn } from "./ssr.mjs";
+import { n as guardCostly, t as createServerRpc } from "./server-guard-CBpz2HEv.mjs";
+import { t as authMiddleware } from "./middleware-DFIQn9xn.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/geocode-B27OqqFR.js
 function parseCoord(raw) {
 	const text = raw.trim();
 	let m = text.match(/^\s*(-?\d+(?:\.\d+)?)\s*°?\s*([NSns])\s*[, ]+\s*(-?\d+(?:\.\d+)?)\s*°?\s*([EWew])\s*$/);
@@ -72,7 +73,7 @@ var searchPlaces_createServerFn_handler = createServerRpc({
 	name: "searchPlaces",
 	filename: "src/lib/geocode.ts"
 }, (opts) => searchPlaces.__executeServer(opts));
-var searchPlaces = createServerFn({ method: "GET" }).inputValidator((data) => ({ q: String(data?.q ?? "").trim().slice(0, 160) })).handler(searchPlaces_createServerFn_handler, async ({ data }) => {
+var searchPlaces = createServerFn({ method: "GET" }).middleware([authMiddleware]).inputValidator((data) => ({ q: String(data?.q ?? "").trim().slice(0, 160) })).handler(searchPlaces_createServerFn_handler, async ({ data }) => {
 	guardCostly("geocode", 30, 6e4);
 	const q = data.q;
 	if (q.length < 2 || parseCoord(q)) return [];

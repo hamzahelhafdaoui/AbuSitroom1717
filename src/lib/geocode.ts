@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { authMiddleware } from "@/lib/auth/middleware";
 import { guardCostly } from "@/lib/server-guard";
 
 export interface PlaceHit {
@@ -87,6 +88,7 @@ export async function geocodePlacesClient(q: string): Promise<PlaceHit[]> {
 
 /** Esri World Geocoding — the same ArcGIS service the satellite basemap uses. No key. */
 export const searchPlaces = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
   .inputValidator((data: { q?: string }) => ({ q: String(data?.q ?? "").trim().slice(0, 160) }))
   .handler(async ({ data }): Promise<PlaceHit[]> => {
     guardCostly("geocode", 30, 60_000);

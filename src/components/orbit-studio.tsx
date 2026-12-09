@@ -1,21 +1,21 @@
 import { useMemo, useState, useTransition } from "react";
 import { Link } from "@tanstack/react-router";
 import {
+  CheckSquare,
   Crosshair,
   ExternalLink,
   Loader2,
   MapPin,
   Radar,
   ScanSearch,
-  Sparkles,
 } from "lucide-react";
 import { GIBS_LAYERS, gibsSafeDate } from "@/lib/gibs";
 import { geocodePlacesClient, parseCoord, searchPlaces, type PlaceHit } from "@/lib/geocode";
 import { PAD_CONFIRM_CHECKLIST, geocodePlace, imageryLinks } from "@/lib/orbit-geo";
 import { guessForChange, guessFromClaim } from "@/lib/orbit-guess";
-import { briefOrbitPin } from "@/lib/orbit-brief";
 import { runSatelliteAnalysis, type SatelliteScanResult } from "@/lib/satellite-service";
 import { OrbitBrowseMap } from "@/components/orbit-browse-map";
+import { UserButton } from "@/lib/auth/gates";
 import { cn } from "@/lib/utils";
 
 function daysAgo(n: number) {
@@ -60,8 +60,6 @@ export function OrbitStudio() {
   const [scanError, setScanError] = useState("");
   const [scan, setScan] = useState<SatelliteScanResult | null>(null);
   const [checks, setChecks] = useState<Record<number, boolean>>({});
-  const [brief, setBrief] = useState("");
-  const [briefBusy, setBriefBusy] = useState(false);
   const [, startTransition] = useTransition();
 
   const after = gibsSafeDate(daysAgo(10));
@@ -75,7 +73,6 @@ export function OrbitStudio() {
     setFindNote("");
     setScan(null);
     setScanError("");
-    setBrief("");
     setChecks({});
     try {
       const coord = parseCoord(claim);
@@ -126,31 +123,10 @@ export function OrbitStudio() {
       });
       startTransition(() => setScan(result));
     } catch (err) {
-      setScanError(err instanceof Error ? err.message : "Scan failed");
+      const msg = err instanceof Error ? err.message : "Scan failed";
+      setScanError(/unauth/i.test(msg) ? "Sign in to run Sentinel auto-scan." : msg);
     } finally {
       setScanBusy(false);
-    }
-  }
-
-  async function askBrief() {
-    if (!pin) return;
-    setBriefBusy(true);
-    try {
-      const r = await briefOrbitPin({
-        data: {
-          claim,
-          place: pin.name,
-          lat: pin.lat,
-          lon: pin.lon,
-          guess: claimGuess.label,
-          changeCount: scan?.candidates.length ?? 0,
-        },
-      });
-      setBrief(r.text);
-    } catch (err) {
-      setBrief(err instanceof Error ? err.message : "Brief failed");
-    } finally {
-      setBriefBusy(false);
     }
   }
 
@@ -171,12 +147,15 @@ export function OrbitStudio() {
               Claim → pin → Sentinel auto-scan → morphology guess. No sitroom clutter.
             </p>
           </div>
-          <Link
-            to="/go"
-            className="inline-flex h-10 items-center rounded-md border border-border bg-raised px-3 text-sm"
-          >
-            Phone layout
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <UserButton />
+            <Link
+              to="/go"
+              className="inline-flex h-10 items-center rounded-md border border-border bg-raised px-3 text-sm"
+            >
+              Phone layout
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -226,7 +205,6 @@ export function OrbitStudio() {
                     onClick={() => {
                       setPin(h);
                       setScan(null);
-                      setBrief("");
                       setChecks({});
                     }}
                     className={cn(
@@ -349,13 +327,13 @@ export function OrbitStudio() {
           </section>
         ) : null}
 
-        {/* 5 · Checklist + AI brief */}
+        {/* 5 · Checklist */}
         {pin ? (
           <section className="rounded-lg border border-border bg-surface/80 p-4">
             <div className="mb-2 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-medium">
-                <Sparkles className="size-4 text-orbit-amber" />
-                5 · Confirm / brief
+                <CheckSquare className="size-4 text-orbit-amber" />
+                5 · Confirm
               </div>
               <span className="font-mono text-[11px] text-subtle">
                 {checked}/{PAD_CONFIRM_CHECKLIST.length}
@@ -376,20 +354,6 @@ export function OrbitStudio() {
                 </li>
               ))}
             </ul>
-            <button
-              type="button"
-              disabled={briefBusy}
-              onClick={() => void askBrief()}
-              className="mt-4 inline-flex h-10 items-center gap-2 rounded-md border border-border px-3 text-sm disabled:opacity-40"
-            >
-              {briefBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-              Ask Grok what to look for
-            </button>
-            {brief ? (
-              <pre className="mt-3 whitespace-pre-wrap rounded-md border border-border bg-bg p-3 text-xs text-muted">
-                {brief}
-              </pre>
-            ) : null}
           </section>
         ) : null}
       </main>

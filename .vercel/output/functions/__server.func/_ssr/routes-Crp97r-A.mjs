@@ -1,20 +1,10 @@
 import { o as __toESM } from "../_runtime.mjs";
 import { J as require_react, x as require_jsx_runtime, y as Link } from "../_libs/@tanstack/react-router+[...].mjs";
-import { t as createServerFn } from "./ssr.mjs";
-import { a as geocodePlace, c as gibsTileUrl, d as imageryLinks, f as parseCoord, i as createSsrRpc, l as guessForChange, m as searchPlaces, n as PAD_CONFIRM_CHECKLIST, o as geocodePlacesClient, p as runSatelliteAnalysis, r as cn, s as gibsSafeDate, t as GIBS_LAYERS, u as guessFromClaim } from "./utils-C-GMGx1y.mjs";
-import { a as Radar, c as ExternalLink, i as ScanSearch, l as Crosshair, n as Sparkles, o as MapPin, s as LoaderCircle } from "../_libs/lucide-react.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-DTnMd45X.js
+import { a as geocodePlace, c as gibsTileUrl, d as imageryLinks, f as parseCoord, i as cn, l as guessForChange, m as searchPlaces, n as PAD_CONFIRM_CHECKLIST, o as geocodePlacesClient, p as runSatelliteAnalysis, r as UserButton, s as gibsSafeDate, t as GIBS_LAYERS, u as guessFromClaim } from "./utils-eA5AAgE6.mjs";
+import { a as Radar, c as ExternalLink, i as ScanSearch, l as Crosshair, n as SquareCheckBig, o as MapPin, s as LoaderCircle } from "../_libs/lucide-react.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-Crp97r-A.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
-/** User-triggered Grok read of a pin + claim — capped, no auto-fire. */
-var briefOrbitPin = createServerFn({ method: "POST" }).inputValidator((data) => ({
-	claim: String(data?.claim ?? "").slice(0, 800),
-	place: String(data?.place ?? "").slice(0, 120),
-	lat: Number(data?.lat),
-	lon: Number(data?.lon),
-	guess: String(data?.guess ?? "").slice(0, 120),
-	changeCount: Math.max(0, Math.min(30, Number(data?.changeCount) || 0))
-})).handler(createSsrRpc("c1a43822d3e2f6dd1670aefb3847463407aeacbfd8667cf25551d7c5ce80e8ee"));
 var DARK = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
 function OrbitBrowseMap({ lat, lon, date, layer, className }) {
 	const host = (0, import_react.useRef)(null);
@@ -164,8 +154,6 @@ function OrbitStudio() {
 	const [scanError, setScanError] = (0, import_react.useState)("");
 	const [scan, setScan] = (0, import_react.useState)(null);
 	const [checks, setChecks] = (0, import_react.useState)({});
-	const [brief, setBrief] = (0, import_react.useState)("");
-	const [briefBusy, setBriefBusy] = (0, import_react.useState)(false);
 	const [, startTransition] = (0, import_react.useTransition)();
 	const after = gibsSafeDate(daysAgo(10));
 	const before = gibsSafeDate(daysAgo(24));
@@ -177,7 +165,6 @@ function OrbitStudio() {
 		setFindNote("");
 		setScan(null);
 		setScanError("");
-		setBrief("");
 		setChecks({});
 		try {
 			const coord = parseCoord(claim);
@@ -235,28 +222,10 @@ function OrbitStudio() {
 			} });
 			startTransition(() => setScan(result));
 		} catch (err) {
-			setScanError(err instanceof Error ? err.message : "Scan failed");
+			const msg = err instanceof Error ? err.message : "Scan failed";
+			setScanError(/unauth/i.test(msg) ? "Sign in to run Sentinel auto-scan." : msg);
 		} finally {
 			setScanBusy(false);
-		}
-	}
-	async function askBrief() {
-		if (!pin) return;
-		setBriefBusy(true);
-		try {
-			const r = await briefOrbitPin({ data: {
-				claim,
-				place: pin.name,
-				lat: pin.lat,
-				lon: pin.lon,
-				guess: claimGuess.label,
-				changeCount: scan?.candidates.length ?? 0
-			} });
-			setBrief(r.text);
-		} catch (err) {
-			setBrief(err instanceof Error ? err.message : "Brief failed");
-		} finally {
-			setBriefBusy(false);
 		}
 	}
 	const checked = Object.values(checks).filter(Boolean).length;
@@ -279,10 +248,13 @@ function OrbitStudio() {
 						className: "mt-1 max-w-xl text-sm text-muted",
 						children: "Claim → pin → Sentinel auto-scan → morphology guess. No sitroom clutter."
 					})
-				] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
-					to: "/go",
-					className: "inline-flex h-10 items-center rounded-md border border-border bg-raised px-3 text-sm",
-					children: "Phone layout"
+				] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-wrap items-center gap-3",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserButton, {}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+						to: "/go",
+						className: "inline-flex h-10 items-center rounded-md border border-border bg-raised px-3 text-sm",
+						children: "Phone layout"
+					})]
 				})]
 			})
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
@@ -333,7 +305,6 @@ function OrbitStudio() {
 							onClick: () => {
 								setPin(h);
 								setScan(null);
-								setBrief("");
 								setChecks({});
 							},
 							className: cn("flex w-full items-center justify-between rounded-md border px-3 py-2.5 text-left text-sm", pin?.lat === h.lat && pin?.lon === h.lon ? "border-orbit-amber/50 bg-raised" : "border-border hover:border-orbit-amber/30"),
@@ -477,51 +448,37 @@ function OrbitStudio() {
 				}) : null,
 				pin ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
 					className: "rounded-lg border border-border bg-surface/80 p-4",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "mb-2 flex items-center justify-between gap-2",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center gap-2 text-sm font-medium",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "size-4 text-orbit-amber" }), "5 · Confirm / brief"]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "font-mono text-[11px] text-subtle",
-								children: [
-									checked,
-									"/",
-									PAD_CONFIRM_CHECKLIST.length
-								]
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "mb-2 flex items-center justify-between gap-2",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-2 text-sm font-medium",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SquareCheckBig, { className: "size-4 text-orbit-amber" }), "5 · Confirm"]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "font-mono text-[11px] text-subtle",
+							children: [
+								checked,
+								"/",
+								PAD_CONFIRM_CHECKLIST.length
+							]
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+						className: "space-y-2",
+						children: PAD_CONFIRM_CHECKLIST.map((line, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+							className: "flex cursor-pointer items-start gap-2 text-sm",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "checkbox",
+								className: "mt-1",
+								checked: !!checks[i],
+								onChange: () => setChecks((c) => ({
+									...c,
+									[i]: !c[i]
+								}))
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: checks[i] ? "text-muted line-through" : "",
+								children: line
 							})]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
-							className: "space-y-2",
-							children: PAD_CONFIRM_CHECKLIST.map((line, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-								className: "flex cursor-pointer items-start gap-2 text-sm",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									type: "checkbox",
-									className: "mt-1",
-									checked: !!checks[i],
-									onChange: () => setChecks((c) => ({
-										...c,
-										[i]: !c[i]
-									}))
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: checks[i] ? "text-muted line-through" : "",
-									children: line
-								})]
-							}) }, line))
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							disabled: briefBusy,
-							onClick: () => void askBrief(),
-							className: "mt-4 inline-flex h-10 items-center gap-2 rounded-md border border-border px-3 text-sm disabled:opacity-40",
-							children: [briefBusy ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, { className: "size-4 animate-spin" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "size-4" }), "Ask Grok what to look for"]
-						}),
-						brief ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("pre", {
-							className: "mt-3 whitespace-pre-wrap rounded-md border border-border bg-bg p-3 text-xs text-muted",
-							children: brief
-						}) : null
-					]
+						}) }, line))
+					})]
 				}) : null
 			]
 		})]
