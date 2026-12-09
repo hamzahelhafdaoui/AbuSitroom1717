@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { guardCostly } from "@/lib/server-guard";
 
 export interface PlaceHit {
   id: string;
@@ -88,6 +89,7 @@ export async function geocodePlacesClient(q: string): Promise<PlaceHit[]> {
 export const searchPlaces = createServerFn({ method: "GET" })
   .inputValidator((data: { q?: string }) => ({ q: String(data?.q ?? "").trim().slice(0, 160) }))
   .handler(async ({ data }): Promise<PlaceHit[]> => {
+    guardCostly("geocode", 30, 60_000);
     const q = data.q;
     if (q.length < 2 || parseCoord(q)) return [];
     const res = await fetch(esriUrl(q), { headers: { Accept: "application/json" } });

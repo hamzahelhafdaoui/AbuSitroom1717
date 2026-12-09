@@ -8,6 +8,7 @@ import {
   type SatelliteScene,
 } from "./satellite-analysis";
 import { createRequestCache } from "./request-cache";
+import { guardCostly } from "./server-guard";
 const cache = createRequestCache(12);
 const ROOT = "https://earth-search.aws.element84.com/v1";
 const assetAllowed = (url: string) => {
@@ -221,7 +222,8 @@ async function run(input: AutoScanInput) {
 }
 export const runSatelliteAnalysis = createServerFn({ method: "POST" })
   .inputValidator((data: AutoScanInput) => scanInput(data))
-  .handler(async ({ data }) =>
-    cache(`civilian-imagery:${JSON.stringify(data)}`, 10 * 60_000, () => run(data)),
-  );
+  .handler(async ({ data }) => {
+    guardCostly("satellite-scan", 4, 60_000);
+    return cache(`civilian-imagery:${JSON.stringify(data)}`, 10 * 60_000, () => run(data));
+  });
 export type SatelliteScanResult = Awaited<ReturnType<typeof runSatelliteAnalysis>>;

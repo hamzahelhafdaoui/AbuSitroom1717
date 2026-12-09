@@ -3,7 +3,7 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "Abu Hureirah Situation Room: Sudan Wing";
+const APP_NAME = "ORBIT — find · scan · guess";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -14,9 +14,9 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "Public-data archive of logistics, infrastructure change, and civilian-harm context in Sudan and adjacent theaters (Egypt, Ethiopia, Somalia, Chad, Libya, UAE). Documentation only — not a targeting tool.",
+          "Paste a claim, pin the place, auto-scan Sentinel-2 change, guess what it is. Satellite OSINT without the sitroom clutter.",
       },
-      { name: "theme-color", content: "#07090b" },
+      { name: "theme-color", content: "#0a0c10" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
@@ -30,7 +30,7 @@ export const Route = createRootRoute({
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Syne:wght@500;600;700&display=swap",
       },
     ],
   }),

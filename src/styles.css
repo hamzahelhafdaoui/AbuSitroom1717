@@ -2,16 +2,19 @@
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 @theme {
-  --color-bg: #07090b;
-  --color-surface: #0e1316;
-  --color-raised: #151c20;
-  --color-fg: #d5e4dc;
-  --color-muted: #7f9488;
-  --color-subtle: #54635c;
-  --color-border: #1e2a28;
-  --color-accent: #9adbb8;
-  --color-accent-fg: #07110c;
-  --color-ring: #9adbb8;
+  --color-bg: #0a0c10;
+  --color-surface: #12151c;
+  --color-raised: #1a1f2a;
+  --color-fg: #ebe6dc;
+  --color-muted: #9a958a;
+  --color-subtle: #6a665c;
+  --color-border: #2a2f3a;
+  --color-accent: #e8a54b;
+  --color-accent-fg: #1a1208;
+  --color-ring: #e8a54b;
+  --color-orbit-amber: #e8a54b;
+  --color-orbit-ink: #1a1208;
+  --color-orbit-sky: #7eb0c9;
   --color-saf: #7b93a6;
   --color-rsf: #b38862;
   --color-mixed: #9aa08a;
@@ -20,10 +23,10 @@
   --color-unknown: #8a857c;
   --color-damage: #b45a3c;
   --color-thermal: #c4894a;
-  --color-paper: #d5e4dc;
-  --color-hud: #7ec8b3;
-  --font-display: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
-  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --color-paper: #ebe6dc;
+  --color-hud: #e8a54b;
+  --font-display: "Syne", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Public Sans", "Segoe UI", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --radius-sm: 2px;
   --radius-md: 4px;
@@ -76,6 +79,16 @@
 }
 
 @layer components {
+  .orbit-shell {
+    background:
+      radial-gradient(1200px 600px at 10% -10%, color-mix(in oklab, var(--color-orbit-amber) 14%, transparent), transparent 55%),
+      radial-gradient(900px 500px at 100% 0%, color-mix(in oklab, var(--color-orbit-sky) 12%, transparent), transparent 50%),
+      linear-gradient(180deg, #0c1018 0%, var(--color-bg) 40%, #080a0e 100%);
+  }
+  .orbit-header {
+    backdrop-filter: blur(10px);
+    background: color-mix(in oklab, var(--color-bg) 72%, transparent);
+  }
   .hud-panel {
     background: color-mix(in oklab, var(--color-bg) 82%, transparent);
     box-shadow: var(--shadow-hud);

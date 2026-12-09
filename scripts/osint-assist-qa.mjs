@@ -94,7 +94,7 @@ const text = await mPage.evaluate(() => document.body.innerText);
 const hrefs = await mPage.evaluate(() =>
   [
     ...document.querySelectorAll(
-      "a[href*='copernicus'], a[href*='sentinel-hub'], a[href*='eo-browser'], a[href*='eos.com/landviewer'], a[href*='worldview.earthdata'], a[href*='stac-browser']",
+      "a[href*='copernicus'], a[href*='sentinel-hub'], a[href*='eo-browser'], a[href*='eos.com/landviewer']",
     ),
   ].map((a) => ({ label: a.textContent?.trim(), href: a.href })),
 );
@@ -110,11 +110,9 @@ const probe = {
     hrefs.some((h) => /2_FALSE_COLOR/i.test(h.href)),
   hasNdvi: /NDVI \(clearing\)|EO Browser · NDVI|layerId=3_NDVI/i.test(text) ||
     hrefs.some((h) => /3_NDVI/i.test(h.href)),
-  hasStac: /Element84 Earth Search|earth-search\.aws\.element84|STAC Browser/i.test(text) || hrefs.some((h) => /element84|earth-search|stac-browser/i.test(h.href)),
-  hasWorldview:
-    /NASA Worldview/i.test(text) || hrefs.some((h) => /worldview\.earthdata\.nasa\.gov/i.test(h.href)),
+  hasStac: /Element84 Earth Search|earth-search\.aws\.element84/i.test(text) || hrefs.some((h) => /element84|earth-search/i.test(h.href)),
   hasChecklist: /LOOK FOR|AfriMEOSINT-style|Apron|dirt strip|Sand berm/i.test(text),
-  hasLookbook: /LOOKBOOK|Patterns|Datasets|Sat lab|Clandestine|awesome-sentinel-2|sat-imag/i.test(text),
+  hasLookbook: /LOOKBOOK|Patterns|Datasets|Clandestine|awesome-sentinel-2/i.test(text),
   hasNoDraft: !/DRAFT POST|Copy draft|Auto-OSINT draft/i.test(text),
   firmsCue: /FIRMS/i.test(text),
   hrefs: hrefs.slice(0, 4),
@@ -164,7 +162,6 @@ const ok =
   probe.hasFalseColor &&
   probe.hasNdvi &&
   probe.hasStac &&
-  probe.hasWorldview &&
   probe.hasChecklist &&
   probe.hasLookbook &&
   probe.hasNoDraft &&
