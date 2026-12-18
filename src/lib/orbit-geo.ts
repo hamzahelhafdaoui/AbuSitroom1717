@@ -33,7 +33,7 @@ export function geocodePlace(text?: string | null) {
   return soft;
 }
 
-export function imageryLinks(lat: number, lon: number, zoom = 14) {
+export function imageryLinks(lat: number, lon: number, zoom = 14, date?: string) {
   const la = lat.toFixed(5);
   const ln = lon.toFixed(5);
   const z = Math.max(8, Math.min(18, Math.round(zoom)));
@@ -42,18 +42,33 @@ export function imageryLinks(lat: number, lon: number, zoom = 14) {
   const south = (lat - d).toFixed(5);
   const east = (lon + d).toFixed(5);
   const north = (lat + d).toFixed(5);
+  const day = (date || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  const wv = 0.55;
+  const wvBox = `${(lon - wv).toFixed(4)},${(lat - wv).toFixed(4)},${(lon + wv).toFixed(4)},${(lat + wv).toFixed(4)}`;
   return [
     {
       label: "Copernicus Browser",
       href: `https://browser.dataspace.copernicus.eu/?zoom=${z}&lat=${la}&lng=${ln}&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS`,
     },
     {
+      label: "NASA Worldview · VIIRS",
+      href: `https://worldview.earthdata.nasa.gov/?v=${wvBox}&l=VIIRS_SNPP_CorrectedReflectance_TrueColor,Coastlines_15m&t=${day}-T00%3A00%3A00Z`,
+    },
+    {
       label: "EO Browser · true color",
       href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A&layerId=1_TRUE_COLOR`,
     },
     {
+      label: "EO Browser · SWIR (burn / bare)",
+      href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A&layerId=6_SWIR`,
+    },
+    {
       label: "EO Browser · NDVI",
       href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A&layerId=3_NDVI`,
+    },
+    {
+      label: "STAC Browser · S2 L2A",
+      href: `https://radiantearth.github.io/stac-browser/#/external/earth-search.aws.element84.com/v1/collections/sentinel-2-l2a`,
     },
     {
       label: "Element84 Earth Search (STAC)",
