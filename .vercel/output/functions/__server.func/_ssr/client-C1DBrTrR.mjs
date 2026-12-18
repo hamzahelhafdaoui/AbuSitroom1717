@@ -1,5 +1,5 @@
 import { o as __toESM, r as __exportAll } from "../_runtime.mjs";
-import { J as require_react } from "../_libs/@tanstack/react-router+[...].mjs";
+import { n as require_react } from "../_libs/@radix-ui/react-compose-refs+[...].mjs";
 import { c as __exportAll$1 } from "./ssr.mjs";
 import { gn as toKebabCase, hn as capitalizeFirstLetter, vn as createFetch, yn as isSafeUrlScheme } from "../_libs/@better-auth/core+[...].mjs";
 import { n as PACKAGE_VERSION, r as getBaseURL, t as GENERIC_OAUTH_ERROR_CODES } from "./url-DwGxbmbA.mjs";

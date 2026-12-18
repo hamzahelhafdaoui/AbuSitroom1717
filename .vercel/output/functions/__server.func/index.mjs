@@ -12,9 +12,9 @@ var install_page_default = "<!DOCTYPE html>\n<html lang=\"en\" class=\"device-de
 //#endregion
 //#region \0virtual:grok-og-identity
 var grokOgIdentity = { "site": {
-	"title": "ORBIT",
+	"title": "AHSR Find",
 	"card": "custom",
-	"color": "0a0c10",
+	"color": "07090B",
 	"image": "/og.jpg",
 	"banner": "/x-banner.jpg"
 } };
