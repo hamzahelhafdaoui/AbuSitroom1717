@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { OrbitStudio } from "@/components/orbit-studio";
+import { Workspace } from "@/components/workspace";
 
 export const Route = createFileRoute("/")({ component: Home });
 
 function Home() {
-  return <OrbitStudio />;
+  return <Workspace />;
 }
