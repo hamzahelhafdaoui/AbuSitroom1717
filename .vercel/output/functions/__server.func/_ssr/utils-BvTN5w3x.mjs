@@ -7,7 +7,7 @@ import { a as hasGateSessionMarker } from "./server-Nxd7Jrw9.mjs";
 import { r as scanInput } from "./satellite-analysis-CBblDv6Y.mjs";
 import { t as clsx } from "../_libs/clsx.mjs";
 import { t as twMerge } from "../_libs/tailwind-merge.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/utils-eA5AAgE6.js
+//#region node_modules/.nitro/vite/services/ssr/assets/utils-BvTN5w3x.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var createSsrRpc = (functionId) => {
@@ -189,7 +189,7 @@ function geocodePlace(text) {
 	}
 	return soft;
 }
-function imageryLinks(lat, lon, zoom = 14) {
+function imageryLinks(lat, lon, zoom = 14, date) {
 	const la = lat.toFixed(5);
 	const ln = lon.toFixed(5);
 	const z = Math.max(8, Math.min(18, Math.round(zoom)));
@@ -198,18 +198,33 @@ function imageryLinks(lat, lon, zoom = 14) {
 	const south = (lat - d).toFixed(5);
 	const east = (lon + d).toFixed(5);
 	const north = (lat + d).toFixed(5);
+	const day = (date || (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)).slice(0, 10);
+	const wv = .55;
+	const wvBox = `${(lon - wv).toFixed(4)},${(lat - wv).toFixed(4)},${(lon + wv).toFixed(4)},${(lat + wv).toFixed(4)}`;
 	return [
 		{
 			label: "Copernicus Browser",
 			href: `https://browser.dataspace.copernicus.eu/?zoom=${z}&lat=${la}&lng=${ln}&themeId=DEFAULT-THEME&datasetId=S2_L2A_CDAS`
 		},
 		{
+			label: "NASA Worldview · VIIRS",
+			href: `https://worldview.earthdata.nasa.gov/?v=${wvBox}&l=VIIRS_SNPP_CorrectedReflectance_TrueColor,Coastlines_15m&t=${day}-T00%3A00%3A00Z`
+		},
+		{
 			label: "EO Browser · true color",
 			href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A&layerId=1_TRUE_COLOR`
 		},
 		{
+			label: "EO Browser · SWIR (burn / bare)",
+			href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A&layerId=6_SWIR`
+		},
+		{
 			label: "EO Browser · NDVI",
 			href: `https://apps.sentinel-hub.com/eo-browser/?lat=${la}&lng=${ln}&zoom=${z}&themeId=DEFAULT-THEME&datasetId=S2L2A&layerId=3_NDVI`
+		},
+		{
+			label: "STAC Browser · S2 L2A",
+			href: `https://radiantearth.github.io/stac-browser/#/external/earth-search.aws.element84.com/v1/collections/sentinel-2-l2a`
 		},
 		{
 			label: "Element84 Earth Search (STAC)",
@@ -506,4 +521,4 @@ function cn(...inputs) {
 	return twMerge(clsx(inputs));
 }
 //#endregion
-export { geocodePlace as a, gibsTileUrl as c, imageryLinks as d, parseCoord as f, cn as i, guessForChange as l, searchPlaces as m, PAD_CONFIRM_CHECKLIST as n, geocodePlacesClient as o, runSatelliteAnalysis as p, UserButton as r, gibsSafeDate as s, GIBS_LAYERS as t, guessFromClaim as u };
+export { createSsrRpc as a, gibsSafeDate as c, guessFromClaim as d, imageryLinks as f, searchPlaces as h, cn as i, gibsTileUrl as l, runSatelliteAnalysis as m, PAD_CONFIRM_CHECKLIST as n, geocodePlace as o, parseCoord as p, UserButton as r, geocodePlacesClient as s, GIBS_LAYERS as t, guessForChange as u };

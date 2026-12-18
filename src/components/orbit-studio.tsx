@@ -15,6 +15,7 @@ import { PAD_CONFIRM_CHECKLIST, geocodePlace, imageryLinks } from "@/lib/orbit-g
 import { guessForChange, guessFromClaim } from "@/lib/orbit-guess";
 import { runSatelliteAnalysis, type SatelliteScanResult } from "@/lib/satellite-service";
 import { OrbitBrowseMap } from "@/components/orbit-browse-map";
+import { OrbitPipeline } from "@/components/orbit-pipeline";
 import { UserButton } from "@/lib/auth/gates";
 import { cn } from "@/lib/utils";
 
@@ -65,7 +66,7 @@ export function OrbitStudio() {
   const after = gibsSafeDate(daysAgo(10));
   const before = gibsSafeDate(daysAgo(24));
   const claimGuess = useMemo(() => guessFromClaim(claim), [claim]);
-  const links = pin ? imageryLinks(pin.lat, pin.lon, 14) : [];
+  const links = pin ? imageryLinks(pin.lat, pin.lon, 14, after) : [];
   const layer = GIBS_LAYERS[0]!;
 
   async function findPlace() {
@@ -144,7 +145,7 @@ export function OrbitStudio() {
               Find the place. Scan the change. Guess what it is.
             </h1>
             <p className="mt-1 max-w-xl text-sm text-muted">
-              Claim → pin → Sentinel auto-scan → morphology guess. No sitroom clutter.
+              Claim → pin → SWIR/dNBR pipeline + pending-imagery queue. Only real visible change.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -327,13 +328,16 @@ export function OrbitStudio() {
           </section>
         ) : null}
 
-        {/* 5 · Checklist */}
+        {/* 5 · Sudan OSINT pipeline */}
+        <OrbitPipeline claim={claim} pin={pin} />
+
+        {/* 6 · Checklist */}
         {pin ? (
           <section className="rounded-lg border border-border bg-surface/80 p-4">
             <div className="mb-2 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-medium">
                 <CheckSquare className="size-4 text-orbit-amber" />
-                5 · Confirm
+                6 · Confirm
               </div>
               <span className="font-mono text-[11px] text-subtle">
                 {checked}/{PAD_CONFIRM_CHECKLIST.length}
