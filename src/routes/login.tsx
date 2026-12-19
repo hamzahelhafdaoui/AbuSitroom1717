@@ -1,33 +1,27 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { GROK_PROVIDERS, authEnabled, signIn } from "@/lib/auth/client";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { AccountSignIn } from "@/components/control-desk";
+import { useCurrentUserState } from "@/lib/auth/use-current-user";
 
 export const Route = createFileRoute("/login")({ component: Login });
 
 function Login() {
+  const { user, isPending } = useCurrentUserState();
   return (
-    <main className="grid min-h-screen place-items-center bg-bg p-6 text-fg">
-      <div className="w-full max-w-sm space-y-3">
-        <p className="font-[family-name:var(--font-display)] text-sm uppercase tracking-[0.2em] text-accent">
-          ORBIT
-        </p>
-        <h1 className="font-[family-name:var(--font-display)] text-2xl font-semibold">Sign in</h1>
-        <p className="text-sm text-muted">
-          Place search and Sentinel auto-scan need a signed-in session.
-        </p>
-        {authEnabled ? (
-          GROK_PROVIDERS.map((p) => (
-            <button
-              key={p.providerId}
-              type="button"
-              onClick={() => signIn(p.providerId, { callbackURL: "/" })}
-              className="w-full cursor-pointer rounded-md border border-border bg-panel px-4 py-2.5 text-sm hover:border-accent/50"
-            >
-              Continue with {p.label}
-            </button>
-          ))
-        ) : (
-          <p className="text-sm text-muted">Sign-in is disabled.</p>
-        )}
+    <main className="grid min-h-dvh place-items-center bg-bg p-6 text-fg">
+      <div className="w-full max-w-sm space-y-3 border border-border p-4">
+        <p className="font-mono text-[10px] tracking-[0.18em] text-accent">ABU HUREIRAH</p>
+        <h1 className="font-mono text-lg">Sign in</h1>
+        <p className="text-sm text-muted">The map stays public. Sign in only to lock or edit control.</p>
+        {isPending ? <p className="text-sm text-muted">Checking account…</p> : null}
+        {!isPending && user ? (
+          <p className="text-sm">
+            Signed in as {user.displayName || user.primaryEmail || "this account"}.{" "}
+            <Link to="/" className="text-accent underline-offset-2 hover:underline">
+              Back to the map
+            </Link>
+          </p>
+        ) : null}
+        {!isPending && !user ? <AccountSignIn /> : null}
       </div>
     </main>
   );

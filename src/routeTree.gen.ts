@@ -10,13 +10,28 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as EthicsRouteImport } from './routes/ethics'
+import { Route as FlyerRouteImport } from './routes/flyer'
 import { Route as GoRouteImport } from './routes/go'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MethodsRouteImport } from './routes/methods'
+import { Route as OrbitRouteImport } from './routes/orbit'
+import { Route as SopRouteImport } from './routes/sop'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EthicsRoute = EthicsRouteImport.update({
+  id: '/ethics',
+  path: '/ethics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FlyerRoute = FlyerRouteImport.update({
+  id: '/flyer',
+  path: '/flyer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GoRoute = GoRouteImport.update({
@@ -29,6 +44,21 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MethodsRoute = MethodsRouteImport.update({
+  id: '/methods',
+  path: '/methods',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrbitRoute = OrbitRouteImport.update({
+  id: '/orbit',
+  path: '/orbit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SopRoute = SopRouteImport.update({
+  id: '/sop',
+  path: '/sop',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -37,35 +67,83 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ethics': typeof EthicsRoute
+  '/flyer': typeof FlyerRoute
   '/go': typeof GoRoute
   '/login': typeof LoginRoute
+  '/methods': typeof MethodsRoute
+  '/orbit': typeof OrbitRoute
+  '/sop': typeof SopRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ethics': typeof EthicsRoute
+  '/flyer': typeof FlyerRoute
   '/go': typeof GoRoute
   '/login': typeof LoginRoute
+  '/methods': typeof MethodsRoute
+  '/orbit': typeof OrbitRoute
+  '/sop': typeof SopRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ethics': typeof EthicsRoute
+  '/flyer': typeof FlyerRoute
   '/go': typeof GoRoute
   '/login': typeof LoginRoute
+  '/methods': typeof MethodsRoute
+  '/orbit': typeof OrbitRoute
+  '/sop': typeof SopRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/go' | '/login' | '/api/auth/$'
+  fullPaths:
+    | '/'
+    | '/ethics'
+    | '/flyer'
+    | '/go'
+    | '/login'
+    | '/methods'
+    | '/orbit'
+    | '/sop'
+    | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/go' | '/login' | '/api/auth/$'
-  id: '__root__' | '/' | '/go' | '/login' | '/api/auth/$'
+  to:
+    | '/'
+    | '/ethics'
+    | '/flyer'
+    | '/go'
+    | '/login'
+    | '/methods'
+    | '/orbit'
+    | '/sop'
+    | '/api/auth/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/ethics'
+    | '/flyer'
+    | '/go'
+    | '/login'
+    | '/methods'
+    | '/orbit'
+    | '/sop'
+    | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  EthicsRoute: typeof EthicsRoute
+  FlyerRoute: typeof FlyerRoute
   GoRoute: typeof GoRoute
   LoginRoute: typeof LoginRoute
+  MethodsRoute: typeof MethodsRoute
+  OrbitRoute: typeof OrbitRoute
+  SopRoute: typeof SopRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -76,6 +154,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ethics': {
+      id: '/ethics'
+      path: '/ethics'
+      fullPath: '/ethics'
+      preLoaderRoute: typeof EthicsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/flyer': {
+      id: '/flyer'
+      path: '/flyer'
+      fullPath: '/flyer'
+      preLoaderRoute: typeof FlyerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/go': {
@@ -92,6 +184,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/methods': {
+      id: '/methods'
+      path: '/methods'
+      fullPath: '/methods'
+      preLoaderRoute: typeof MethodsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/orbit': {
+      id: '/orbit'
+      path: '/orbit'
+      fullPath: '/orbit'
+      preLoaderRoute: typeof OrbitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sop': {
+      id: '/sop'
+      path: '/sop'
+      fullPath: '/sop'
+      preLoaderRoute: typeof SopRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -104,8 +217,13 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  EthicsRoute: EthicsRoute,
+  FlyerRoute: FlyerRoute,
   GoRoute: GoRoute,
   LoginRoute: LoginRoute,
+  MethodsRoute: MethodsRoute,
+  OrbitRoute: OrbitRoute,
+  SopRoute: SopRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
